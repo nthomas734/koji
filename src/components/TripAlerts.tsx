@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { pushState, subscribe, unsubscribe, type PushState } from '@/lib/push';
 import { HOLD_VARS, rememberHeight } from '@/lib/hold';
+import { themeInk } from '@/lib/stayColors';
 
 // The alerts toggle, for trips that haven't ended. Styled as a one-row
 // QuickStrip card. On the itinerary it is a one-time setup prompt: with
@@ -89,7 +90,7 @@ export function TripAlerts({ slug, title, theme, hideWhenOn = false }: {
           fontSize: 11,
           letterSpacing: '0.12em',
           textTransform: 'uppercase',
-          color: theme.bg,
+          color: themeInk(theme),
           flexShrink: 0,
           width: 66,
         }}>
@@ -119,7 +120,7 @@ export function TripAlerts({ slug, title, theme, hideWhenOn = false }: {
               borderRadius: 13,
               border: 'none',
               padding: 3,
-              background: on ? theme.bg : 'var(--bg-subtle)',
+              background: on ? themeInk(theme) : 'var(--bg-subtle)',
               opacity: busy ? 0.6 : 1,
               transition: 'background 160ms ease',
               cursor: 'pointer',

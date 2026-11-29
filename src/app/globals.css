@@ -95,6 +95,7 @@
   --trip-stone:     #E8E3D8;  --trip-stone-fg:    #2A2418;
   --trip-lacquer:   #9E1B1B;  --trip-lacquer-fg:  #F2CF7E;
   --trip-persimmon: #B0501A;  --trip-persimmon-fg: #FFF3E8;
+  --trip-honey:     #F2BF5A;  --trip-honey-fg:    #4A2C03;
 
   --font-sans:    'Manrope', system-ui, sans-serif;
   --font-serif:   'AmpSerif', 'MacronSerif', 'Fraunces', Georgia, serif;
@@ -708,6 +709,8 @@ input, textarea, select {
 .home-tile .t { font-family: var(--font-serif); font-weight: 300; font-size: 20px; line-height: 1.12; margin-top: auto; padding-top: 14px; }
 .home-tile .s { font-family: var(--font-serif); font-style: italic; font-weight: 300; font-size: 12.5px; opacity: 0.75; margin-top: 3px; line-height: 1.3; }
 .home-tile.wide .t { font-size: 24px; }
+/* A light tile (honey, marigold): the faded eyebrow and subtitle fall under 4.5:1 on it. */
+.home-tile.light .e, .home-tile.light .s { opacity: 0.9; }
 @media (min-width: 900px) {
   .home-page { --max-w: 1060px; }
   .home-cols { display: grid; grid-template-columns: 1.3fr 1fr; gap: 22px; align-items: start; }

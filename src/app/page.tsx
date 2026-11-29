@@ -29,6 +29,7 @@ const THEME_COLORS: Record<string, { bg: string; fg: string }> = {
   stone:    { bg: '#E8E3D8', fg: '#2A2418' },
   lacquer:  { bg: '#9E1B1B', fg: '#F2CF7E' },
   persimmon: { bg: '#B0501A', fg: '#FFF3E8' },
+  honey:    { bg: '#F2BF5A', fg: '#4A2C03' },
 };
 
 type Theme = { bg: string; fg: string };
@@ -134,7 +135,7 @@ function TripCard({ trip, stays, today, later }: { trip: Trip; stays: Stay[]; to
 function TripTile({ trip, wide, prefetch }: { trip: Trip; wide?: boolean; prefetch?: boolean }) {
   const theme = themeOf(trip);
   return (
-    <Link href={`/trips/${trip.slug}`} prefetch={prefetch} className={`home-tile pressable${wide ? ' wide' : ''}`} style={{ background: theme.bg, color: theme.fg }}>
+    <Link href={`/trips/${trip.slug}`} prefetch={prefetch} className={`home-tile pressable${wide ? ' wide' : ''}${heroIsLight(theme.bg) ? ' light' : ''}`} style={{ background: theme.bg, color: theme.fg }}>
       <div className="e">{monthYear(trip.date_start)}</div>
       <div className="t">{trip.title}</div>
       {trip.subtitle && <div className="s">{trip.subtitle}</div>}
