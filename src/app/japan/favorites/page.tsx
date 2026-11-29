@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { FAVORITE_CITIES, FAVORITES_PAGE, HOW_WE_TRAVEL, SHARE } from '@/content/japan';
-import { fill, hueVars, mapsSearch, type PlacesData } from '@/lib/japan';
+import { fill, hueVars, mapsSearch, placeTotal, type PlacesData } from '@/lib/japan';
 import placesJson from '../../../../public/japan/places.json';
 import { ShareButtons } from '@/components/japan/JapanBits';
 
@@ -27,7 +27,7 @@ function SeeArt() {
 }
 
 export default function FavoritesPage() {
-  const placeN = PLACES.places.length;
+  const placeN = placeTotal(PLACES.places.length);
   return (
     <div className="kp fav">
       <div className="kin">

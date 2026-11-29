@@ -1101,7 +1101,10 @@ hotels.
   `python3 scripts/japan-places.py [path]` from the decoded Takeout export
   (`~/Documents/Code/maps-export/japan-places.json` by default). Re-run it
   when the saved lists change; the script's header lists every rule (hotels
-  out, article notes dropped, favorites starred, ten favorites added by hand).
+  out, article notes dropped, favorites starred, ten favorites and fifteen
+  past-trip itinerary places added by hand). The total shows as exact under
+  500 and as `500+` (hundreds, rounded down) from then on, via `placeTotal`
+  in `src/lib/japan.ts`; per-group and per-city counts stay exact.
 - **Styles** are `src/app/japan/japan.css`, the mockup's CSS scoped under
   `.jp-root`; desktop is a container query at 900px on `.kp`. The extra font
   weights come from `src/app/fonts/japan.css` (written by

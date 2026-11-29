@@ -7,7 +7,7 @@ import {
   BEFORE, COVER, FAVORITES_CARD, FAVORITE_CITIES, GROUP_EMOJI, GROUP_SHORT, ITINERARIES, JAPANESE, NOTE,
   ONE_MAP_URL, PHRASEBOOK_URL, SAVED_CARD, SECTIONS, SHARE, TRIPS_COPY, YOUTUBE, favoriteCount, type Rich,
 } from '@/content/japan';
-import { fill, hueVars, type PlacesData } from '@/lib/japan';
+import { fill, hueVars, placeTotal, type PlacesData } from '@/lib/japan';
 import placesJson from '../../../public/japan/places.json';
 import { NoteToggle, SectionStrip, ShareButtons, ToTop } from '@/components/japan/JapanBits';
 
@@ -125,7 +125,7 @@ export default async function JapanPage() {
   const big = cards.filter(c => c.size === 'big');
   const quiet = cards.filter(c => c.size === 'quiet');
   const favN = favoriteCount();
-  const placeN = PLACES.places.length;
+  const placeN = placeTotal(PLACES.places.length);
   const vals = { fav: favN, places: placeN };
   const groupN = PLACES.groups.map((_, gi) => PLACES.places.filter(p => p[4] === gi).length);
   const groupOrder = groupN.map((n, gi) => ({ n, gi })).sort((a, b) => b.n - a.n || a.gi - b.gi);
