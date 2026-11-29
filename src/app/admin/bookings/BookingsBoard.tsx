@@ -192,7 +192,7 @@ function sectionLabel(key: string, thisYear: number): string {
 }
 
 // Hero themes whose background is light take ink text on tinted controls.
-const LIGHT_THEMES = new Set(['linen', 'stone', 'pewter', 'marigold']);
+const LIGHT_THEMES = new Set(['linen', 'stone', 'pewter', 'marigold', 'honey']);
 
 function fmtRange(a: string | null, b: string | null): string {
   if (!a) return '';

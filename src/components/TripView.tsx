@@ -40,6 +40,7 @@ import { SayChip, hasPhrase } from '@/components/SayIt';
 import { TagIcon } from '@/components/TagIcon';
 import { CORNER_ROOM, ReservedCorner, ReservedProvider, useReserved } from '@/components/Reserved';
 import { MaybeCard, MaybeRunHead, RemoveFromPlan, StayHeading, StaysStrip, stayForDate, stayTone } from '@/components/Stays';
+import { LIGHT_TAB_CREAM, heroIsLight, themeInk } from '@/lib/stayColors';
 
 // ── THEME ───────────────────────────────────────────────────────────────────
 const THEMES: Record<string, { bg: string; fg: string }> = {
@@ -63,6 +64,7 @@ const THEMES: Record<string, { bg: string; fg: string }> = {
   stone:    { bg: '#E8E3D8', fg: '#2A2418' },
   lacquer:  { bg: '#9E1B1B', fg: '#F2CF7E' },
   persimmon: { bg: '#B0501A', fg: '#FFF3E8' },
+  honey:    { bg: '#F2BF5A', fg: '#4A2C03' },
 };
 
 // ── TAG COLORS ──────────────────────────────────────────────────────────────
@@ -530,6 +532,7 @@ function WeatherHeroCard({
   expectSeasonal,
   past = false,
   fg,
+  light = false,
 }: {
   loading: boolean;
   weather: DayWeather[];
@@ -541,6 +544,8 @@ function WeatherHeroCard({
    *  the pill will carry a second line, so the shimmer reserves it too. */
   expectSeasonal: boolean;
   fg: string;
+  /** A light band: the faded lines fall under 4.5:1 there, so they take the full fg. */
+  light?: boolean;
 }) {
   if (loading && weather.length === 0) {
     // Shimmer skeleton in the shape of the loaded pill. It is in the server
@@ -604,7 +609,7 @@ function WeatherHeroCard({
       <span style={{
         marginLeft: 'auto',
         fontSize: 12,
-        color: `${fg}cc`,
+        color: light ? fg : `${fg}cc`,
         textAlign: 'right',
         lineHeight: 1.3,
       }}>
@@ -617,7 +622,7 @@ function WeatherHeroCard({
               fontSize: 11,
               letterSpacing: '0.1em',
               textTransform: 'uppercase',
-              color: `${fg}77`,
+              color: light ? fg : `${fg}77`,
             }}>
               {isSeasonal ? 'Usual for these dates' : 'As it was'}
             </span>
@@ -762,6 +767,10 @@ function LogisticsSection({ logistics, theme, tonight, past = false }: { logisti
   }
 
   const categories = CATEGORY_ORDER.filter(c => byCategory[c]?.length > 0);
+  // The band as text only on a dark theme; a light one uses its fg (lib/stayColors).
+  const ink = themeInk(theme);
+  const softInk = themeInk(theme, true);
+  const light = heroIsLight(theme.bg);
 
   if (categories.length === 0) {
     return (
@@ -805,13 +814,13 @@ function LogisticsSection({ logistics, theme, tonight, past = false }: { logisti
               background: theme.bg,
               borderRadius: 4,
             }} />
-            <CategoryIcon cat={cat} color={theme.bg} />
+            <CategoryIcon cat={cat} color={ink} />
             <span style={{
               fontFamily: 'var(--font-mono)',
               fontSize: 11,
               letterSpacing: '0.18em',
               textTransform: 'uppercase',
-              color: theme.bg,
+              color: ink,
               fontWeight: 500,
             }}>
               {cat === 'hotel' && past ? 'Where you stayed' : CATEGORY_LABELS[cat] ?? cat}
@@ -842,14 +851,15 @@ function LogisticsSection({ logistics, theme, tonight, past = false }: { logisti
                     width: 3,
                     background: theme.bg,
                     borderRadius: 4,
-                    opacity: 0.4,
+                    // A light band is already pale; at 40% it would vanish.
+                    opacity: light ? 1 : 0.4,
                   }} />
                   <div style={{
                     fontFamily: 'var(--font-mono)',
                     fontSize: 11.5,
                     letterSpacing: '0.14em',
                     textTransform: 'uppercase',
-                    color: theme.bg,
+                    color: softInk,
                     marginBottom: 4,
                   }}>
                     {row.label}
@@ -1203,7 +1213,7 @@ function DayBlock({
   });
   const now = nowMin != null ? nowState(list, nowMin) : null;
   const apple = useAppleMaps();
-  const accent = isToday ? 'var(--brass)' : stay ? stayTone(stay, null) : themeColor.bg;
+  const accent = isToday ? 'var(--brass)' : stay ? stayTone(stay, null) : themeInk(themeColor, true);
   // Folded while its header is pinned, or on its way out under the next day's
   const folded = useDayScroll(s => s.pinned === dayIndex || s.leaving === dayIndex);
   const railOpen = useDayScroll(s => s.railOpen && s.pinned === dayIndex);
@@ -1485,7 +1495,7 @@ function WeatherTab({
     const key = `${lat},${lng}`;
     if (!cityColors[key]) {
       cityColors[key] = cityOrder.length === 0
-        ? theme.bg
+        ? themeInk(theme, true)
         : CITY_ACCENTS[(cityOrder.length - 1) % CITY_ACCENTS.length];
       cityOrder.push(key);
     }
@@ -1548,7 +1558,7 @@ function WeatherTab({
         const lng = day.lng ?? trip.lng;
         const cityKey = lat != null && lng != null ? `${lat},${lng}` : '';
         // Same colour as the itinerary: tonight's stay, else the city's
-        const accentColor = toneFor(i) ?? cityColors[cityKey] ?? theme.bg;
+        const accentColor = toneFor(i) ?? cityColors[cityKey] ?? themeInk(theme, true);
         const city = cityLabel[cityKey] ?? '';
         const { icon, label } = wmoDisplay(w.wmoCode);
         const { headline } = parseDayLabel(day.label);
@@ -1744,6 +1754,8 @@ function DayRail({ days, dateStart, active, todayIdx, onPick, variant, theme, to
   }, [active]);
 
   const dark = variant === 'dark';
+  // In a light hero the active chip is a cream pill, as the tabs are (HeroTabs).
+  const lightHero = dark && heroIsLight(theme.bg);
   return (
     <div ref={railRef} className="day-rail" role="tablist" aria-label="Days">
       {days.map((day, i) => {
@@ -1765,9 +1777,11 @@ function DayRail({ days, dateStart, active, todayIdx, onPick, variant, theme, to
           display: 'inline-flex',
           alignItems: 'center',
           gap: 6,
-          border: `1px solid ${on ? fg : today ? 'var(--brass)' : dark ? `${theme.fg}33` : 'var(--border-mid)'}`,
-          background: on ? fg : dark ? `${theme.fg}14` : 'rgba(255,255,255,0.35)',
-          color: on ? (dark ? theme.bg : 'var(--bg)') : today ? 'var(--brass)' : dark ? `${theme.fg}cc` : 'var(--ink-3)',
+          border: `1px solid ${on ? (lightHero ? 'transparent' : fg) : today ? 'var(--brass)' : dark ? `${theme.fg}33` : 'var(--border-mid)'}`,
+          background: on ? (lightHero ? LIGHT_TAB_CREAM : fg) : dark ? `${theme.fg}14` : 'rgba(255,255,255,0.35)',
+          // A light hero keeps the full fg: at 80% it falls under 4.5:1 on honey.
+          color: on ? (lightHero ? theme.fg : dark ? theme.bg : 'var(--bg)') : today ? 'var(--brass)' : lightHero ? theme.fg : dark ? `${theme.fg}cc` : 'var(--ink-3)',
+          ...(on && lightHero ? { boxShadow: `0 1px 3px ${theme.fg}40`, fontWeight: 500 } : null),
         };
         return (
           <button
@@ -1809,8 +1823,11 @@ function HeroTabs({ active, onChange, theme }: {
     { key: 'logistics', label: 'Logistics' },
     { key: 'weather',   label: 'Weather' },
   ];
+  // A light band gets a cream pill instead of a dark one (heavy on honey or
+  // linen), and full-strength fg on the others so they stay over 4.5:1.
+  const light = heroIsLight(theme.bg);
   return (
-    <div role="tablist" style={{ display: 'flex', gap: 4, padding: 3, borderRadius: 999, background: `${theme.fg}14` }}>
+    <div role="tablist" style={{ display: 'flex', gap: 4, padding: 3, borderRadius: 999, background: light ? `${theme.fg}1a` : `${theme.fg}14` }}>
       {tabs.map(tab => {
         const isActive = tab.key === active;
         return (
@@ -1827,8 +1844,10 @@ function HeroTabs({ active, onChange, theme }: {
               fontSize: 11.5,
               letterSpacing: '0.14em',
               textTransform: 'uppercase',
-              color: isActive ? theme.bg : `${theme.fg}b8`,
-              background: isActive ? theme.fg : 'transparent',
+              color: light ? theme.fg : isActive ? theme.bg : `${theme.fg}b8`,
+              background: isActive ? (light ? LIGHT_TAB_CREAM : theme.fg) : 'transparent',
+              boxShadow: isActive && light ? `0 1px 3px ${theme.fg}40` : 'none',
+              fontWeight: isActive && light ? 500 : undefined,
               borderRadius: 999,
               transition: 'background 0.15s ease, color 0.15s ease',
             }}
@@ -2531,7 +2550,8 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
           fontWeight: 300,
           fontStyle: 'italic',
           fontSize: 15,
-          opacity: 0.75,
+          // 75% is 4.2:1 on honey; a light band keeps 90% (6.0:1).
+          opacity: heroIsLight(theme.bg) ? 0.9 : 0.75,
           marginBottom: trip.date_start || hasCoords ? 14 : 4,
         }}>
           {trip.subtitle}
@@ -2553,6 +2573,7 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
               expectSeasonal={expectSeasonal || tripOver}
               past={tripOver}
               fg={theme.fg}
+              light={heroIsLight(theme.bg)}
             />
           </div>
         )}

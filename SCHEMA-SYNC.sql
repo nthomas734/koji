@@ -47,7 +47,7 @@ create table if not exists koji_trips (
     check (header_theme in (
       'forest','navy','plum','earth','sand','ocean','rust','slate','oxblood',
       'fog','pewter','pacific','shrine','marigold','lagoon','cobalt','linen','stone','lacquer',
-      'persimmon'
+      'persimmon','honey'
     )),
   companion    text,
   date_start   date,
