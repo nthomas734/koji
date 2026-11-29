@@ -20,7 +20,6 @@ import { useQueueDrain, usePendingStatus } from '@/lib/komaQueue';
 import { appleDirectionsUrl, cjkDress, dressFor, mapsSearchUrl, placeUrl, usesAppleMaps, type CjkDress, type Dress } from '@/lib/maps';
 import { cjkFont, doorLine, weekdayChar } from '@/lib/dress';
 import { HOLD_VARS, rememberHeight } from '@/lib/hold';
-import { seasonFor, seasonSpan, type Season } from '@/lib/seasons';
 import { AppleMapsProvider, useAppleMaps } from '@/components/MapsContext';
 import { newPlaceKey, useVerdicts } from '@/lib/verdicts';
 import { useKomaData } from '@/lib/komaData';
@@ -1050,27 +1049,8 @@ const DAY_HEADER_MARGIN = 20;
 // the sticky container, so each header releases when the next day arrives.
 // ── DESTINATION DRESS ────────────────────────────────────────────────────────
 // Japan and China trips (dressFor in lib/maps.ts); Italy wears only the door
-// line here, never the season or the weekday characters (cjkDress). Every
+// line here, never the weekday characters (cjkDress). Every
 // other trip renders none of this.
-
-/** The season's name: local name in the day's colour, the English, the span. One line. */
-function SeasonLine({ season, dress, accent, span = true }: { season: Season; dress: CjkDress; accent: string; span?: boolean }) {
-  return (
-    <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0, whiteSpace: 'nowrap' }}>
-      <span lang={dress} style={{ fontFamily: cjkFont(dress), fontWeight: 600, fontSize: 14, letterSpacing: '0.08em', color: accent, flexShrink: 0 }}>
-        {season.local}
-      </span>
-      <span style={{ fontFamily: 'var(--font-serif)', fontStyle: 'italic', fontWeight: 300, fontSize: 13.5, color: 'var(--ink-2)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-        {season.english}
-      </span>
-      {span && (
-        <span className="num" style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, letterSpacing: '0.1em', color: 'var(--ink-4)', marginLeft: 'auto', flexShrink: 0 }}>
-          {seasonSpan(season)}
-        </span>
-      )}
-    </div>
-  );
-}
 
 /** What people say at the door: on the way out above day 1, coming home in the footer. */
 function DoorLine({ dress, which }: { dress: Exclude<Dress, null>; which: 'out' | 'home' }) {
@@ -1158,8 +1138,6 @@ function DayBlock({
   maybe,
   afterStop,
   nowMin,
-  season,
-  dress = null,
   stopDress = null,
   dawn = false,
   checkIn = null,
@@ -1168,12 +1146,8 @@ function DayBlock({
   dawn?: boolean;
   /** The day a stay opens: its first check-in stop gets the night-band card. */
   checkIn?: CheckIn | null;
-  /** The season's name, only on the day it starts (or the trip's first dressed day). */
-  season?: Season | null;
-  /** Japan / China only, for the season line (cjkDress: null on Italy). */
-  dress?: CjkDress | null;
   /** For the stops' own dressed fields: the day's dress, else the trip's. A flight
-   *  day out of LA wears no season, but its ticket can still name 東京 in Japanese. */
+   *  day out of LA wears no dress, but its ticket can still name 東京 in Japanese. */
   stopDress?: Dress;
   /** Today only: minutes after midnight in the day's zone, for the Now card. */
   nowMin?: number | null;
@@ -1440,11 +1414,6 @@ function DayBlock({
             </div>
             {weatherPill && <span style={{ marginTop: 2, display: 'inline-flex' }}>{weatherPill}</span>}
           </div>
-          {season && dress && (
-            <div style={{ marginTop: 5 }}>
-              <SeasonLine season={season} dress={dress} accent={accent} />
-            </div>
-          )}
         </div>
       </div>
       <div style={{ padding: '0 12px' }}>
@@ -1571,15 +1540,6 @@ function WeatherTab({
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--ink-4)', marginTop: 4 }}>
               No weather data
             </div>
-            {(() => {
-              const dr = cjkDress(dressFor(day.tz || trip.tz));
-              const se = seasonFor(dr, date);
-              return se && dr ? (
-                <div style={{ marginTop: 5 }}>
-                  <SeasonLine season={se} dress={dr} accent="var(--ink-3)" span={false} />
-                </div>
-              ) : null;
-            })()}
           </div>
         );
 
@@ -1627,15 +1587,6 @@ function WeatherTab({
                 }}>
                   {city} · Day {i + 1}
                 </div>
-                {(() => {
-                  const dr = cjkDress(dressFor(day.tz || trip.tz));
-                  const se = seasonFor(dr, date);
-                  return se && dr ? (
-                    <div style={{ marginTop: 5 }}>
-                      <SeasonLine season={se} dress={dr} accent={accentColor} span={false} />
-                    </div>
-                  ) : null;
-                })()}
               </div>
               <div style={{ textAlign: 'right', flexShrink: 0 }}>
                 <div style={{ fontSize: 28, fontWeight: 300, color: 'var(--ink)', lineHeight: 1 }}>
@@ -1910,12 +1861,10 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
   // Japan / China touches; null for every other trip. Day-level things use the
   // day's zone where it has one (a flight day from LA wears nothing).
   // Italy ('it') wears the door lines, stay stamps, glossary and Italo's
-  // livery; the weekday characters and seasons take cjkDress, null for it.
+  // livery; the weekday characters take cjkDress, null for it.
   const tripDress = dressFor(trip.tz);
   const railDress = cjkDress(tripDress);
   const dayDress = (i: number): Dress => dressFor(days[i]?.tz || trip.tz);
-  const seasonOf = (i: number): Season | null =>
-    trip.date_start ? seasonFor(cjkDress(dayDress(i)), dateForDay(trip.date_start, i)) : null;
   // Above koma on purpose: a frame marked underground has to keep trying once
   // there is signal, whether or not the mode is still open. See komaQueue.
   useQueueDrain();
@@ -2690,15 +2639,8 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
                 day={day}
                 stay={stay}
                 checkIn={opens && stay ? { stay, firstNight, tz: day.tz || trip.tz || null } : null}
-                dress={cjkDress(dayDress(i))}
                 stopDress={dayDress(i) ?? tripDress}
                 dawn={!!days[i - 1]?.stops?.some(st => (!st.is_optional || isAdded(st)) && arrivesNextMorning(st))}
-                season={(() => {
-                  // Only where a season starts: its first day, or the first
-                  // dressed day of the page. Never on the folded header.
-                  const se = seasonOf(i);
-                  return se && (i === 0 || seasonOf(i - 1)?.from !== se.from) ? se : null;
-                })()}
                 stops={timeline}
                 footerFor={verdicts.owner ? (st => {
                   const shot = bigShots.find(s => s.stop_id === st.id && s.day_id === day.id);
