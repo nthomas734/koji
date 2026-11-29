@@ -35,7 +35,7 @@ export const COVER = {
 
 /** Section tiles on phones, the strip on desktop. `{fav}` and `{places}` are filled from the data. */
 export const SECTIONS = [
-  { id: 'trips', strip: 'Trips', title: 'Our trips', line: 'Every day, hotel and train', hue: 'trips' },
+  { id: 'trips', strip: 'Trips', title: 'Our trips', line: 'Every day, hotel\u00a0and\u00a0train', hue: 'trips' },
   { id: 'places', strip: 'Places', title: 'Places we like', line: '{fav} favorites, {places}\u00a0on\u00a0a\u00a0map', hue: 'places' },
   { id: 'jp', strip: 'Japanese', title: 'Japanese', line: 'Phrases that help most', hue: 'jp' },
   { id: 'before', strip: 'Before you go', title: 'Before you go', line: 'What to set up before you fly', hue: 'before' },
@@ -581,7 +581,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "e": "📷",
         "g": 6,
         "why": "Quiet viewpoint over the harbor.",
-        "prac": "To try; ~10 min uphill from Glover Garden, free"
+        "prac": "To try. Free, ~10 min uphill from Glover Garden"
       }
     ],
     "marshall": []
@@ -643,7 +643,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Temples and shrines",
         "e": "⛩️",
         "g": 4,
-        "why": "The Great Buddha Hall is one of the largest wooden buildings in the world, with a 15-meter bronze Buddha inside. You walk in through the Nandaimon gate, past two huge wooden guardian statues.",
+        "why": "The Great Buddha Hall is one of the largest wooden buildings in the world, with a bronze Buddha about 50 feet tall inside. You walk in through the Nandaimon gate, past two huge wooden guardian statues.",
         "prac": "Nigatsu-do, up the hill behind it, is free and has a view over Nara."
       },
       {
