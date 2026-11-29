@@ -18,7 +18,7 @@ What it changes on the way through (the same rules the approved mockup used):
   "Default list" is ignored when a place has another list.
 - Favorites are starred by name against the favorites page (FAVK), with exact
   matches for areas so a ramen shop in Dotonbori isn't starred.
-- Eleven favorites that are not in his saved lists are added (EXTRA), placed from
+- Twelve favorites that are not in his saved lists are added (EXTRA), placed from
   OpenStreetMap / GSI by the exact names and Maps queries koji's own stops use.
 - Fifteen itinerary places from the two past trips are added unstarred
   (ITINERARY).
@@ -65,7 +65,8 @@ FAVK = ['glitch coffee', 'hakata menbo akanoren', 'gyozarou', 'koffee mameya', '
         'mori art museum', 'bar seven', 'sushi hiro', 'shinsekai', 'udon taira', 'no coffee',
         '王餃子', 'wang gyoza', 'ohori park', 'nagasaki peace park', 'nabekanmuri', 'otaru canal',
         'nijo market', 'sapporo beer museum', 'norr', 'kamaiki', 'nara national museum', 'todai',
-        'nara park', 'gion', 'sen-no-kaze', 'sen no kaze']
+        'nara park', 'gion', 'sen-no-kaze', 'sen no kaze', 'hakone open-air museum', 'atomic bomb museum',
+        'lao lee']
 EXACT = {'dotonbori', 'gion', 'nijo market', 'otaru canal', 'nara park', 'ohori park', 'no coffee'}
 
 def search(q):
@@ -89,6 +90,8 @@ EXTRA = [
     ('Wang Gyoza (王餃子)', 33.59180, 130.40726, '王餃子 中洲 福岡', 0, 'Dumplings', 'Fukuoka'),
     ('Nagasaki Peace Park', 32.77592, 129.86342, 'Nagasaki Peace Park', 6, 'Park', 'Nagasaki'),
     ('Tsukiji Outer Market', 35.66539, 139.77047, 'Tsukiji Outer Market Tokyo', 7, 'Market', 'Tokyo'),
+    # LAO LEE: its street address (Shinchi-machi 12-7) in GSI's address search.
+    ('LAO LEE', 32.74094, 129.87550, 'LAO LEE Taiwan Suigyo Nagasaki Shinchi', 0, 'Dumplings', 'Nagasaki'),
 ]
 
 # Places from the itineraries of the two trips already taken (Japan 2025 and

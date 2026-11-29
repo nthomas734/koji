@@ -35,7 +35,7 @@ export const COVER = {
 
 /** Section tiles on phones, the strip on desktop. `{fav}` and `{places}` are filled from the data. */
 export const SECTIONS = [
-  { id: 'trips', strip: 'Trips', title: 'Our trips', line: 'Every day, hotel and train', hue: 'trips' },
+  { id: 'trips', strip: 'Trips', title: 'Our trips', line: 'Every day, hotel\u00a0and\u00a0train', hue: 'trips' },
   { id: 'places', strip: 'Places', title: 'Places we like', line: '{fav} favorites, {places}\u00a0on\u00a0a\u00a0map', hue: 'places' },
   { id: 'jp', strip: 'Japanese', title: 'Japanese', line: 'Phrases that help most', hue: 'jp' },
   { id: 'before', strip: 'Before you go', title: 'Before you go', line: 'What to set up before you fly', hue: 'before' },
@@ -92,7 +92,7 @@ export const TRIPS_COPY = {
 
 export const FAVORITES_CARD = {
   title: 'Our favorites',
-  line: 'Places Dez and I loved in seven cities, and why.',
+  line: 'Places Dez and I loved in eight cities, and why.',
   /** Three favorites shown on the main page card: city id, place name, and the start of the reason. */
   picks: [
     { city: 'nara', name: 'NORR Coffee' },
@@ -235,7 +235,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Ramen",
         "e": "🍜",
         "g": 0,
-        "why": "Dez’s favorite ramen spot.",
+        "why": "Dez’s favorite ramen spot. Hakata-style tonkotsu with thin noodles.",
         "prac": "In Roppongi"
       },
       {
@@ -316,7 +316,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Garden",
         "e": "🌳",
         "g": 6,
-        "why": "Big, calm garden right off Shinjuku.",
+        "why": "Big, calm garden right off Shinjuku, with Japanese, French and English sections and a greenhouse.",
         "prac": "Small entry fee, closed Mondays"
       },
       {
@@ -401,6 +401,24 @@ export const FAVORITE_CITIES: FavCity[] =
     ]
   },
   {
+    "id": "hakone",
+    "name": "Hakone",
+    "kanji": "箱根",
+    "hue": "pink",
+    "places": [
+      {
+        "name": "Hakone Open-Air Museum",
+        "query": "Hakone Open-Air Museum",
+        "kind": "Museum",
+        "e": "🏛️",
+        "g": 5,
+        "why": "Sculpture spread across a hillside with the mountains behind it, plus a Picasso pavilion and a foot bath.",
+        "prac": "Chokoku-no-Mori Station on the mountain train from Hakone-Yumoto."
+      }
+    ],
+    "marshall": []
+  },
+  {
     "id": "osaka",
     "name": "Osaka",
     "kanji": "大阪",
@@ -438,7 +456,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Neighborhood",
         "e": "🏘️",
         "g": 8,
-        "why": "Retro neon neighborhood, kushikatsu central."
+        "why": "Retro neon neighborhood under Tsutenkaku tower, kushikatsu central."
       },
       {
         "name": "Sumo",
@@ -492,7 +510,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Udon",
         "e": "🍜",
         "g": 0,
-        "why": "#1 must, best udon in Fukuoka.",
+        "why": "#1 must, best udon in Fukuoka. Soft Hakata-style noodles; burdock tempura udon is the classic order, often with beef.",
         "prac": "Lunch only ~11:30am–4pm, closed Sun per one listing"
       },
       {
@@ -501,7 +519,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Coffee",
         "e": "☕",
         "g": 1,
-        "why": "My favorite coffee in Fukuoka.",
+        "why": "My favorite coffee in Fukuoka. They have cool merch and souvenirs too.",
         "prac": "Hirao/Yakuin; 3-17-12 Hirao"
       },
       {
@@ -519,7 +537,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Parks and gardens",
         "e": "🌳",
         "g": 6,
-        "why": "Swan boats on the lake and tulips along the path.",
+        "why": "Swan boats on the lake and tulips along the path. There are food markets and events too, and it’s great for cherry blossoms if you come in season.",
         "prac": "One walk with Fukuoka Art Museum and Fukuoka Castle ruins/Maizuru Park"
       }
     ],
@@ -532,12 +550,29 @@ export const FAVORITE_CITIES: FavCity[] =
     "hue": "teal",
     "places": [
       {
+        "name": "LAO LEE",
+        "query": "LAO LEE Taiwan Suigyo Nagasaki Shinchi",
+        "kind": "Dumplings",
+        "e": "🥟",
+        "g": 0,
+        "why": "Taiwanese boiled dumplings and fried rice in Shinchi Chinatown. I’m going back on the next trip.",
+        "prac": "Lunch 11:30am–3pm, dinner from 5pm."
+      },
+      {
         "name": "Nagasaki Peace Park",
         "query": "Nagasaki Peace Park Nagasaki",
         "kind": "Parks and gardens",
         "e": "🌳",
         "g": 6,
-        "why": "The fountain and the Peace Statue."
+        "why": "The fountain and the Peace Statue, close to where the bomb fell."
+      },
+      {
+        "name": "Nagasaki Atomic Bomb Museum",
+        "query": "Nagasaki Atomic Bomb Museum",
+        "kind": "Museum",
+        "e": "🏛️",
+        "g": 5,
+        "why": "Sobering, and worth the time. A short walk from Peace Park."
       },
       {
         "name": "Mt. Nabekanmuri (Nabekanmuriyama Park)",
@@ -545,8 +580,8 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Viewpoint",
         "e": "📷",
         "g": 6,
-        "why": "Quiet viewpoint.",
-        "prac": "To try; ~10 min uphill from Glover Garden, free"
+        "why": "Quiet viewpoint over the harbor.",
+        "prac": "To try. Free, ~10 min uphill from Glover Garden"
       }
     ],
     "marshall": []
@@ -572,7 +607,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Market",
         "e": "🐟",
         "g": 7,
-        "why": "Seafood breakfast.",
+        "why": "Seafood breakfast: crab and scallop rice bowls.",
         "prac": "Most stalls close early afternoon"
       },
       {
@@ -603,12 +638,22 @@ export const FAVORITE_CITIES: FavCity[] =
         "prac": "A specialty roaster from Nara."
       },
       {
+        "name": "Todai-ji",
+        "query": "Todai-ji Nara",
+        "kind": "Temples and shrines",
+        "e": "⛩️",
+        "g": 4,
+        "why": "The Great Buddha Hall is one of the largest wooden buildings in the world, with a bronze Buddha about 50 feet tall inside. You walk in through the Nandaimon gate, past two huge wooden guardian statues.",
+        "prac": "Nigatsu-do, up the hill behind it, is free and has a view over Nara."
+      },
+      {
         "name": "Kamaiki",
         "query": "Kamaiki udon Nara",
         "kind": "Udon",
         "e": "🍜",
         "g": 0,
-        "why": "Udon. Don’t forget bonito flake."
+        "why": "Maybe the best meal I had in Japan, and the best udon I’ve had, up there with Udon Taira in Fukuoka.",
+        "prac": "They sell their bonito flakes: pick some up to make udon at home."
       },
       {
         "name": "Nara National Museum",
@@ -618,15 +663,6 @@ export const FAVORITE_CITIES: FavCity[] =
         "g": 5,
         "why": "Pretty grounds, cool statues, and right across from the deer park.",
         "prac": "Buddhist sculpture."
-      },
-      {
-        "name": "Todai-ji",
-        "query": "Todai-ji Nara",
-        "kind": "Temples and shrines",
-        "e": "⛩️",
-        "g": 4,
-        "why": "The giant Buddha hall.",
-        "prac": "Pair it with Nara Park"
       },
       {
         "name": "Nara Park",
@@ -660,7 +696,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Ramen",
         "e": "🍜",
         "g": 0,
-        "why": "Good ramen."
+        "why": "Good ramen. A small shop near Shijo-Kawaramachi; expect a line."
       }
     ],
     "marshall": []
