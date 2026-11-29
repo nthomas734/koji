@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Build public/japan/places.json, the saved places behind /japan/places and
+the nine KML layers at /japan/places/<group>.kml.
+
+Input: Nathan's Google Takeout export, already decoded to
+~/Documents/Code/maps-export/japan-places.json (495 places: name, lat, lng,
+url, lists, note, city). Run from the repo root:
+
+    python3 scripts/japan-places.py [path/to/japan-places.json]
+
+What it changes on the way through (the same rules the approved mockup used):
+- Hotels are left out (18). A hotel that is also on another list keeps only
+  the other list (none today).
+- Notes copied from articles are dropped (over 90 characters, unless the first
+  sentence is short and his own, which is kept: "Weird pancakes.").
+- The two "home station" notes with stay dates are dropped.
+- Each place takes the group of its most specific list (PRI below).
+  "Default list" is ignored when a place has another list.
+- Favorites are starred by name against the favorites page (FAVK), with exact
+  matches for areas so a ramen shop in Dotonbori isn't starred.
+- Ten favorites that are not in his saved lists are added (EXTRA), placed from
+  OpenStreetMap / GSI by the exact names and Maps queries koji's own stops use.
+
+Output is compact arrays, not objects: about 90 KB, 25 KB gzipped.
+  places: [name, lat, lng, google maps url, group index, kind, note, city, fav]
+"""
+import json, os, re, statistics, collections, sys
+
+SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser('~/Documents/Code/maps-export/japan-places.json')
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'japan', 'places.json')
+
+GROUPS = [
+    ('restaurants', 'Restaurants', '#C0391F'),
+    ('coffee', 'Coffee and tea', '#7A4A2A'),
+    ('sweets', 'Bakeries and sweets', '#A8346E'),
+    ('bars', 'Bars', '#7350B0'),
+    ('temples', 'Temples and shrines', '#9A5B00'),
+    ('museums', 'Museums', '#0F6F6A'),
+    ('parks', 'Parks and photo spots', '#23784A'),
+    ('shopping', 'Shopping and markets', '#1C6C9C'),
+    ('areas', 'Neighborhoods and stations', '#55637F'),
+]
+G = {'Coffee': 1, 'Tea + Boba': 1, 'Drinks': 1, 'Bakery': 2, 'Sweets': 2, 'Bars': 3, 'Sake': 3,
+     'Temples + Shrines': 4, 'Museums': 5, 'Theaters': 5, 'Parks': 6, 'Photo Locations': 6,
+     'Amusement Parks': 6, 'Hot Springs': 6, 'Shopping': 7, 'Market': 7, 'Bookstores': 7,
+     'Ceramics': 7, 'Konbini': 7, 'Neighborhoods': 8, 'Train Stations': 8}
+LABEL = {'Soup': 'Ramen and noodles', 'Noodles': 'Ramen and noodles', 'Temples + Shrines': 'Temple or shrine',
+         'Photo Locations': 'Photo spot', 'Train Stations': 'Station', 'Neighborhoods': 'Neighborhood',
+         'Seafood(1)': 'Seafood', 'Tea + Boba': 'Tea and boba', 'Museums': 'Museum', 'Parks': 'Park',
+         'Bars': 'Bar', 'Amusement Parks': 'Amusement park', 'Hot Springs': 'Hot spring', 'Theaters': 'Theater',
+         'Bookstores': 'Bookstore', 'Street Food': 'Street food', 'Rice bowls': 'Rice bowls',
+         'Hamburg Steak': 'Hamburg steak', 'Want to go': 'Restaurant', 'Food': 'Restaurant',
+         'Ceramics': 'Ceramics', 'Konbini': 'Konbini', 'Drinks': 'Drinks', 'Shopping': 'Shop',
+         'Market': 'Market', 'Coffee': 'Coffee', 'Sake': 'Sake bar'}
+PRI = ['Neighborhoods', 'Train Stations', 'Coffee', 'Tea + Boba', 'Bars', 'Sake', 'Bakery', 'Sweets',
+       'Temples + Shrines', 'Museums', 'Parks', 'Photo Locations', 'Market', 'Shopping', 'Soup', 'Sushi',
+       'Yakitori', 'Curry', 'Pizza', 'Dumplings']
+# Substrings of saved names that are on the favorites page. Okonomiyaki Sanpei
+# and Shirogane Shokudo came off the page (2026-11-29), so they are not here.
+FAVK = ['glitch coffee', 'hakata menbo akanoren', 'gyozarou', 'koffee mameya', 'epulor', 'new york bar',
+        'omoide yokocho', 'kotoku', 'hasedera', 'tokyo dome', 'shinjuku gyoen', 'tokyo national museum',
+        'mori art museum', 'bar seven', 'sushi hiro', 'kuromon', 'shinsekai', 'udon taira', 'no coffee',
+        '王餃子', 'wang gyoza', 'ohori park', 'nagasaki peace park', 'nabekanmuri', 'otaru canal',
+        'nijo market', 'sapporo beer museum', 'norr', 'kamaiki', 'nara national museum', 'todai',
+        'nara park', 'gion', 'sen-no-kaze', 'sen no kaze']
+EXACT = {'dotonbori', 'gion', 'nijo market', 'otaru canal', 'kuromon ichiba market', 'nara park', 'ohori park', 'no coffee'}
+
+def search(q):
+    from urllib.parse import quote_plus
+    return 'https://www.google.com/maps/search/?api=1&query=' + quote_plus(q)
+
+# Favorites that are not in his saved lists. The query is the one koji's own
+# stop uses (koji_stops body_md, read 2026-11-29); the point is that query's
+# place in OpenStreetMap (Nominatim), or for Wang Gyoza its street address in
+# GSI's address search (Nakasu 2-5-9, the address on the favorites page).
+EXTRA = [
+    # name, lat, lng, query, group, kind, city
+    ('Omoide Yokocho', 35.69307, 139.69950, 'Omoide Yokocho Shinjuku Tokyo', 8, 'Neighborhood', 'Tokyo'),
+    ('Tokyo Dome', 35.70557, 139.75197, 'Tokyo Dome', 8, 'Stadium', 'Tokyo'),
+    ('Shinjuku Gyoen National Garden', 35.68507, 139.70955, 'Shinjuku Gyoen National Garden', 6, 'Park', 'Tokyo'),
+    ('New York Bar', 35.68514, 139.69096, 'New York Bar Park Hyatt Tokyo', 3, 'Bar', 'Tokyo'),
+    ('Hasedera', 35.31227, 139.53331, 'Hasedera Kamakura', 4, 'Temple or shrine', 'Kamakura'),
+    ('Todai-ji', 34.68849, 135.84043, 'Todai-ji Nara', 4, 'Temple or shrine', 'Nara'),
+    ('Nara National Museum', 34.68310, 135.83831, 'Nara National Museum', 5, 'Museum', 'Nara'),
+    ('Shinsekai', 34.65209, 135.50619, 'Shinsekai Osaka', 8, 'Neighborhood', 'Osaka'),
+    ('Wang Gyoza (王餃子)', 33.59180, 130.40726, '王餃子 中洲 福岡', 0, 'Dumplings', 'Fukuoka'),
+    ('Nagasaki Peace Park', 32.77592, 129.86342, 'Nagasaki Peace Park', 6, 'Park', 'Nagasaki'),
+]
+
+def main():
+    d = json.load(open(SRC))
+    dropped_hotels, dropped_notes, out = [], [], []
+    for p in d:
+        lists = [l for l in p['lists'] if l != 'Default list']
+        if 'Hotels' in lists:
+            rest = [l for l in lists if l != 'Hotels']
+            if not rest:
+                dropped_hotels.append(p['name']); continue
+            lists = rest
+        if not lists:
+            lists = ['Food']
+        prim = sorted(lists, key=lambda l: PRI.index(l) if l in PRI else 50)[0]
+        g = G.get(prim, 0)
+        lab = LABEL.get(prim, prim)
+        note = (p.get('note') or '').strip()
+        if re.search(r'home station|\d+/\d+', note, re.I):
+            dropped_notes.append((p['name'], 'stay dates')); note = ''
+        if len(note) > 90 and not p['name'].startswith('Shinjuku Station'):
+            first = re.split(r'\.', note)[0].strip()
+            if len(first) <= 25 and not first.isupper():
+                note = first + '.'
+            else:
+                dropped_notes.append((p['name'], 'article text')); note = ''
+        nl = p['name'].lower()
+        fav = nl in EXACT or any(k in nl for k in FAVK if k not in EXACT)
+        out.append([p['name'], round(p['lat'], 5), round(p['lng'], 5), p['url'], g, lab, note, p['city'], 1 if fav else 0])
+
+    have = {r[0].lower() for r in out}
+    for name, la, lo, q, g, kind, city in EXTRA:
+        if name.lower() in have:
+            continue  # saved since; the export wins
+        out.append([name, la, lo, search(q), g, kind, '', city, 1])
+
+    cities = collections.Counter(r[7] for r in out)
+    cent = {}
+    for c in cities:
+        if c == 'Elsewhere':
+            continue
+        rs = [r for r in out if r[7] == c]
+        cent[c] = [round(statistics.median(r[1] for r in rs), 4), round(statistics.median(r[2] for r in rs), 4)]
+    data = {
+        'groups': [list(g) for g in GROUPS],
+        'cities': sorted(([c, v] for c, v in cent.items()), key=lambda x: -cities[x[0]]),
+        'places': out,
+    }
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    s = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
+    open(OUT, 'w').write(s + '\n')
+    print('places', len(out), '| hotels dropped', len(dropped_hotels), '| notes dropped', len(dropped_notes),
+          '| favorites', sum(r[8] for r in out), '| bytes', len(s.encode()))
+    print('groups', dict(collections.Counter(GROUPS[r[4]][1] for r in out)))
+
+main()

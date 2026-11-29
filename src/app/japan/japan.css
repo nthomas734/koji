@@ -1,0 +1,540 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   The public Japan pages (/japan/*). Ported from the approved mockup
+   (~/Documents/Code/mockups/koji-japan-share-page-mockups.html): its values,
+   with every selector scoped under .jp-root so nothing here reaches the trip
+   pages. Phone layout by default; desktop when the page (.kp, an inline-size
+   container) is at least 900px wide, exactly as the mockup frames switch.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+.jp-root {
+  /* koji's tokens are already on :root (bg, surface, border, ink-*) */
+  --ink: #1C1A16; --ink-2: #3A3730; --ink-3: #6B6760; --ink-4: #8A8680;
+  --white: #FFFFFF;
+  --paper: #FBF6EC; --sun: #BC2C2C; --indigo: #1F2F4A;
+  --vermilion: #C0391F; --vermilion-ink: #A93219; --vermilion-wash: #FCE6DF;
+  --indigo-h: #3756A3;  --indigo-ink: #2E4A8E;    --indigo-wash: #E5EBF8;
+  --green: #23784A;     --green-ink: #1C6640;     --green-wash: #E2F2E6;
+  --ochre: #9A5B00;     --ochre-ink: #7F4B00;     --ochre-wash: #FCEFD6;
+  --teal: #0F6F6A;      --teal-ink: #0C5E5A;      --teal-wash: #DDF2EF;
+  --sky: #1C6C9C;       --sky-ink: #175C86;       --sky-wash: #DFEFF8;
+  --purple: #7350B0;    --purple-ink: #5F4096;    --purple-wash: #EEE8F8;
+  --pink: #A8346E;      --pink-ink: #922B5F;      --pink-wash: #FAE4EE;
+  --coffee: #8A5230;    --coffee-ink: #734226;    --coffee-wash: #F5E9DE;
+  --slate: #55637F;     --slate-ink: #47546E;     --slate-wash: #E8ECF3;
+  --s-trips: var(--vermilion); --s-jp: var(--indigo-h); --s-jp-ink: var(--indigo-ink); --s-jp-wash: var(--indigo-wash);
+  --s-places: var(--green); --s-places-ink: var(--green-ink); --s-places-wash: var(--green-wash);
+  --s-before: var(--ochre); --s-before-wash: var(--ochre-wash);
+  --map-street: #FFFFFF; --map-block: #EEF5EC; --map-water: #DCEBF3;
+  --soon: #6B6760; --land: #F5EDDD; --water: #D6E8EE; --park: #DFEACB; --lane: #FBF6EC;
+  --glow: #8CC9A0; --me: #1A73E8; --fav: #9A5B00; --yt: #C4302B;
+  --frame-shadow: rgba(30, 26, 21, 0.14);
+  /* Fraunces 500 and Manrope 700/800 come from app/fonts/japan.css (see scripts/fetch-fonts.mjs) */
+  --serif: 'AmpSerif', 'MacronSerif', 'Fraunces JP', 'Fraunces', Georgia, 'Times New Roman', serif;
+  --sans: 'Manrope JP', 'Manrope', -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'Geist Mono', ui-monospace, Menlo, monospace;
+  --jp: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif;
+  --r: 18px;
+
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+/* The mockup ran on browser defaults; koji's globals zero every margin and
+   strip link underlines. Put the defaults back for this subtree only. */
+.jp-root p { margin: 1em 0; }
+.jp-root ul { margin: 1em 0; padding-left: 40px; }
+.jp-root h1 { margin: 0.67em 0; }
+.jp-root h2, .jp-root h3, .jp-root h4 { margin: 1em 0; }
+.jp-root a { text-decoration: underline; }
+.jp-root :focus-visible { outline: 2px solid var(--indigo-h); outline-offset: 2px; }
+
+/* ===== page ===== */
+.jp-root .kp { container-type: inline-size; container-name: kp; background: var(--bg); color: var(--ink); }
+.jp-root .kp a { color: inherit; }
+.jp-root .kin { padding: 16px 16px 28px; }
+.jp-root .kp h2 { font-family: var(--serif); font-weight: 400; font-size: 24px; line-height: 1.15; letter-spacing: -0.01em; margin: 34px 0 12px; text-wrap: balance; display: flex; align-items: center; gap: 10px; }
+.jp-root .kp h2.mark::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--sc); flex: none; }
+.jp-root .sub { color: var(--ink-3); font-size: 14.5px; margin: 0; }
+.jp-root .mono { font-family: var(--mono); font-size: 12.5px; letter-spacing: 0.01em; }
+.jp-root .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 16px; min-width: 0; }
+.jp-root .go { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-decoration: none; font-weight: 700; font-size: 15px; padding: 11px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; cursor: pointer; }
+.jp-root .go::after { content: "›"; font-size: 20px; line-height: 1; color: var(--ink-4); flex: none; }
+.jp-root .go small { display: block; font-weight: 500; font-size: 13.5px; color: var(--ink-3); }
+
+.jp-root .tbc { cursor: default; }
+.jp-root .tbc-tag { display: inline-block; vertical-align: 1px; margin-left: 6px; font-family: var(--mono); font-size: 11.5px; font-weight: 500; color: var(--soon); background: var(--surface); border: 1px dashed var(--border-mid); border-radius: 20px; padding: 1px 8px; white-space: nowrap; }
+
+/* cover */
+.jp-root .cover { position: relative; overflow: hidden; background: var(--paper); color: var(--indigo); border: 1px solid var(--border); border-radius: 24px; padding: 74px 20px 26px; }
+.jp-root .cover::before { content: ""; position: absolute; width: 150px; height: 150px; border-radius: 50%; background: var(--sun); right: 22px; top: -40px; }
+.jp-root .cover::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 7px; background: var(--indigo); }
+.jp-root .cover .nat { position: relative; font-family: var(--jp); font-size: 18px; }
+.jp-root .cover h1 { position: relative; font-family: var(--serif); font-weight: 400; font-size: 54px; line-height: 0.95; letter-spacing: -0.035em; margin: 2px 0 12px; }
+.jp-root .cover p { position: relative; margin: 0; font-size: 15.5px; color: var(--ink-2); max-width: 46ch; }
+.jp-root .cover .from { margin-top: 10px; font-family: var(--serif); font-style: italic; font-weight: 300; font-size: 16px; color: var(--indigo); }
+.jp-root .cover.small { padding-top: 58px; }
+.jp-root .cover.small::before { width: 112px; height: 112px; top: -34px; }
+.jp-root .cover.small h1 { font-size: 42px; }
+
+/* section strip */
+.jp-root .line { display: flex; overflow-x: auto; scrollbar-width: none; margin: 14px -16px 0; padding: 8px 16px; position: sticky; top: 0; background: var(--bg); z-index: 3; }
+.jp-root .line::-webkit-scrollbar { display: none; }
+.jp-root .line a { position: relative; flex: none; display: inline-flex; align-items: center; gap: 7px; text-decoration: none; font-weight: 700; font-size: 13.5px; color: var(--ink-2); background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 7px 12px 7px 10px; margin-right: 12px; cursor: pointer; }
+.jp-root .line a::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.jp-root .line a + a::after { content: ""; position: absolute; right: 100%; top: 50%; width: 12px; height: 1.5px; background: var(--border-mid); }
+.jp-root .line a:last-child { margin-right: 0; }
+.jp-root .line a.cur { background: var(--c); color: var(--white); border-color: var(--c); }
+.jp-root .line a.cur::before { background: var(--white); }
+.jp-root .line a em { font-style: normal; font-family: var(--mono); font-weight: 500; font-size: 11.5px; opacity: 0.75; }
+
+/* trips: dark trip-color header, route line, link rows */
+.jp-root .trips { display: grid; gap: 12px; }
+.jp-root .trip { border-radius: var(--r); overflow: hidden; background: var(--surface); border: 1.5px solid var(--border); min-width: 0; }
+.jp-root .trip .band { background: var(--t); color: var(--tf); padding: 10px 14px 9px; display: block; }
+.jp-root .trip .band b { display: block; font-family: var(--serif); font-weight: 400; font-size: 20px; line-height: 1.15; color: var(--white); letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jp-root .trip .band .mono { display: block; margin-top: 3px; color: var(--tf); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jp-root .secs { display: none; }
+.jp-root .jump { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
+.jp-root .jump a { display: grid; gap: 1px; min-width: 0; text-decoration: none; padding: 8px 10px 8px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--c); color: var(--ink); cursor: pointer; }
+.jp-root .jump a b { font-family: var(--serif); font-weight: 400; font-size: 16px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jp-root .jump a span { font-family: var(--mono); font-size: 11px; line-height: 1.35; color: var(--ink-3); }
+.jp-root .jump a { align-content: start; }
+.jp-root .duo { display: flex; flex-direction: column; }
+.jp-root .duo .col { display: contents; }
+.jp-root .s-places { order: 1; } .jp-root .s-jp { order: 2; } .jp-root .s-before { order: 3; } .jp-root .s-yt { order: 4; }
+.jp-root .trip { display: flex; flex-direction: column; }
+.jp-root .trip .body { display: contents; }
+.jp-root .trip .body > * { padding-left: 14px; padding-right: 14px; }
+.jp-root .trip .body .tl { padding-bottom: 12px; margin-top: auto; }
+.jp-root .trip .body .why { font-size: 14px; color: var(--ink-2); margin: 0; padding-top: 10px; padding-bottom: 3px; }
+.jp-root .stays { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 4px; align-content: start; }
+.jp-root .trip .body .stays { margin: 8px 0 10px; }
+.jp-root .stays .st { min-width: 0; text-decoration: none; color: var(--ink); display: grid; gap: 1px; padding: 7px 9px 7px; border-radius: 10px; background: color-mix(in srgb, var(--t) 7%, var(--surface)); border-top: 3px solid var(--sc); }
+.jp-root .stays .st b { font-family: var(--serif); font-weight: 400; font-size: 14px; line-height: 1.15; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jp-root .stays .part { grid-column: 1 / -1; font-size: 12.5px; color: var(--ink-3); padding-top: 2px; }
+.jp-root .trip .stays .st:not(.more) { background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--sc); }
+.jp-root .stays .st[data-over] { display: none; }
+.jp-root .stays .st.more { text-decoration: none; border-top-color: var(--line, #d9d2c5); background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent); }
+.jp-root .stays .st.more b { color: var(--ink-2, var(--ink)); }
+.jp-root .stays .st small { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jp-root .tl { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.jp-root .tl a { font-weight: 700; font-size: 13.5px; text-decoration: none; color: var(--t); background: color-mix(in srgb, var(--t) 9%, var(--white)); border-radius: 16px; padding: 5px 11px; }
+.jp-root .trip.first { border-color: var(--t); }
+.jp-root .trip.big .band { padding: 13px 16px 12px; }
+.jp-root .trip.big .band b { font-size: 20px; white-space: normal; }
+.jp-root .trip.big .body > * { padding-left: 16px; padding-right: 16px; }
+.jp-root .trip.big .body .why { font-size: 15px; line-height: 1.45; color: var(--ink); padding-top: 12px; }
+.jp-root .trip.big .tl { padding-bottom: 14px; }
+.jp-root .trip.big .tl a.cta { background: var(--t); color: var(--white); font-size: 14.5px; padding: 8px 15px; border-radius: 20px; }
+.jp-root .trip.quiet { border-width: 1px; border-top: 3px solid var(--t); }
+.jp-root .trip.quiet .band { background: color-mix(in srgb, var(--t) 6%, var(--surface)); padding: 10px 14px 8px; }
+.jp-root .trip.quiet .band b { color: var(--t); font-size: 19px; }
+.jp-root .trip.quiet .band .mono { color: var(--ink-3); }
+.jp-root .trip.quiet .body .why { font-size: 14px; }
+.jp-root .longnote { margin: 22px 2px 10px; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
+.jp-root .totop-w { position: sticky; bottom: 14px; height: 0; display: flex; justify-content: flex-end; align-items: flex-end; pointer-events: none; z-index: 4; }
+.jp-root .totop { pointer-events: auto; text-decoration: none; line-height: 1.5; font-weight: 700; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--border-mid); border-radius: 18px; padding: 6px 12px; box-shadow: 0 2px 6px var(--frame-shadow); cursor: pointer; opacity: 0; transition: opacity .2s; }
+.jp-root .totop.on { opacity: 1; }
+.jp-root .howwe { margin: -2px 0 14px; padding: 12px 16px 13px; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); background: color-mix(in srgb, var(--vermilion-wash) 70%, var(--surface)); border-left: 3px solid var(--s-trips); border-radius: 0 12px 12px 0; }
+.jp-root .howwe .lead { margin: 0; color: var(--ink); }
+.jp-root .hw-toggle { font: inherit; font-size: 14px; font-weight: 700; color: var(--vermilion-ink); background: none; border: 0; padding: 4px 0 0; cursor: pointer; }
+.jp-root .hw-toggle::after { content: "\00a0›"; }
+.jp-root .howwe.open .hw-toggle::after { content: ""; }
+.jp-root .hw-body { display: none; }
+.jp-root .howwe.open .hw-body { display: block; }
+.jp-root .hw-body .parts { margin-top: 10px; display: grid; gap: 10px; }
+.jp-root .hw-body .parts p { margin: 0; }
+.jp-root .hw-body .parts b { color: var(--ink); font-weight: 800; }
+.jp-root .hw-body .skip { display: grid; gap: 6px; }
+.jp-root .hw-body .skip ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+.jp-root .hw-body .skip li { padding-left: 12px; position: relative; }
+.jp-root .hw-body .skip li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 5px; height: 5px; border-radius: 50%; background: var(--s-trips); }
+.jp-root .hw-body .skip li b { font-weight: 700; color: var(--ink); }
+.jp-root .ctx { font-size: 13.5px; line-height: 1.45; color: var(--ink-2); margin: 12px 0 0; }
+.jp-root .ctx a { color: var(--green-ink); font-weight: 700; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.jp-root .scroll .ctx { margin: 0 0 4px; }
+.jp-root .further { display: grid; gap: 1px; margin-top: 10px; padding: 10px 14px; border-radius: var(--r); border: 1px dashed var(--border-mid); text-decoration: none; color: var(--ink); }
+.jp-root .further b { font-family: var(--serif); font-weight: 500; font-size: 17px; }
+.jp-root .further b::after { content: " ↗"; font-family: var(--sans); font-size: 13px; color: var(--ink-3); }
+.jp-root .further .d { font-size: 13.5px; color: var(--ink-2); }
+.jp-root .trips-note { margin: 10px 2px 0; }
+
+/* Japanese */
+.jp-root .jp-guide { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 4px 14px; align-items: start; text-decoration: none; background: var(--indigo-wash); border: 1px solid transparent; border-radius: var(--r); padding: 14px 16px; cursor: pointer; }
+.jp-root .jp-guide .kana { grid-row: span 3; width: 52px; height: 52px; border-radius: 14px; background: var(--surface); color: var(--s-jp-ink); display: grid; place-items: center; font-family: var(--jp); font-size: 26px; line-height: 1; }
+.jp-root .jp-guide b { font-family: var(--serif); font-weight: 500; font-size: 21px; line-height: 1.15; color: var(--ink); }
+.jp-root .jp-guide span { font-size: 14.5px; color: var(--ink-2); }
+.jp-root .jp-guide .more { font-weight: 700; font-size: 14px; color: var(--s-jp-ink); margin-top: 2px; }
+.jp-root .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.jp-root .tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 13px 14px 14px; min-width: 0; display: flex; flex-direction: column; gap: 4px; text-decoration: none; }
+.jp-root .tile b { font-family: var(--serif); font-weight: 500; font-size: 19px; line-height: 1.15; }
+.jp-root .tile span { font-size: 13.5px; color: var(--ink-2); }
+.jp-root .tile .tbc-tag { margin: auto 0 0; align-self: flex-start; }
+.jp-root .tile.guide { background: var(--paper); position: relative; overflow: hidden; padding-top: 46px; }
+.jp-root .tile.guide::before { content: ""; position: absolute; width: 56px; height: 56px; border-radius: 50%; background: var(--sun); right: 12px; top: -14px; }
+.jp-root .tile.guide::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--indigo); }
+.jp-root .tile.guide b { color: var(--indigo); }
+.jp-root .tile.learn { background: var(--s-jp-wash); border-color: transparent; padding-top: 46px; position: relative; }
+.jp-root .tile.learn::before { content: "あ"; position: absolute; left: 14px; top: 10px; font-family: var(--jp); font-size: 24px; line-height: 1; color: var(--s-jp-ink); }
+.jp-root .tile.learn b { color: var(--s-jp-ink); }
+.jp-root .tile .more { margin-top: auto; padding-top: 6px; font-weight: 700; font-size: 13.5px; color: var(--s-jp-ink); }
+.jp-root .alt { margin: 10px 2px 0; }
+.jp-root .alt a { font-weight: 700; color: var(--ink-2); text-underline-offset: 3px; text-decoration-color: var(--border-mid); }
+
+/* places */
+.jp-root .favlead { display: flex; flex-direction: column; gap: 6px; text-decoration: none; background: var(--green-wash); border: 1px solid transparent; border-radius: var(--r); padding: 16px 16px 14px; margin-bottom: 12px; cursor: pointer; color: var(--ink); }
+.jp-root .favlead > b { font-family: var(--serif); font-weight: 500; font-size: 26px; line-height: 1.1; letter-spacing: -0.01em; color: var(--green-ink); }
+.jp-root .favlead .fx { display: grid; margin: 4px 0 2px; background: var(--surface); border-radius: 12px; padding: 2px 12px; }
+.jp-root .favlead .fr { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 0 10px; align-items: start; padding: 10px 0; }
+.jp-root .favlead .fr + .fr { border-top: 1px solid var(--border); }
+.jp-root .favlead .ft { display: grid; gap: 1px; min-width: 0; }
+.jp-root .favlead .fn { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.jp-root .favlead .fn b { font-weight: 800; font-size: 15px; color: var(--ink); }
+.jp-root .favlead .fn em { font-style: normal; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: var(--ink-3); }
+.jp-root .favlead .ft small { font-size: 13.5px; line-height: 1.4; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.jp-root .favlead .stays { margin: 4px 0 2px; }
+.jp-root .favlead { container: fl / inline-size; }
+@container fl (max-width: 300px) { .jp-root .favlead .stays, .jp-root .favlead .fx { margin-left: -8px; margin-right: -8px; } .jp-root .favlead .stays .st { padding-left: 5px; padding-right: 5px; } .jp-root .favlead .stays .st b { font-size: 13px; } .jp-root .favlead .stays .st small { font-size: 10.5px; letter-spacing: 0; } }
+@container fl (min-width: 560px) { .jp-root .favlead .stays { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+.jp-root .stays.tight .st { padding-left: 6px; padding-right: 6px; }
+.jp-root .stays.tight .st small { letter-spacing: 0.01em; }
+.jp-root .favlead .d { font-size: 14.5px; color: var(--ink-2); }
+.jp-root .favlead .more { font-weight: 800; font-size: 14px; color: var(--green-ink); margin-top: 2px; }
+.jp-root .onemap { display: block; position: relative; overflow: hidden; text-decoration: none; background: var(--surface); border: 1.5px solid var(--green); border-radius: var(--r); cursor: default; }
+.jp-root .onemap .art { display: block; height: 108px; position: relative; overflow: hidden; background-color: var(--map-block);
+  background-image:
+    linear-gradient(var(--map-street) 3px, transparent 3px),
+    linear-gradient(90deg, var(--map-street) 3px, transparent 3px),
+    linear-gradient(28deg, transparent 47%, var(--map-street) 47%, var(--map-street) 53%, transparent 53%);
+  background-size: 34px 34px, 34px 34px, 100% 100%; }
+.jp-root .onemap .art::before { content: ""; position: absolute; left: -10%; right: -10%; bottom: -26px; height: 52px; border-radius: 50%; background: var(--map-water); }
+.jp-root .onemap .art i { position: absolute; width: 16px; height: 16px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--sun); box-shadow: 0 0 0 2px var(--white); }
+.jp-root .onemap .art i:nth-child(2n) { background: var(--green); }
+.jp-root .onemap .txt { display: flex; padding: 12px 16px 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.jp-root .onemap b { font-family: var(--serif); font-weight: 500; font-size: 21px; line-height: 1.15; color: var(--green-ink); }
+.jp-root .onemap .txt span.d { flex-basis: 100%; font-size: 14px; color: var(--ink-2); }
+.jp-root .onemap .tbc-tag { margin: 0; }
+.jp-root .lists { margin-top: 14px; }
+.jp-root .lists p { margin: 0 0 6px; font-size: 13.5px; color: var(--ink-2); }
+.jp-root .lists h3 { margin: 10px 0 6px; font-size: 13px; font-weight: 800; color: var(--ink-3); }
+.jp-root .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.jp-root .chip { font-size: 13.5px; font-weight: 700; text-decoration: none; background: var(--surface); color: var(--green-ink); border: 1px solid var(--border); border-radius: 20px; padding: 5px 11px; white-space: nowrap; }
+.jp-root .chip.tbc { color: var(--soon); background: transparent; border: 1px dashed var(--border-mid); font-weight: 600; }
+.jp-root .places-rows { margin-top: 10px; margin-bottom: 4px; }
+
+/* before you go */
+.jp-root .check { list-style: none; margin: 0; padding: 0; }
+.jp-root .check li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 10px; padding: 11px 0; border-top: 1px solid var(--border); }
+.jp-root .check li:first-child { border-top: 0; padding-top: 2px; }
+.jp-root .check li::before { content: ""; grid-row: span 2; width: 18px; height: 18px; margin-top: 2px; border-radius: 6px; border: 1.5px solid var(--s-before); background: var(--s-before-wash); }
+.jp-root .check b { font-weight: 800; font-size: 15px; }
+.jp-root .check b a { text-decoration-color: var(--border-mid); text-underline-offset: 3px; }
+.jp-root .check span { color: var(--ink-2); font-size: 14.5px; }
+.jp-root .card.before { background: var(--ochre-wash); border-color: transparent; }
+.jp-root .card.before .check li { border-top-color: color-mix(in srgb, var(--ochre) 18%, transparent); }
+.jp-root .card.before .check li::before { background: var(--surface); }
+.jp-root .card.watch { background: var(--vermilion-wash); border-color: transparent; }
+.jp-root .card.watch .go { border-top-color: color-mix(in srgb, var(--vermilion) 16%, transparent); }
+.jp-root .watch .go:first-child { border-top: 0; }
+.jp-root .watch .go.yt { justify-content: flex-start; gap: 12px; }
+.jp-root .watch .go.yt > span { flex: 1; }
+.jp-root .ytm { flex: none; width: 34px; height: 24px; border-radius: 7px; background: var(--yt); position: relative; }
+.jp-root .ytm::after { content: ""; position: absolute; left: 13px; top: 6.5px; border-style: solid; border-width: 5.5px 0 5.5px 9.5px; border-color: transparent transparent transparent var(--white); }
+
+.jp-root .foot { margin-top: 34px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.jp-root .foot .sub { font-family: var(--serif); font-style: italic; font-weight: 300; font-size: 16px; color: var(--ink-2); }
+.jp-root .btns { display: flex; gap: 8px; }
+.jp-root .btn { font: inherit; font-weight: 800; font-size: 14px; border-radius: 12px; padding: 9px 14px; border: 1.5px solid var(--border-mid); background: var(--surface); color: var(--ink); white-space: nowrap; }
+.jp-root .btn.dark { background: var(--indigo); color: var(--white); border-color: var(--indigo); }
+
+.jp-root .allp { border-radius: var(--r); overflow: hidden; background: var(--teal-wash); margin-bottom: 12px; }
+.jp-root .allp .art { display: block; height: 78px; position: relative; overflow: hidden; background: var(--land); cursor: pointer; }
+.jp-root .allp .art::before { content: ""; position: absolute; left: -8%; right: 30%; bottom: -30px; height: 58px; border-radius: 50%; background: var(--water); }
+.jp-root .allp .art::after { content: ""; position: absolute; right: 6%; top: -18px; width: 120px; height: 60px; border-radius: 50%; background: var(--park); }
+.jp-root .allp .art i { position: absolute; z-index: 1; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 14px; background: color-mix(in srgb, var(--c) 16%, white); box-shadow: inset 0 0 0 2px var(--c), 0 2px 4px rgba(60,40,20,.15); }
+.jp-root .allp .in { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px 14px; }
+.jp-root .allp .in > b { font-family: var(--serif); font-weight: 500; font-size: 21px; line-height: 1.15; color: var(--ink); }
+.jp-root .allp .d { font-size: 14.5px; color: var(--ink-2); }
+.jp-root .allp .kb { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 8px; margin: 4px 0 2px; }
+.jp-root .allp .kb span { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 7px; align-items: center; }
+.jp-root .allp .kb i { grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 15px; background: color-mix(in srgb, var(--c) 16%, white); box-shadow: inset 0 0 0 2px var(--c); }
+.jp-root .allp .kb b { font-family: var(--mono); font-weight: 600; font-size: 13px; line-height: 1.1; color: var(--ink); }
+.jp-root .allp .kb small { font-size: 11.5px; line-height: 1.2; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jp-root .allp .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 4px; }
+.jp-root .allp .act { font-weight: 800; font-size: 14px; color: var(--teal-ink); text-decoration: none; cursor: pointer; }
+.jp-root .allp .act.off { color: var(--ink-3); font-weight: 700; cursor: default; display: inline-flex; align-items: center; gap: 2px; }
+.jp-root .allp .act .tbc-tag { margin-left: 4px; }
+/* everything we saved: friendly map + list */
+.jp-root .evp { display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--bg); }
+.jp-root .ev-h { flex: none; padding: 10px 16px 8px; display: flex; align-items: center; gap: 10px; }
+.jp-root .ev-h .back { margin: 0; }
+.jp-root .ev-h h1 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 21px; line-height: 1.1; letter-spacing: -0.01em; }
+.jp-root .ev-h p { display: none; }
+.jp-root .ev-app { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.jp-root .mapw { flex: none; height: var(--mh, 260px); margin: 0 10px; position: relative; border-radius: 20px; overflow: hidden; background: var(--land); box-shadow: inset 0 0 0 1px var(--border); touch-action: none; }
+.jp-root .mapw .near-me { position: absolute; right: 10px; top: 10px; font: inherit; font-weight: 700; font-size: 13px; color: var(--ink); background: var(--surface); border: 0; border-radius: 18px; padding: 7px 12px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; box-shadow: 0 2px 8px var(--frame-shadow); }
+.jp-root .mapw .near-me::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--me); box-shadow: 0 0 0 3px color-mix(in srgb, var(--me) 25%, transparent); }
+.jp-root .mapw .zoomout { position: absolute; left: 10px; top: 10px; font: inherit; font-weight: 700; font-size: 13px; color: var(--ink); background: var(--surface); border: 0; border-radius: 18px; padding: 7px 12px; cursor: pointer; box-shadow: 0 2px 8px var(--frame-shadow); }
+.jp-root .mapw .msg { position: absolute; left: 10px; right: 10px; bottom: 10px; font-size: 13px; color: var(--ink); background: var(--surface); border-radius: 12px; padding: 8px 11px; display: none; box-shadow: 0 2px 8px var(--frame-shadow); }
+.jp-root .mapw .msg.on { display: block; }
+.jp-root .sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.jp-root .sheet .grab { flex: none; height: 20px; display: grid; place-items: center; cursor: ns-resize; touch-action: none; border: 0; background: none; width: 100%; padding: 0; }
+.jp-root .sheet .grab::before { content: ""; width: 40px; height: 4px; border-radius: 2px; background: var(--border-mid); }
+.jp-root .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 16px; }
+.jp-root .scroll h3 { margin: 14px 0 7px; font-size: 13.5px; font-weight: 800; color: var(--ink-2); }
+.jp-root .scroll h3:first-child { margin-top: 4px; }
+.jp-root .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.jp-root .picks button { font: inherit; text-align: left; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 10px; padding: 11px 11px; border-radius: 16px; border: 0; background: var(--cw); color: var(--ink); cursor: pointer; }
+.jp-root .picks .bd { grid-row: span 2; }
+.jp-root .picks b { font-family: var(--serif); font-weight: 500; font-size: 15.5px; line-height: 1.15; }
+.jp-root .picks small { font-size: 12px; color: var(--ink-2); }
+.jp-root .bd { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; line-height: 1; background: var(--white); box-shadow: inset 0 0 0 2px var(--c); flex: none; }
+.jp-root .bd.sm { width: 24px; height: 24px; font-size: 13px; box-shadow: inset 0 0 0 1.5px var(--c); }
+.jp-root .hint { font: inherit; width: 100%; font-size: 13.5px; font-weight: 700; color: var(--green-ink); background: var(--green-wash); border: 0; border-radius: 12px; padding: 8px 11px; text-align: left; cursor: pointer; margin-top: 8px; }
+.jp-root .hint small { display: block; font-weight: 500; color: var(--ink-2); }
+.jp-root .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.jp-root .chips[hidden] { display: none; }
+.jp-root .chips.row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px 2px;
+  /* a fade at the trailing edge, so a cut-off chip reads as "more this way" */
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); }
+.jp-root .chips.row::-webkit-scrollbar { display: none; }
+.jp-root .chips.row.end { -webkit-mask-image: none; mask-image: none; }
+.jp-root .chips button { flex: none; font: inherit; font-weight: 700; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 5px 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.jp-root .chips button small { font-weight: 500; font-size: 11.5px; color: var(--ink-3); }
+.jp-root .chips button em { font-style: normal; font-weight: 600; font-size: 12px; color: var(--ink-3); }
+.jp-root .chips button .bd { width: 22px; height: 22px; font-size: 12px; margin-left: -5px; }
+.jp-root .chips button.on { background: var(--ink); border-color: var(--ink); color: var(--white); }
+.jp-root .chips button.on small, .jp-root .chips button.on em { color: var(--white); }
+.jp-root .chips button.me::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--me); }
+.jp-root .walks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.jp-root .walks button { font: inherit; text-align: left; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; display: grid; gap: 1px; }
+.jp-root .walks button b { font-size: 13.5px; line-height: 1.2; }
+.jp-root .walks button small { font-size: 11.5px; color: var(--ink-3); }
+.jp-root .walks button.on { background: var(--green-wash); border-color: var(--green); }
+.jp-root .walks button.on b { color: var(--green-ink); }
+.jp-root .walks button:disabled { opacity: 0.45; cursor: default; }
+.jp-root .scroll input[type=search] { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--border-mid); border-radius: 12px; padding: 8px 11px; width: 100%; box-sizing: border-box; margin-top: 10px; }
+.jp-root .ideas-back { font: inherit; font-weight: 700; font-size: 13px; color: var(--green-ink); background: none; border: 0; padding: 4px 0; cursor: pointer; }
+.jp-root .lh { margin: 16px 0 2px; font-family: var(--serif); font-weight: 500; font-size: 19px; line-height: 1.25; color: var(--ink); text-wrap: balance; }
+.jp-root .lh-note { margin: 0 0 6px; font-size: 12.5px; color: var(--ink-3); }
+.jp-root .plist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.jp-root .plist a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 9px 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); text-decoration: none; color: var(--ink); }
+.jp-root .plist a .bd { grid-row: span 3; align-self: start; }
+.jp-root .plist .nm { font-weight: 700; font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
+.jp-root .plist .nm .st { color: var(--fav); }
+.jp-root .plist .kd { grid-column: 2; font-size: 12.5px; color: var(--ink-3); }
+.jp-root .plist .nt { grid-column: 2 / -1; font-size: 13px; color: var(--ink-2); }
+.jp-root .plist .walk { grid-column: 3; grid-row: 1; font-size: 12px; font-weight: 700; color: var(--green-ink); background: var(--green-wash); border-radius: 12px; padding: 3px 8px; white-space: nowrap; }
+.jp-root .plist li.sel a { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.jp-root .plist .empty { font-size: 14px; color: var(--ink-3); padding: 10px 2px; }
+.jp-root .ev-foot { flex: none; padding: 8px 16px 10px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.jp-root .ev-foot .allmap { font-weight: 800; color: var(--ink-3); text-decoration: none; }
+.jp-root .ev-foot .tbc-tag { margin: 0; }
+.jp-root .seeall { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-decoration: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 12px 14px; margin: 12px 0 0; cursor: pointer; color: var(--ink); }
+.jp-root .seeall b { font-weight: 800; font-size: 15px; }
+.jp-root .seeall span { display: block; font-size: 13px; color: var(--ink-2); }
+.jp-root .seeall::after { content: "›"; font-size: 20px; color: var(--ink-3); }
+@container kp (min-width: 900px) {
+  .jp-root .evp { height: 100vh; height: 100dvh; max-width: 1228px; margin: 0 auto; padding: 0 24px 20px; box-sizing: border-box; }
+  .jp-root .ev-h { padding: 22px 0 6px; flex-wrap: wrap; }
+  .jp-root .ev-h h1 { font-size: 34px; }
+  .jp-root .ev-h p { display: block; flex-basis: 100%; margin: 0; font-size: 14.5px; color: var(--ink-2); }
+  .jp-root .ev-app { display: grid; grid-template-columns: 420px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 16px; margin-top: 10px; }
+  .jp-root .mapw { order: 2; height: auto; margin: 0; border-radius: 24px; }
+  .jp-root .sheet { order: 1; background: var(--bg); }
+  .jp-root .sheet .grab { display: none; }
+  .jp-root .scroll { padding: 0 6px 16px 0; }
+  .jp-root .ev-foot { padding: 12px 0 0; border: 0; }
+  .jp-root .kin { max-width: 1080px; margin: 0 auto; padding: 28px 28px 48px; box-sizing: content-box; }
+  .jp-root .cover { padding: 120px 40px 40px; }
+  .jp-root .cover::before { width: 260px; height: 260px; right: 60px; top: -70px; }
+  .jp-root .cover h1 { font-size: 88px; }
+  .jp-root .cover .nat { font-size: 22px; }
+  .jp-root .cover.small { padding: 84px 40px 34px; }
+  .jp-root .cover.small::before { width: 190px; height: 190px; top: -56px; }
+  .jp-root .cover.small h1 { font-size: 64px; }
+  .jp-root .line { margin: 18px 0 0; padding: 8px 0; }
+  .jp-root .secs { display: flex; }
+  .jp-root .howwe { margin: -2px 0 18px; padding: 14px 22px 15px; }
+  .jp-root .howwe .cold, .jp-root .hw-toggle { display: none; }
+  .jp-root .hw-body { display: block; }
+  .jp-root .hw-body .parts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 32px; }
+  .jp-root .hw-body .skip { grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--vermilion) 18%, transparent); }
+  .jp-root .hw-body .skip ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 32px; }
+  .jp-root .jump { display: none; }
+  .jp-root .totop-w { display: none; }
+  .jp-root .trips { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto auto; row-gap: 0; column-gap: 16px; align-items: stretch; }
+  .jp-root .stays[style*="--dcols"] { grid-template-columns: repeat(var(--dcols), minmax(0, 1fr)); }
+  .jp-root .stays .st[data-over] { display: grid; }
+  .jp-root .trip .stays[style*="--dcols"] .st.more { display: none; }
+  .jp-root .trip.big .band b { font-size: 28px; }
+  .jp-root .longnote { margin: 26px 2px 10px; }
+  .jp-root .trip { display: grid; grid-template-rows: subgrid; grid-row: span 4; }
+  .jp-root .trip .body .tl { align-self: end; }
+  .jp-root .duo { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: auto auto auto; gap: 0 40px; align-items: start; }
+  .jp-root .duo .col { display: contents; }
+  .jp-root .duo .s-places { grid-column: 1; grid-row: 1 / span 2; align-self: stretch; display: flex; flex-direction: column; }
+  .jp-root .duo .s-places .allp { flex: 1 1 auto; display: flex; flex-direction: column; margin-bottom: 0; }
+  .jp-root .duo .s-places .allp .art { flex: 1 1 44px; min-height: 44px; }
+  .jp-root .duo .favlead { gap: 5px; padding-bottom: 11px; }
+  .jp-root .duo .allp .in { padding-bottom: 11px; }
+  .jp-root .duo .allp .kb { row-gap: 6px; }
+  .jp-root .favlead .fx { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 2px 0; }
+  .jp-root .favlead .fr { grid-template-columns: 30px minmax(0, 1fr); gap: 8px 8px; padding: 12px 12px 12px; align-content: start; }
+  .jp-root .favlead .fr .bd { width: 30px; height: 30px; font-size: 16px; }
+  .jp-root .favlead .fr + .fr { border-top: 0; border-left: 1px solid var(--border); }
+  .jp-root .favlead .ft { display: contents; }
+  .jp-root .favlead .fn { grid-column: 2; align-self: center; flex-wrap: wrap; column-gap: 6px; row-gap: 0; }
+  .jp-root .favlead .ft small { grid-column: 1 / -1; -webkit-line-clamp: 3; }
+  .jp-root .allp .kb { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .jp-root .duo .s-jp { grid-column: 2; grid-row: 1; }
+  .jp-root .duo .s-yt { grid-column: 2; grid-row: 2; }
+  .jp-root .duo .s-before { grid-column: 1 / -1; grid-row: 3; }
+  .jp-root .s-before .check { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(3, auto); grid-auto-flow: column; column-gap: 36px; }
+  .jp-root .s-before .check li:nth-child(4) { border-top: 0; padding-top: 2px; }
+  .jp-root .s-before .further { max-width: calc(50% - 18px); }
+  .jp-root .card.watch { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; padding-top: 8px; padding-bottom: 8px; }
+  .jp-root .card.watch .go { border-top: 0; }
+  .jp-root .card.watch .go + .go { border-left: 1px solid color-mix(in srgb, var(--vermilion) 16%, transparent); padding-left: 14px; margin-left: -14px; }
+  .jp-root .before { padding: 18px 20px; }
+  .jp-root .kp h2 { font-size: 27px; }
+}
+
+/* ===== favorites ===== */
+.jp-root .back { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 14.5px; color: var(--ink-2); text-decoration: none; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 6px 13px 6px 10px; margin-bottom: 12px; cursor: pointer; }
+.jp-root .fav .foot .back { margin-bottom: 0; }
+.jp-root .city { margin-top: 26px; }
+.jp-root .ch { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; background: var(--c); color: var(--white); border-radius: var(--r) var(--r) 0 0; padding: 14px 16px 12px; }
+.jp-root .ch h2 { margin: 0 !important; font-size: 26px !important; color: var(--white); }
+.jp-root .ch .ct { font-family: var(--mono); font-size: 12.5px; }
+.jp-root .ch .kj { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-family: var(--jp); font-size: 44px; line-height: 1; opacity: 0.22; pointer-events: none; white-space: nowrap; }
+.jp-root .cb { background: var(--surface); border: 1px solid var(--border); border-top: 0; border-radius: 0 0 var(--r) var(--r); padding: 4px 16px 12px; }
+.jp-root .places { list-style: none; margin: 0; padding: 0; }
+.jp-root .pl { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 12px; padding: 13px 0; border-top: 1px solid var(--border); break-inside: avoid; }
+.jp-root .places > .pl:first-child { border-top: 0; }
+.jp-root .pl > .bd { grid-row: 1 / span 3; margin-top: 1px; }
+.jp-root .pl > :not(.bd) { grid-column: 2; min-width: 0; }
+.jp-root .pl .nm { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.jp-root .pl .nm a { font-weight: 800; font-size: 16px; line-height: 1.3; color: var(--ci); text-decoration: none; overflow-wrap: anywhere; }
+.jp-root .pl .nm a::after { content: "\00a0›"; font-weight: 700; color: color-mix(in srgb, var(--ci) 55%, transparent); }
+.jp-root .pl .kn { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: var(--ink-3); white-space: nowrap; }
+.jp-root .pl .why { display: block; font-size: 14.5px; line-height: 1.5; color: var(--ink); margin-top: 3px; overflow-wrap: anywhere; text-wrap: pretty; }
+.jp-root .pl .why.tbd { display: table; font-size: 13px; font-weight: 700; color: var(--soon); border: 1px dashed var(--border-mid); border-radius: 20px; padding: 1px 9px; margin-top: 5px; }
+.jp-root .pl .prac { display: block; font-size: 13px; line-height: 1.45; color: var(--ink-3); margin-top: 6px; padding-left: 9px; border-left: 2px solid color-mix(in srgb, var(--c) 35%, transparent); overflow-wrap: anywhere; }
+.jp-root .marsh { margin: 8px -6px 4px; padding: 11px 12px 9px; border-radius: 12px; background: color-mix(in srgb, var(--cw) 55%, var(--surface)); }
+.jp-root .marsh h3 { margin: 0 0 4px; font-family: var(--serif); font-weight: 500; font-size: 16px; color: var(--ci); }
+.jp-root .mlist { list-style: none; margin: 0; padding: 0; font-size: 13.5px; line-height: 1.45; }
+.jp-root .mlist li { padding: 3px 0; }
+.jp-root .mlist a { color: var(--ink); font-weight: 700; text-decoration: none; }
+.jp-root .mlist span { color: var(--ink-3); }
+.jp-root .ctiles { margin: 14px 0 0; }
+.jp-root .ctiles .st { cursor: pointer; }
+.jp-root .ctiles .st b { font-size: 15px; }
+.jp-root .seecard { display: block; text-decoration: none; color: var(--ink); margin-top: 26px; cursor: pointer; }
+.jp-root .seecard .art { cursor: pointer; height: 96px; }
+.jp-root .seecard .act { font-weight: 800; font-size: 14px; color: var(--teal-ink); }
+
+@container kp (min-width: 900px) {
+  .jp-root .city { display: grid; grid-template-columns: 220px minmax(0, 1fr); margin-top: 22px; }
+  .jp-root .ch { min-height: 176px; border-radius: var(--r) 0 0 var(--r); flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: 18px; }
+  .jp-root .ch .kj { top: 18px; right: auto; left: 18px; transform: none; font-size: 54px; opacity: 0.28; }
+  .jp-root .cb { border-top: 1px solid var(--border); border-left: 0; border-radius: 0 var(--r) var(--r) 0; padding: 8px 22px 14px; }
+  .jp-root .places { columns: 2; column-gap: 32px; }
+  .jp-root .ctiles { grid-template-columns: repeat(var(--dcols), minmax(0, 1fr)); margin-top: 18px; }
+  .jp-root .seecard { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .jp-root .seecard .art { height: auto; min-height: 150px; }
+  .jp-root .seecard .in { justify-content: center; padding: 18px 22px; }
+  .jp-root .places > .pl { border-top: 0; border-bottom: 1px solid var(--border); }
+    .jp-root .mlist { columns: 3; column-gap: 24px; }
+  .jp-root .mlist li { break-inside: avoid; }
+}
+
+/* ===== study guide ===== */
+.jp-root .gs .cb { padding-top: 2px; }
+.jp-root .rows { list-style: none; margin: 0; padding: 0; }
+.jp-root .rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); break-inside: avoid; min-width: 0; }
+.jp-root .rows .tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.jp-root .speak { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 1.5px solid var(--border); background: var(--surface); display: grid; place-items: center; padding: 0; cursor: pointer; }
+.jp-root .speak svg { width: 18px; height: 18px; fill: none; stroke: var(--ci); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.jp-root .speak:active, .jp-root .speak.on { background: var(--cw); border-color: var(--ci); }
+.jp-root .hear .speak { background: var(--surface); }
+.jp-root .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.jp-root .rows li:first-child { border-top: 0; }
+.jp-root .rows .ph { font-family: var(--serif); font-weight: 500; font-size: 21px; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; text-wrap: balance; }
+.jp-root .rows .pr { font-family: var(--mono); font-size: 13px; line-height: 1.4; color: var(--ci); overflow-wrap: anywhere; }
+.jp-root .rows .en { display: flex; flex-wrap: wrap; column-gap: 8px; font-size: 14.5px; line-height: 1.4; color: var(--ink-2); }
+.jp-root .rows .nat { font-family: var(--jp); color: var(--ink-3); }
+.jp-root .rows .use { font-size: 13.5px; line-height: 1.45; color: var(--ink-3); }
+.jp-root .bl { letter-spacing: 0.05em; color: var(--ink-3); }
+.jp-root .hear { margin: 8px -16px -12px; padding: 12px 16px 6px; background: var(--cw); border-radius: 0 0 var(--r) var(--r); }
+.jp-root .hear h3 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 18px; color: var(--ci); }
+.jp-root .hear .rows li { border-top-color: color-mix(in srgb, var(--c) 16%, transparent); }
+.jp-root .hear .rows .en { color: var(--ink-2); }
+.jp-root .hear .rows .nat { color: var(--ink-2); }
+.jp-root .lead { margin: 10px 0 6px; font-size: 14.5px; color: var(--ink-2); }
+.jp-root .order { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.jp-root .order span { background: var(--cw); color: var(--ci); font-weight: 800; font-size: 14px; border-radius: 10px; padding: 6px 10px; }
+.jp-root .order i { font-style: normal; color: var(--ink-3); font-weight: 700; }
+.jp-root .exh { margin: 12px 0 0; font-size: 13px; font-weight: 800; color: var(--ink-2); }
+.jp-root .ptab { display: none; }
+.jp-root .pcards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.jp-root .pcards li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 0 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+.jp-root .pcards li > .pm, .jp-root .pcards li > .pu, .jp-root .pcards li > .px { grid-column: 2; }
+.jp-root .pcards li > .speak { grid-column: 3; grid-row: 1 / span 4; align-self: center; }
+.jp-root .pcards li:first-child { border-top: 0; }
+.jp-root .pk { grid-row: span 4; width: 44px; height: 44px; border-radius: 12px; background: var(--cw); color: var(--ci); display: grid; place-items: center; font-family: var(--jp); font-size: 24px; line-height: 1; }
+.jp-root .pm { font-family: var(--mono); font-size: 13px; color: var(--ci); }
+.jp-root .pu { font-size: 14.5px; color: var(--ink); font-weight: 700; }
+.jp-root .px { display: flex; flex-direction: column; margin-top: 2px; }
+.jp-root .ph2 { font-family: var(--serif); font-weight: 500; font-size: 18px; line-height: 1.25; }
+.jp-root .px .nat { font-family: var(--jp); color: var(--ink-3); font-size: 14.5px; }
+.jp-root .gs .ct { white-space: nowrap; }
+
+@container kp (min-width: 900px) {
+  .jp-root .gs .rows { columns: 2; column-gap: 32px; }
+  .jp-root .gs .rows li { border-top: 0; border-bottom: 1px solid var(--border); }
+  .jp-root .gs .hear .rows li { border-bottom-color: color-mix(in srgb, var(--c) 16%, transparent); }
+  .jp-root .gs .hear { margin: 10px -22px -14px; padding: 14px 22px 8px; border-radius: 0 0 var(--r) 0; }
+  .jp-root .gs .ch { min-height: 120px; }
+  .jp-root .pcards { display: none; }
+  .jp-root .ptab { display: table; width: 100%; border-collapse: collapse; margin: 6px 0 4px; font-size: 14.5px; }
+  .jp-root .ptab th { text-align: left; font-size: 13px; font-weight: 800; color: var(--ink-2); padding: 6px 10px 8px 0; border-bottom: 1.5px solid var(--border-mid); }
+  .jp-root .ptab td { padding: 10px 10px 10px 0; border-bottom: 1px solid var(--border); vertical-align: baseline; color: var(--ink-2); }
+  .jp-root .ptab td.pj { font-family: var(--jp); font-size: 22px; color: var(--ci); }
+  .jp-root .ptab .xr { color: var(--ink-3); }
+  .jp-root .ptab td.sp { width: 40px; padding: 6px 0; vertical-align: middle; }
+}
+
+/* ── /japan/places: the MapLibre map ─────────────────────────────────────── */
+.jp-root .mapw .ml { position: absolute; inset: 0; }
+.jp-root .mapw .ml canvas { outline: none; }
+.jp-root .mapw .near-me, .jp-root .mapw .zoomout, .jp-root .mapw .msg { z-index: 2; }
+.jp-root .maplibregl-ctrl-attrib { font-size: 10px; background: color-mix(in srgb, var(--surface) 80%, transparent); }
+.jp-root .maplibregl-ctrl-attrib a { color: var(--ink-3); }
+.jp-root .maplibregl-ctrl-bottom-right { z-index: 1; }
+.jp-root .jp-start { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 3px solid var(--white); box-shadow: 0 1px 4px var(--frame-shadow); pointer-events: none; }
+.jp-root .jp-start.me { background: var(--me); }
+/* The start's name sits in the map's corner, not beside the dot, so it never covers a pin. */
+.jp-root .mapw .startlab { position: absolute; left: 10px; bottom: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 64px); font-size: 12px; font-weight: 800; color: var(--ink); background: var(--surface); border-radius: 12px; padding: 4px 10px 4px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 6px var(--frame-shadow); }
+.jp-root .mapw .startlab::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+.jp-root .jp-tag { font-size: 12px; font-weight: 800; color: var(--ink); background: var(--surface); border-radius: 10px; padding: 3px 8px; white-space: nowrap; box-shadow: 0 1px 6px var(--frame-shadow); pointer-events: none; }
+.jp-root .ev-foot .allmap.live { color: var(--green-ink); }
+
+/* Jump targets clear the sticky strip */
+.jp-root [id] { scroll-margin-top: 12px; }
+.jp-root .guide [id] { scroll-margin-top: 60px; }
+@container kp (min-width: 900px) {
+  .jp-root [id] { scroll-margin-top: 58px; }
+}
+
+/* Between 900 and ~1150 the half-width places card can't fit five columns of
+   counts with their labels; three columns keep the nine groups a clean 3×3. */
+@container kp (min-width: 900px) and (max-width: 1149px) {
+  .jp-root .allp .kb { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

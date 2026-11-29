@@ -1,0 +1,1411 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// The public Japan pages (/japan, /japan/favorites, /japan/study-guide,
+// /japan/places): every word they show, in Nathan's wording, from the approved
+// mockup (~/Documents/Code/mockups/koji-japan-share-page-mockups.html).
+//
+// These pages go to strangers. Keep app names out of visible text, first names
+// only, nothing from koma, verdicts or bookings. Sentence case, American
+// spelling, no eyebrow labels or slogans.
+//
+// Numbers that come from data are not typed here: place and favorite counts
+// come from public/japan/places.json and FAVORITE_CITIES, trip nights, seasons
+// and stays from the koji_trips / koji_stays rows.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** The Japanese phrasebook page. Null shows the card as "coming soon". */
+export const PHRASEBOOK_URL: string | null = 'https://yomi-peach.vercel.app/phrasebook/japanese';
+
+/** The one shared Google My Maps map, made from the nine KML layers at
+ *  /japan/places/<group>.kml. Null until Nathan imports them and shares the
+ *  map: the actions read "link to come". */
+export const ONE_MAP_URL: string | null = null;
+
+export type Hue = 'vermilion' | 'indigo' | 'green' | 'ochre' | 'teal' | 'sky' | 'purple' | 'pink' | 'coffee' | 'slate';
+
+/** A bit of text with an optional bold lead-in. */
+export interface Rich { b?: string; t: string }
+
+export const COVER = {
+  kanji: '日本',
+  title: 'Japan',
+  line: 'Three trips we planned and took, the places we’d go back to, and the Japanese and apps that made it easier.',
+  from: 'From Nathan',
+  description: 'Our trips, the places we’d go back to, and the Japanese and apps that made it easier.',
+};
+
+/** Section tiles on phones, the strip on desktop. `{fav}` and `{places}` are filled from the data. */
+export const SECTIONS = [
+  { id: 'trips', strip: 'Trips', title: 'Our trips', line: 'Every day, hotel and train', hue: 'trips' },
+  { id: 'places', strip: 'Places', title: 'Places we like', line: '{fav} favorites, {places} on a map', hue: 'places' },
+  { id: 'jp', strip: 'Japanese', title: 'Japanese', line: 'Phrases that help most', hue: 'jp' },
+  { id: 'before', strip: 'Before you go', title: 'Before you go', line: 'Apps and forms, done early', hue: 'before' },
+] as const;
+
+export const NOTE = {
+  lead: 'Full plans you can borrow from. See who they suit and what they skip.',
+  open: 'How to use our trips',
+  close: 'Hide',
+  parts: [
+    { b: 'When we went.', t: 'All three trips were in the colder months, late winter into early spring: coats, short days and thinner crowds. A summer or fall trip will want different days.' },
+    { b: 'How we use an itinerary.', t: 'We never follow these exactly. They set the fixed things (hotels, moving between cities, the big trains and flights, a few must-sees) and leave the rest optional. We change days around jet lag, rain, or how we feel.' },
+    { b: 'What our days look like.', t: 'Walking neighborhoods and small towns, temples and shrines, museums, coffee, and casual local food like ramen, udon and the food stalls, with only a few special dinners. Our first trip has more of the classics; the later two mostly trade those for smaller places.' },
+  ] as Rich[],
+  skip: {
+    lead: { b: 'What we didn’t do.', t: 'Some of the most popular things visitors do that we didn’t:' } as Rich,
+    items: [
+      { b: 'Where you stay:', t: 'a ryokan, or an onsen on the first two trips' },
+      { b: 'Big attractions:', t: 'Ghibli and Pokémon stops, Universal Studios, high viewpoints like Shibuya Sky and Skytree' },
+      { b: 'Classic stops:', t: 'the Arashiyama bamboo grove, Senso-ji' },
+      { b: 'Nights out:', t: 'clubs, karaoke, Golden Gai' },
+      { b: 'Traditional experiences:', t: 'kabuki, a tea ceremony, kimono rental, cooking classes and food tours' },
+      { b: 'Day trips:', t: 'Mount Fuji, Miyajima' },
+    ] as Rich[],
+    end: 'There’s some shopping, but if you have particular things to shop for you’ll want to add them. Plenty of these may well be worth it for you.',
+  },
+};
+
+/** The itineraries, in order. Names and lines are copy; nights, season, stays,
+ *  colors and "Upcoming" come from the trip rows so they stay true. */
+export interface ItineraryCard {
+  slug: string;
+  /** A koji_trips.parts key: the card shows only that part's dates. */
+  part?: string;
+  size: 'big' | 'quiet';
+  name: string;
+  line: string;
+  /** Stay tiles per row on desktop; on phones three, with "+N more" past five when set. */
+  desktopCols?: number;
+}
+export const ITINERARIES: ItineraryCard[] = [
+  { slug: 'japan-2025', size: 'big', name: 'Two weeks: the Golden Route', line: 'Tokyo, Hakone, Kyoto and Osaka: the classic first trip. The best one to start from.' },
+  { slug: 'japan-2026', part: 'family-week', size: 'big', name: 'Ten days: Tokyo and Osaka bases', line: 'Planned for four of us, two seeing Japan for the first time. Two bases, with day trips from each, including Nara and Hiroshima.' },
+  { slug: 'japan-2026', size: 'quiet', name: 'Five weeks: the long version', line: 'The ten days above, plus Sapporo, Fukuoka and long stays in Tokyo and Osaka.', desktopCols: 4 },
+  { slug: 'japan-2027', size: 'quiet', name: 'Two weeks: smaller towns', line: 'Two weeks in winter, with smaller towns: Hakone, Kurashiki, Onomichi and Kanazawa, plus Tokyo and Fukuoka.' },
+];
+export const TRIPS_COPY = {
+  cta: 'See the day-by-day plan ›',
+  longNote: 'The longer and later trips are slower and go further afield. More for a return visit.',
+  foot: 'Our trips day by day, with where we stayed and how we got around.',
+  upcoming: 'Upcoming',
+  stayLabel: 'Where we slept',
+};
+
+export const FAVORITES_CARD = {
+  title: 'Our favorites',
+  line: 'Places Dez and I loved in seven cities, and why.',
+  /** Three favorites shown on the main page card: city id, place name, and the start of the reason. */
+  picks: [
+    { city: 'nara', name: 'NORR Coffee' },
+    { city: 'osaka', name: 'Bar Seven' },
+    { city: 'osaka', name: 'Sumo', short: 'I went to a tournament in Osaka. A one-of-a-kind experience: the tradition, the quiet intensity, a crowd that’s respectful but excited.' },
+  ],
+  more: 'See all {fav} favorites ›',
+};
+
+/** Short labels for the nine groups on the "Everything we saved" card, in group order. */
+export const GROUP_SHORT = ['Food', 'Coffee', 'Sweets', 'Bars', 'Temples', 'Museums', 'Parks', 'Shopping', 'Areas'];
+/** The emoji badge for each group, in group order. */
+export const GROUP_EMOJI = ['🍽️', '☕', '🥐', '🍺', '⛩️', '🏛️', '🌳', '🛍️', '🏘️'];
+
+export const SAVED_CARD = {
+  title: 'Everything we saved',
+  line: '{places} places on a map. See what’s near where you’re staying.',
+  explore: 'Explore on the site ›',
+  oneMap: 'Open in Google Maps',
+  toCome: 'link to come',
+};
+
+export const JAPANESE = {
+  guide: {
+    title: 'Japanese study guide',
+    line: 'Read it through before you go: each phrase with how to say it and when to use it. Even a handful of basic phrases makes the trip better: it’s easier to ask for what you need, people appreciate the effort, and you can be polite.',
+    more: 'Open the study guide ›',
+  },
+  phrasebook: {
+    title: 'Japanese phrasebook',
+    line: 'Open it when you’re standing there: phrases sorted by the moment you’re in. Tap to hear a line, or show it on your screen.',
+    more: 'Open the phrasebook ›',
+    soon: 'link to come',
+  },
+  learn: {
+    title: 'Japanese for travelers',
+    line: 'A learning app for the phrases you’ll actually use. Short lessons, then practice.',
+    more: 'Start learning ›',
+    url: 'https://yomi-peach.vercel.app',
+  },
+  alt: { before: 'To learn the language more fully, ', link: 'AirLearn', after: ' is an alternative.', url: 'https://apps.apple.com/us/app/airlearn-language-learning/id6479639235' },
+};
+
+export const BEFORE = {
+  items: [
+    { title: 'Arrival forms', url: 'https://services.digital.go.jp/en/visit-japan-web/', line: 'Fill in Visit Japan Web before you land.' },
+    { title: 'Suica', url: 'https://www.jreast.co.jp/en/multi/pass/suica.html', line: 'Add one to Apple Wallet before you come. It works on the trains and pays at most places.' },
+    { title: 'An eSIM', url: 'https://cellulardata.ubigi.com/', line: 'Generally better than an international plan. Ubigi is one of plenty.' },
+    { title: 'Google Maps', url: 'https://apps.apple.com/us/app/google-maps/id585027354', line: 'Works great in Japan and makes the trains easy. Download the maps for your cities so they work offline.' },
+    { title: 'Google Translate', url: 'https://apps.apple.com/us/app/google-translate/id414706506', line: 'Download Japanese so it works without signal. The camera translates photos, which is great for menus and signs that are only in Japanese.' },
+    { title: 'Tabelog', url: 'https://apps.apple.com/us/app/tabelog-food-guide-in-japan/id6752922875', line: 'Restaurant reviews and reservations. Above 3.4 stars means very good.' },
+  ],
+  further: {
+    title: 'Tips someone shared with me',
+    line: 'For further reading: a Google Doc I was given before my first trip. It helped.',
+    url: 'https://docs.google.com/document/d/10jPNb18w7z7CvfYUJCdjPX9gENjOF4pBsxh3TjM1ZtU/edit?usp=sharing',
+  },
+};
+
+export const YOUTUBE = {
+  title: 'YouTube channels worth watching',
+  channels: [
+    { name: 'Sam & Victor', url: 'https://www.youtube.com/@SamandVictor' },
+    { name: 'Sol Life', url: 'https://www.youtube.com/@SolLife_' },
+  ],
+  kind: 'YouTube channel',
+};
+
+export const SHARE = {
+  main: 'Send this to someone planning a trip.',
+  copy: 'Copy link',
+  copied: 'Copied',
+  send: 'Send',
+};
+
+/** The line under the favorites and places covers that links back to the note. */
+export const HOW_WE_TRAVEL = {
+  favorites: 'From cold-weather trips, and picked for sights, coffee and small local places to eat. Not much shopping.',
+  places: 'From cold-weather trips, and picked for sights, coffee and small local places to eat.',
+  link: 'How we travel ›',
+};
+
+// ── Favorites page ──────────────────────────────────────────────────────────
+
+export const FAVORITES_PAGE = {
+  title: 'Our favorites',
+  line: 'Places Dez and I loved in Japan, and what we wanted to do the second time. Marshall added a few of his own for Tokyo and Osaka.',
+  back: '‹ Japan',
+  backFoot: '‹ Back to Japan',
+  marshall: 'Marshall’s picks',
+  allTile: { b: 'All {places}', small: 'on a map' },
+  see: {
+    title: 'See everything we saved',
+    line: 'All {places} places from our Google Maps lists, on a map. Pick a neighborhood or station and see what’s within a walk.',
+    act: 'Open the map ›',
+  },
+};
+
+export interface FavPlace {
+  name: string;
+  /** The Google Maps search query. */
+  query: string;
+  /** The mono kind word ("Coffee", "Ramen"). */
+  kind: string;
+  /** Badge emoji and the map group whose color it wears. */
+  e: string;
+  g: number;
+  why: string;
+  prac?: string;
+}
+export interface FavCity {
+  id: string;
+  name: string;
+  kanji: string;
+  hue: Hue;
+  places: FavPlace[];
+  marshall: { name: string; query: string; note?: string }[];
+}
+
+export const FAVORITE_CITIES: FavCity[] = 
+[
+  {
+    "id": "tokyo",
+    "name": "Tokyo",
+    "kanji": "東京",
+    "hue": "indigo",
+    "places": [
+      {
+        "name": "Glitch Coffee",
+        "query": "Glitch Coffee Tokyo",
+        "kind": "Coffee",
+        "e": "☕",
+        "g": 1,
+        "why": "Known for light single-origin roasts.",
+        "prac": "Multiple locations"
+      },
+      {
+        "name": "Hakata Menbo Akanoren Nishiazabu",
+        "query": "Hakata Menbo Akanoren Nishiazabu Tokyo",
+        "kind": "Ramen",
+        "e": "🍜",
+        "g": 0,
+        "why": "Dez’s favorite ramen spot.",
+        "prac": "In Roppongi"
+      },
+      {
+        "name": "Harajuku Gyozarou",
+        "query": "Harajuku Gyozarou Tokyo",
+        "kind": "Gyoza",
+        "e": "🥟",
+        "g": 0,
+        "why": "Dumplings and drinks.",
+        "prac": "In Shinjuku"
+      },
+      {
+        "name": "KOFFEE MAMEYA",
+        "query": "KOFFEE MAMEYA Omotesando Tokyo",
+        "kind": "Coffee",
+        "e": "☕",
+        "g": 1,
+        "why": "No menu, just a wall of beans. You say what you like and the barista picks one and brews it.",
+        "prac": "Original small shop, Omotesando; 4-15-3 Jingumae"
+      },
+      {
+        "name": "Epulor Coffee",
+        "query": "epulor Aobadai Nakameguro Tokyo",
+        "kind": "Coffee and bar",
+        "e": "☕",
+        "g": 1,
+        "why": "Loved it. Café-bar in Nakameguro.",
+        "prac": "Most listings say closed Mon, but hours vary by source, so check Instagram @epulor_cafebar"
+      },
+      {
+        "name": "New York Bar",
+        "query": "New York Bar Park Hyatt Tokyo",
+        "kind": "Bar",
+        "e": "🍺",
+        "g": 3,
+        "why": "A favorite. The bar from Lost in Translation, 52 floors up.",
+        "prac": "52F of the Park Hyatt, unchanged in the 2025 renovation"
+      },
+      {
+        "name": "Omoide Yokocho",
+        "query": "Omoide Yokocho Shinjuku Tokyo",
+        "kind": "Alley",
+        "e": "🏘️",
+        "g": 8,
+        "why": "Cool to see, a Bourdain favorite. Good for photos.",
+        "prac": "Busy, touristy and the food’s not that great"
+      },
+      {
+        "name": "Kamakura day trip",
+        "query": "Kotoku-in Kamakura",
+        "kind": "Day trip",
+        "e": "⛩️",
+        "g": 4,
+        "why": "Great Buddha + Hasedera. Touristy but cool. Komachi-dori for street food, Enoshima for sunset.",
+        "prac": "~1 hr from Tokyo. Good for the first days when jet lag has you up super early; temples close ~4:30–5pm"
+      },
+      {
+        "name": "Tokyo Dome",
+        "query": "Tokyo Dome Tokyo",
+        "kind": "Baseball",
+        "e": "🏟️",
+        "g": 8,
+        "why": "Catch a Giants game; the crowd and stadium food are half the fun.",
+        "prac": "Get there ~90 min early"
+      },
+      {
+        "name": "Shinjuku Gyoen",
+        "query": "Shinjuku Gyoen Tokyo",
+        "kind": "Garden",
+        "e": "🌳",
+        "g": 6,
+        "why": "Big, calm garden right off Shinjuku.",
+        "prac": "Small entry fee, closed Mondays"
+      },
+      {
+        "name": "Tokyo National Museum",
+        "query": "Tokyo National Museum Ueno Tokyo",
+        "kind": "Museum",
+        "e": "🏛️",
+        "g": 5,
+        "why": "The main building alone is worth a slow morning.",
+        "prac": "Ueno"
+      },
+      {
+        "name": "Mori Art Museum",
+        "query": "Mori Art Museum Roppongi Tokyo",
+        "kind": "Museum",
+        "e": "🏛️",
+        "g": 5,
+        "why": "Great exhibits, and odd and different from a traditional art museum. Really cool modern stuff. High up, with good views.",
+        "prac": "Top of Mori Tower, Roppongi Hills"
+      }
+    ],
+    "marshall": [
+      {
+        "name": "Tonki",
+        "query": "Tonki Meguro Tokyo",
+        "note": "Meguro"
+      },
+      {
+        "name": "Ameya Yokocho",
+        "query": "Ameya Yokocho Ueno Tokyo",
+        "note": "Ueno"
+      },
+      {
+        "name": "Ueno Menya Musashi Bukotsu Soden",
+        "query": "Menya Musashi Bukotsu Soden Ueno Tokyo",
+        "note": "Ueno"
+      },
+      {
+        "name": "Bar Track",
+        "query": "Bar Track Ebisu Tokyo",
+        "note": "Records, no photos(!), Ebisu"
+      },
+      {
+        "name": "Bar Trench",
+        "query": "Bar Trench Ebisu Tokyo",
+        "note": "Cocktails, Ebisu"
+      },
+      {
+        "name": "Meguro Sky Garden",
+        "query": "Meguro Sky Garden Tokyo",
+        "note": "Meguro"
+      },
+      {
+        "name": "Nezu Museum",
+        "query": "Nezu Museum Tokyo",
+        "note": "Harajuku"
+      },
+      {
+        "name": "Yamatane Museum of Art",
+        "query": "Yamatane Museum of Art Tokyo",
+        "note": "Ebisu"
+      },
+      {
+        "name": "Happo-en",
+        "query": "Happo-en Tokyo",
+        "note": "Garden, Ebisu"
+      },
+      {
+        "name": "Koishikawa Korakuen Garden",
+        "query": "Koishikawa Korakuen Garden Tokyo"
+      },
+      {
+        "name": "Yoyogi Park",
+        "query": "Yoyogi Park Tokyo",
+        "note": "Shibuya/Omotesando"
+      },
+      {
+        "name": "Tomo Museum",
+        "query": "Tomo Museum Roppongi Tokyo",
+        "note": "Ceramics, Roppongi"
+      }
+    ]
+  },
+  {
+    "id": "osaka",
+    "name": "Osaka",
+    "kanji": "大阪",
+    "hue": "vermilion",
+    "places": [
+      {
+        "name": "Bar Seven",
+        "query": "Bar Seven Osaka",
+        "kind": "Bar",
+        "e": "🍺",
+        "g": 3,
+        "why": "Friendly owners, an older couple, and the owner tends bar and speaks a bit of English. Great music: soul and Motown.",
+        "prac": "It’s tiny, and there’s indoor smoking."
+      },
+      {
+        "name": "Sushi Hiro",
+        "query": "Sushi Hiro Osaka",
+        "kind": "Sushi",
+        "e": "🍣",
+        "g": 0,
+        "why": "Good sushi.",
+        "prac": "Nigiri at the counter."
+      },
+      {
+        "name": "Kuromon Ichiba Market",
+        "query": "Kuromon Ichiba Market Osaka",
+        "kind": "Market",
+        "e": "🐟",
+        "g": 7,
+        "why": "Seafood and snacks.",
+        "prac": "Go early afternoon; most stalls wind down by ~6pm"
+      },
+      {
+        "name": "Dotonbori",
+        "query": "Dotonbori Osaka",
+        "kind": "Neighborhood",
+        "e": "🏘️",
+        "g": 8,
+        "why": "Best after dark for the neon and street food."
+      },
+      {
+        "name": "Shinsekai",
+        "query": "Shinsekai Osaka",
+        "kind": "Neighborhood",
+        "e": "🏘️",
+        "g": 8,
+        "why": "Retro neon neighborhood, kushikatsu central."
+      },
+      {
+        "name": "Sumo",
+        "query": "Sumo Osaka",
+        "kind": "Sport",
+        "e": "🏟️",
+        "g": 8,
+        "why": "I went to a tournament in Osaka. A one-of-a-kind experience: the tradition, the quiet intensity, a crowd that’s respectful but excited, and bouts that are just fun to watch.",
+        "prac": "Sumo runs six times a year for fifteen days: January, May and September in Tokyo, March in Osaka, July in Nagoya, November in Fukuoka. Check the dates before you book flights."
+      }
+    ],
+    "marshall": [
+      {
+        "name": "Maruyoshi Sushi",
+        "query": "Maruyoshi Sushi Osaka"
+      },
+      {
+        "name": "Honke Shibato",
+        "query": "Honke Shibato Osaka",
+        "note": "Grilled eel"
+      },
+      {
+        "name": "Hozenji Temple",
+        "query": "Hozenji Temple Osaka"
+      },
+      {
+        "name": "Nakazaki-cho",
+        "query": "Nakazaki-cho Osaka",
+        "note": "Hip neighborhood"
+      },
+      {
+        "name": "Lilo Coffee",
+        "query": "Lilo Coffee Osaka"
+      },
+      {
+        "name": "Ushitora",
+        "query": "Ushitora Namba Osaka",
+        "note": "Namba restaurant"
+      }
+    ]
+  },
+  {
+    "id": "fukuoka",
+    "name": "Fukuoka",
+    "kanji": "福岡",
+    "hue": "ochre",
+    "places": [
+      {
+        "name": "Udon Taira",
+        "query": "Udon Taira Hakata Fukuoka",
+        "kind": "Udon",
+        "e": "🍜",
+        "g": 0,
+        "why": "#1 must, best udon in Fukuoka.",
+        "prac": "Lunch only ~11:30am–4pm, closed Sun per one listing"
+      },
+      {
+        "name": "NO COFFEE",
+        "query": "NO COFFEE Hirao Fukuoka",
+        "kind": "Coffee",
+        "e": "☕",
+        "g": 1,
+        "why": "My favorite coffee in Fukuoka.",
+        "prac": "Hirao/Yakuin; 3-17-12 Hirao"
+      },
+      {
+        "name": "Wang Gyoza (王餃子)",
+        "query": "王餃子 中洲 福岡",
+        "kind": "Gyoza and ramen",
+        "e": "🥟",
+        "g": 0,
+        "why": "Gyoza + chicken ramen. My late-night spot.",
+        "prac": "Nakasu 2-5-9; evenings from 5:30pm; Sun closure listed by some sites, not others"
+      },
+      {
+        "name": "Ohori Park",
+        "query": "Ohori Park Fukuoka",
+        "kind": "Park",
+        "e": "🌳",
+        "g": 6,
+        "why": "Swan boats on the lake and tulips along the path.",
+        "prac": "One walk with Fukuoka Art Museum and Fukuoka Castle ruins/Maizuru Park"
+      }
+    ],
+    "marshall": []
+  },
+  {
+    "id": "nagasaki",
+    "name": "Nagasaki",
+    "kanji": "長崎",
+    "hue": "teal",
+    "places": [
+      {
+        "name": "Nagasaki Peace Park",
+        "query": "Nagasaki Peace Park Nagasaki",
+        "kind": "Park",
+        "e": "🌳",
+        "g": 6,
+        "why": "The fountain and the Peace Statue."
+      },
+      {
+        "name": "Mt. Nabekanmuri (Nabekanmuriyama Park)",
+        "query": "Nabekanmuriyama Park Nagasaki",
+        "kind": "Viewpoint",
+        "e": "📷",
+        "g": 6,
+        "why": "Quiet viewpoint.",
+        "prac": "To try; ~10 min uphill from Glover Garden, free"
+      }
+    ],
+    "marshall": []
+  },
+  {
+    "id": "sapporo",
+    "name": "Sapporo",
+    "kanji": "札幌",
+    "hue": "sky",
+    "places": [
+      {
+        "name": "Otaru Canal",
+        "query": "Otaru Canal Otaru",
+        "kind": "Day trip",
+        "e": "📷",
+        "g": 6,
+        "why": "A slow walk along the canal; the Snow Light Path festival in early-mid Feb.",
+        "prac": "JR Rapid ~35 min from Sapporo. The festival runs about a week, 5–9pm"
+      },
+      {
+        "name": "Nijo Market",
+        "query": "Nijo Market Sapporo",
+        "kind": "Market",
+        "e": "🐟",
+        "g": 7,
+        "why": "Seafood breakfast.",
+        "prac": "Most stalls close early afternoon"
+      },
+      {
+        "name": "Sapporo Beer Museum",
+        "query": "Sapporo Beer Museum Sapporo",
+        "kind": "Museum",
+        "e": "🏛️",
+        "g": 5,
+        "why": "The red-brick museum at dusk, with a paid tasting flight at the end.",
+        "prac": "Free museum"
+      }
+    ],
+    "marshall": []
+  },
+  {
+    "id": "nara",
+    "name": "Nara",
+    "kanji": "奈良",
+    "hue": "green",
+    "places": [
+      {
+        "name": "NORR Coffee",
+        "query": "NORR Coffee Nara",
+        "kind": "Coffee",
+        "e": "☕",
+        "g": 1,
+        "why": "Super nice owner. Great drip options. A cozy spot that’s great in winter, especially after the deer park and the temples and shrines.",
+        "prac": "A specialty roaster from Nara."
+      },
+      {
+        "name": "Kamaiki",
+        "query": "Kamaiki udon Nara",
+        "kind": "Udon",
+        "e": "🍜",
+        "g": 0,
+        "why": "Udon. Don’t forget bonito flake."
+      },
+      {
+        "name": "Nara National Museum",
+        "query": "Nara National Museum Nara",
+        "kind": "Museum",
+        "e": "🏛️",
+        "g": 5,
+        "why": "Pretty grounds, cool statues, and right across from the deer park.",
+        "prac": "Buddhist sculpture."
+      },
+      {
+        "name": "Todai-ji",
+        "query": "Todai-ji Nara",
+        "kind": "Temple",
+        "e": "⛩️",
+        "g": 4,
+        "why": "The giant Buddha hall.",
+        "prac": "Pair it with Nara Park"
+      },
+      {
+        "name": "Nara Park",
+        "query": "Nara Park Nara",
+        "kind": "Park",
+        "e": "🌳",
+        "g": 6,
+        "why": "Deer everywhere, and they bow for the crackers.",
+        "prac": "Buy the crackers at the stands"
+      }
+    ],
+    "marshall": []
+  },
+  {
+    "id": "kyoto",
+    "name": "Kyoto",
+    "kanji": "京都",
+    "hue": "purple",
+    "places": [
+      {
+        "name": "Gion District",
+        "query": "Gion District Kyoto",
+        "kind": "Neighborhood",
+        "e": "🏘️",
+        "g": 8,
+        "why": "Old wooden teahouse streets, Hanamikoji and the Shirakawa canal, best as the lanterns come on."
+      },
+      {
+        "name": "Ramen Sen-no-Kaze",
+        "query": "Ramen Sen-no-Kaze Kyoto",
+        "kind": "Ramen",
+        "e": "🍜",
+        "g": 0,
+        "why": "Good ramen."
+      }
+    ],
+    "marshall": []
+  }
+];
+
+// ── Everything we saved (/japan/places) ─────────────────────────────────────
+
+export interface PlacesPick {
+  title: string;
+  /** Start from this saved neighborhood or station (by its saved name)… */
+  anchor?: string;
+  /** …or from a whole city. */
+  city?: string;
+  /** Minutes of walking; 0 = the whole city. */
+  cut: 0 | 15 | 30;
+  /** Group index, or -1 for everything. */
+  group: number;
+  /** A finer kind within the group. */
+  kind?: string;
+  emoji: string;
+  /** The group whose wash the card wears, when it isn't `group`. */
+  tint?: number;
+}
+
+export const PLACES_PAGE = {
+  title: 'Everything we saved',
+  line: '{places} places in Japan from our Google Maps lists. Pick where you’re starting from and see what’s a nice walk away.',
+  back: '‹ Favorites',
+  ideas: 'Ideas to start with',
+  ideasBack: '‹ Ideas to start with',
+  startFrom: 'Start from',
+  howFar: 'How far',
+  whatKind: 'What kind',
+  search: 'Search names and notes',
+  allMap: 'Open all of this in Google Maps',
+  toCome: 'link to come',
+  /** Kept only when they return at least five places, so a pick never opens onto an empty map. */
+  picks: [
+    { title: 'Coffee near Shibuya', anchor: 'Shibuya Station', cut: 30, group: 1, emoji: '☕' },
+    { title: 'Ramen around Dotonbori', anchor: 'Dotonbori', cut: 30, group: 0, kind: 'Ramen and noodles', emoji: '🍜' },
+    { title: 'An afternoon in Gion', anchor: 'Gion', cut: 15, group: -1, emoji: '⛩️', tint: 4 },
+    { title: 'Around Kanazawa’s teahouse streets', anchor: 'Higashi Chaya District', cut: 30, group: -1, emoji: '🏮', tint: 8 },
+    { title: 'Eating around Ebisu', anchor: 'Ebisu Station', cut: 30, group: 0, emoji: '🍽️' },
+    { title: 'Sushi all over Tokyo', city: 'Tokyo', cut: 0, group: 0, kind: 'Sushi', emoji: '🍣' },
+  ] as PlacesPick[],
+};
+
+// ── Study guide ─────────────────────────────────────────────────────────────
+
+export const GUIDE_PAGE = {
+  kanji: '日本語',
+  title: 'Japanese study guide',
+  line: 'The phrases for a trip, with how to say each one and when to use it. Greetings, restaurants, shopping, hotels, trains and cafés, then numbers and a little grammar. Even a handful of basic phrases makes the trip better: it’s easier to ask for what you need, people appreciate the effort, and you can be polite.',
+  hear: 'What you might hear',
+  listen: 'Hear it in Japanese',
+  order: { lead: 'Basic order', parts: ['Subject', 'Particle', 'Information', 'Verb'], after: 'The verb almost always comes last.', example: 'Example' },
+  particleHead: ['Particle', 'Written', 'Pronounced', 'Use', 'Example'],
+};
+
+/** The section strip: section id and its short name. */
+export const GUIDE_STRIP: Record<string, string> = {
+  greet: 'Greetings', ess: 'Essentials', rest: 'Restaurant', shop: 'Shopping', hotel: 'Hotel',
+  train: 'Trains', cafe: 'Cafés', num: 'Numbers', sent: 'Sentences', part: 'Particles',
+};
+
+/** A phrase row. `___` in ph/ja is a blank: drawn as a blank, spoken as a pause. */
+export interface GuideRow { ph: string; pr?: string; en: string; ja: string; use?: string }
+export interface Particle { kana: string; reading: string; use: string; ex: string; exJa: string }
+export interface GuideSection {
+  id: string;
+  title: string;
+  hue: Hue;
+  count: string;
+  rows?: GuideRow[];
+  hear?: GuideRow[];
+  particles?: Particle[];
+}
+
+export const GUIDE_SECTIONS: GuideSection[] = 
+[
+  {
+    "id": "greet",
+    "title": "Greetings",
+    "hue": "vermilion",
+    "count": "4 phrases",
+    "rows": [
+      {
+        "ph": "Konnichiwa",
+        "pr": "kon-nee-chee-wah",
+        "use": "Standard daytime greeting (late morning → afternoon).",
+        "en": "Hello / Good afternoon",
+        "ja": "こんにちは"
+      },
+      {
+        "ph": "Ohayō Gozaimasu",
+        "pr": "oh-hah-yoh",
+        "use": "Polite; use just おはよう (Ohayō) for casual situations.",
+        "en": "Good morning",
+        "ja": "おはようございます"
+      },
+      {
+        "ph": "Konbanwa",
+        "pr": "kon-bahn-wah",
+        "use": "Evening greeting when you first meet/enter somewhere.",
+        "en": "Good evening",
+        "ja": "こんばんは"
+      },
+      {
+        "ph": "Oyasumi nasai",
+        "pr": "oh-yah-soo-mee nah-sigh",
+        "use": "Polite “good night” before sleeping; casual: おやすみ (Oyasumi).",
+        "en": "Good night",
+        "ja": "おやすみなさい"
+      }
+    ],
+    "hear": [
+      {
+        "ph": "Irasshaimase",
+        "en": "Welcome! (shops/restaurants)",
+        "ja": "いらっしゃいませ"
+      },
+      {
+        "ph": "Konnichiwa / Konbanwa",
+        "en": "greetings back",
+        "ja": "こんにちは / こんばんは"
+      }
+    ]
+  },
+  {
+    "id": "ess",
+    "title": "Essential words and phrases",
+    "hue": "indigo",
+    "count": "11 phrases",
+    "rows": [
+      {
+        "ph": "Sumimasen",
+        "pr": "soo-mee-mah-sen",
+        "use": "Use to get attention, squeeze past, or apologize.",
+        "en": "Excuse me / Sorry",
+        "ja": "すみません"
+      },
+      {
+        "ph": "Arigatō gozaimasu",
+        "pr": "ah-ree-gah-toh goh-zah-ee-mas",
+        "use": "Polite “thank you” for staff/strangers.",
+        "en": "Thank you very much",
+        "ja": "ありがとうございます"
+      },
+      {
+        "ph": "Hai",
+        "pr": "hi",
+        "use": "Polite yes (often used to mean “I hear you / okay”).",
+        "en": "Yes",
+        "ja": "はい"
+      },
+      {
+        "ph": "Iie",
+        "pr": "ee-eh",
+        "use": "Polite no (do not use to decline anything, use daijōbu desu instead).",
+        "en": "No",
+        "ja": "いいえ"
+      },
+      {
+        "ph": "Kore",
+        "pr": "koh-reh",
+        "use": "Point to something near you: “Kore…”",
+        "en": "This (near me)",
+        "ja": "これ"
+      },
+      {
+        "ph": "Sore",
+        "pr": "soh-reh",
+        "use": "Point to something near the other person.",
+        "en": "That (near you)",
+        "ja": "それ"
+      },
+      {
+        "ph": "Kudasai",
+        "pr": "koo-dah-sigh",
+        "use": "Attach to the thing you want: “Kore kudasai.”",
+        "en": "Please (requesting an item)",
+        "ja": "ください"
+      },
+      {
+        "ph": "Onegaishimasu",
+        "pr": "oh-neh-guy-shee-mas",
+        "use": "Polite “please” for requests (ordering, help, forms).",
+        "en": "Please (general favor)",
+        "ja": "お願いします"
+      },
+      {
+        "ph": "Daijōbu desu",
+        "pr": "dye-joh-bu dess",
+        "use": "Polite decline (“I’m good”). You can add a small hand wave.",
+        "en": "I’m okay / No thank you",
+        "ja": "大丈夫です"
+      },
+      {
+        "ph": "___ wa doko desu ka",
+        "pr": "___ wah doh-koh dess kah",
+        "use": "Fill the blank: “Toire wa doko desu ka?”",
+        "en": "Where is…?",
+        "ja": "___はどこですか"
+      },
+      {
+        "ph": "Toire",
+        "pr": "toh-ee-reh",
+        "use": "Common loanword; easy + very useful.",
+        "en": "Restroom",
+        "ja": "トイレ"
+      }
+    ],
+    "hear": [
+      {
+        "ph": "Daijōbu desu ka?",
+        "en": "Are you okay? / All good?",
+        "ja": "大丈夫ですか？"
+      },
+      {
+        "ph": "Dōzo",
+        "en": "Here you go / Go ahead",
+        "ja": "どうぞ"
+      }
+    ]
+  },
+  {
+    "id": "rest",
+    "title": "Restaurant phrases",
+    "hue": "ochre",
+    "count": "13 phrases",
+    "rows": [
+      {
+        "ph": "Hitori desu",
+        "pr": "hee-toh-ree dess",
+        "use": "Say when asked the party size.",
+        "en": "Table for one",
+        "ja": "一人です"
+      },
+      {
+        "ph": "Futari desu",
+        "pr": "foo-tah-ree dess",
+        "use": "Most common party-size response.",
+        "en": "Table for two",
+        "ja": "二人です"
+      },
+      {
+        "ph": "Sannin desu",
+        "pr": "sahn-neen dess",
+        "en": "Table for three",
+        "ja": "三人です"
+      },
+      {
+        "ph": "Yonin desu",
+        "pr": "yoh-neen dess",
+        "en": "Table for four",
+        "ja": "四人です"
+      },
+      {
+        "ph": "Kore o onegaishimasu",
+        "pr": "koh-reh oh oh-neh-guy-shee-mas",
+        "use": "Point at the menu item while saying it.",
+        "en": "I’d like to order this",
+        "ja": "これをお願いします"
+      },
+      {
+        "ph": "Hitotsu kudasai",
+        "pr": "hee-toh-tsu koo-dah-sigh",
+        "use": "Generic counter for items (safe default).",
+        "en": "One please",
+        "ja": "一つください"
+      },
+      {
+        "ph": "Futatsu kudasai",
+        "pr": "foo-tah-tsu koo-dah-sigh",
+        "en": "Two please",
+        "ja": "二つください"
+      },
+      {
+        "ph": "Mittsu kudasai",
+        "pr": "meet-tsu koo-dah-sigh",
+        "en": "Three please",
+        "ja": "三つください"
+      },
+      {
+        "ph": "Yottsu kudasai",
+        "pr": "yoht-tsu koo-dah-sigh",
+        "en": "Four please",
+        "ja": "四つください"
+      },
+      {
+        "ph": "Omizu kudasai",
+        "pr": "oh-mee-zoo koo-dah-sigh",
+        "use": "Polite; “mizu” = water.",
+        "en": "Water, please",
+        "ja": "お水ください"
+      },
+      {
+        "ph": "Bīru mō ippai",
+        "pr": "bee-roo moh ee-pie",
+        "use": "“One more beer.”",
+        "en": "Another beer, please",
+        "ja": "ビールもう一杯"
+      },
+      {
+        "ph": "Okaikei onegaishimasu",
+        "pr": "oh-kai-kay oh-neh-guy-shee-mas",
+        "use": "To ask for the bill.",
+        "en": "Check, please",
+        "ja": "お会計お願いします"
+      },
+      {
+        "ph": "Oishii desu",
+        "pr": "oh-ee-shee dess",
+        "use": "Easy compliment; people love hearing it.",
+        "en": "It’s delicious",
+        "ja": "おいしいです"
+      }
+    ],
+    "hear": [
+      {
+        "ph": "Nan-mei sama desu ka?",
+        "en": "How many people?",
+        "ja": "何名様ですか？"
+      },
+      {
+        "ph": "Go-chūmon wa?",
+        "en": "What would you like to order?",
+        "ja": "ご注文は？"
+      },
+      {
+        "ph": "Kochira e dōzo",
+        "en": "This way, please.",
+        "ja": "こちらへどうぞ"
+      }
+    ]
+  },
+  {
+    "id": "shop",
+    "title": "Shopping phrases",
+    "hue": "pink",
+    "count": "6 phrases",
+    "rows": [
+      {
+        "ph": "Arimasu ka",
+        "pr": "ah-ree-mahs kah",
+        "use": "Point to item / show a photo, then ask.",
+        "en": "Do you have this?",
+        "ja": "ありますか"
+      },
+      {
+        "ph": "Ikura desu ka",
+        "pr": "ee-koo-rah dess kah",
+        "use": "Works for anything with a price.",
+        "en": "How much is it?",
+        "ja": "いくらですか"
+      },
+      {
+        "ph": "Misete kudasai",
+        "pr": "mee-seh-teh koo-dah-sigh",
+        "use": "Ask to see a product / color / version.",
+        "en": "Please show me",
+        "ja": "見せてください"
+      },
+      {
+        "ph": "Shichaku dekimasu ka",
+        "pr": "shee-chah-koo deh-kee-mahs kah",
+        "use": "Clothes/shoes.",
+        "en": "Can I try it on?",
+        "ja": "試着できますか"
+      },
+      {
+        "ph": "Kore o kudasai",
+        "pr": "koh-reh oh koo-dah-sigh",
+        "use": "Use at checkout while pointing.",
+        "en": "I’ll take it",
+        "ja": "これをください"
+      },
+      {
+        "ph": "Kādo wa tsukaemasu ka",
+        "pr": "kah-doh wah tsoo-kai-mahs kah",
+        "use": "Helpful in smaller shops.",
+        "en": "Credit card OK?",
+        "ja": "カードは使えますか"
+      }
+    ],
+    "hear": [
+      {
+        "ph": "Fukuro wa irimasu ka?",
+        "en": "Do you need a bag?",
+        "ja": "袋は要りますか？"
+      },
+      {
+        "ph": "Reji wa kochira desu",
+        "en": "Checkout is here.",
+        "ja": "レジはこちらです"
+      }
+    ]
+  },
+  {
+    "id": "hotel",
+    "title": "Hotel and check-in phrases",
+    "hue": "teal",
+    "count": "12 phrases",
+    "rows": [
+      {
+        "ph": "Yoyaku ga arimasu",
+        "pr": "yoh-yah-koo gah ah-ree-mahs",
+        "use": "Start here at check-in.",
+        "en": "I have a reservation",
+        "ja": "予約があります"
+      },
+      {
+        "ph": "Namae wa ___ desu",
+        "pr": "nah-mah-eh wah ___ dess",
+        "use": "Say your name slowly.",
+        "en": "My name is ___",
+        "ja": "名前は___です"
+      },
+      {
+        "ph": "Chekku-in onegaishimasu",
+        "pr": "chek-koo-in oh-neh-guy-shee-mas",
+        "use": "Useful if you’re unsure what to say.",
+        "en": "Check-in, please",
+        "ja": "チェックインお願いします"
+      },
+      {
+        "ph": "Chekku-auto wa nan-ji desu ka",
+        "pr": "chek-koo-out-oh wah nahn-jee dess kah",
+        "en": "What time is check-out?",
+        "ja": "チェックアウトは何時ですか"
+      },
+      {
+        "ph": "Chōshoku wa nan-ji desu ka",
+        "pr": "cho-shoh-koo wah nahn-jee dess kah",
+        "en": "What time is breakfast?",
+        "ja": "朝食は何時ですか"
+      },
+      {
+        "ph": "Chōshoku wa fukumarete imasu ka",
+        "pr": "cho-shoh-koo wah foo-koo-mah-reh-teh ee-mahs kah",
+        "en": "Is breakfast included?",
+        "ja": "朝食は含まれていますか"
+      },
+      {
+        "ph": "Erebētā wa doko desu ka",
+        "pr": "eh-reh-bay-tah wah doh-koh dess kah",
+        "use": "Elevators can be tricky to find.",
+        "en": "Where is the elevator?",
+        "ja": "エレベーターはどこですか"
+      },
+      {
+        "ph": "Waifai no pasuwādo wa nan desu ka",
+        "pr": "why-fy no pah-soo-wah-doh wah nahn dess kah",
+        "use": "Many hotels hand you a card, but still useful.",
+        "en": "Wi‑Fi password?",
+        "ja": "Wi‑Fiのパスワードは何ですか"
+      },
+      {
+        "ph": "Randorī wa arimasu ka",
+        "pr": "rahn-doh-ree wah ah-ree-mahs kah",
+        "en": "Is there laundry?",
+        "ja": "ランドリーはありますか"
+      },
+      {
+        "ph": "Nimotsu o okuremasu ka",
+        "pr": "nee-moh-tsu oh oh-koo-reh-mahs kah",
+        "use": "Luggage forwarding (TA-Q-BIN).",
+        "en": "Can you forward my luggage?",
+        "ja": "荷物を送れますか"
+      },
+      {
+        "ph": "Nimotsu o azuketai desu",
+        "pr": "nee-moh-tsu oh ah-zoo-keh-tie dess",
+        "use": "Before check-in / after check-out.",
+        "en": "Please store my luggage",
+        "ja": "荷物を預けたいです"
+      },
+      {
+        "ph": "Tetsudatte kudasai",
+        "pr": "teh-tsu-dah-teh koo-dah-sigh",
+        "use": "All-purpose polite request.",
+        "en": "Please help me",
+        "ja": "手伝ってください"
+      }
+    ],
+    "hear": [
+      {
+        "ph": "Pasupōto o onegaishimasu",
+        "en": "Passport, please.",
+        "ja": "パスポートをお願いします"
+      },
+      {
+        "ph": "Goshomei onegaishimasu",
+        "en": "Please sign.",
+        "ja": "ご署名お願いします"
+      },
+      {
+        "ph": "Chōshoku wa ___ desu",
+        "en": "Breakfast is ___.",
+        "ja": "朝食は___です"
+      }
+    ]
+  },
+  {
+    "id": "train",
+    "title": "Trains and transit",
+    "hue": "sky",
+    "count": "6 phrases",
+    "rows": [
+      {
+        "ph": "Eki wa doko desu ka",
+        "pr": "eh-kee wah doh-koh dess kah",
+        "use": "Great for quick directions.",
+        "en": "Where is the station?",
+        "ja": "駅はどこですか"
+      },
+      {
+        "ph": "Nan-sen desu ka",
+        "pr": "nahn-sen dess kah",
+        "use": "Useful in big stations with many lines.",
+        "en": "Which line?",
+        "ja": "何線ですか"
+      },
+      {
+        "ph": "Nan-ban-sen desu ka",
+        "pr": "nahn-bahn-sen dess kah",
+        "use": "“Platform number?”",
+        "en": "Which platform?",
+        "ja": "何番線ですか"
+      },
+      {
+        "ph": "Kono densha wa ___ ni ikimasu ka",
+        "pr": "koh-no den-shah wah ___ nee ee-kee-mas kah",
+        "use": "Confirm you’re on the right train.",
+        "en": "This train goes to ___?",
+        "ja": "この電車は___に行きますか"
+      },
+      {
+        "ph": "Kippu ichimai kudasai",
+        "pr": "kee-poo ee-chee-my koo-dah-sigh",
+        "use": "For ticket windows / machines.",
+        "en": "One ticket please",
+        "ja": "切符一枚ください"
+      },
+      {
+        "ph": "Deguchi wa doko desu ka",
+        "pr": "deh-goo-chee wah doh-koh dess kah",
+        "use": "Stations have many exits.",
+        "en": "Where is the exit?",
+        "ja": "出口はどこですか"
+      }
+    ],
+    "hear": [
+      {
+        "ph": "Tsugi wa ___ desu",
+        "en": "Next stop is ___.",
+        "ja": "次は___です"
+      },
+      {
+        "ph": "Norikae desu",
+        "en": "Transfer here.",
+        "ja": "乗り換えです"
+      }
+    ]
+  },
+  {
+    "id": "cafe",
+    "title": "Cafés and coffee",
+    "hue": "coffee",
+    "count": "5 phrases",
+    "rows": [
+      {
+        "ph": "Kōhī kudasai",
+        "pr": "koh-hee koo-dah-sigh",
+        "use": "Simple + effective.",
+        "en": "Coffee please",
+        "ja": "コーヒーください"
+      },
+      {
+        "ph": "Hotto desu ka, aisu desu ka",
+        "pr": "hoht-to dess kah, eye-soo dess kah",
+        "use": "Common question at cafés.",
+        "en": "Hot or iced?",
+        "ja": "ホットですか、アイスですか"
+      },
+      {
+        "ph": "Kore ni shimasu",
+        "pr": "koh-reh nee shee-mas",
+        "use": "“I’ll go with this.”",
+        "en": "I’ll have this",
+        "ja": "これにします"
+      },
+      {
+        "ph": "Tennai de",
+        "pr": "ten-nye deh",
+        "use": "Drink inside.",
+        "en": "For here",
+        "ja": "店内で"
+      },
+      {
+        "ph": "Mochikaeri de",
+        "pr": "moh-chee-kye-ree deh",
+        "use": "Takeout / takeaway.",
+        "en": "To go",
+        "ja": "持ち帰りで"
+      }
+    ],
+    "hear": [
+      {
+        "ph": "Tennai desu ka?",
+        "en": "For here?",
+        "ja": "店内ですか？"
+      },
+      {
+        "ph": "Omochikaeri desu ka?",
+        "en": "To go?",
+        "ja": "お持ち帰りですか？"
+      }
+    ]
+  },
+  {
+    "id": "num",
+    "title": "Numbers, dates and time",
+    "hue": "green",
+    "count": "8 phrases",
+    "rows": [
+      {
+        "ph": "Ichi",
+        "pr": "ee-chee",
+        "use": "Useful for times, floors, tickets.",
+        "en": "One",
+        "ja": "一"
+      },
+      {
+        "ph": "Ni",
+        "pr": "nee",
+        "en": "Two",
+        "ja": "二"
+      },
+      {
+        "ph": "San",
+        "pr": "sahn",
+        "en": "Three",
+        "ja": "三"
+      },
+      {
+        "ph": "Yon",
+        "pr": "yohn",
+        "use": "Commonly yon (instead of shi).",
+        "en": "Four",
+        "ja": "四"
+      },
+      {
+        "ph": "Go",
+        "pr": "goh",
+        "en": "Five",
+        "ja": "五"
+      },
+      {
+        "ph": "Kyō",
+        "pr": "kyoh",
+        "en": "Today",
+        "ja": "今日"
+      },
+      {
+        "ph": "Ashita",
+        "pr": "ah-shee-tah",
+        "en": "Tomorrow",
+        "ja": "明日"
+      },
+      {
+        "ph": "Nan-ji desu ka",
+        "pr": "nahn-jee dess kah",
+        "en": "What time is it?",
+        "ja": "何時ですか"
+      }
+    ],
+    "hear": [
+      {
+        "ph": "ji desu",
+        "en": "It’s ___ o’clock.",
+        "ja": "時です"
+      }
+    ]
+  },
+  {
+    "id": "sent",
+    "title": "Building sentences",
+    "hue": "purple",
+    "count": "1 example",
+    "rows": [
+      {
+        "ph": "Watashi wa kōhī o nomimasu.",
+        "en": "I drink coffee.",
+        "ja": "私はコーヒーを飲みます。"
+      }
+    ]
+  },
+  {
+    "id": "part",
+    "title": "Particles",
+    "hue": "slate",
+    "count": "5 particles",
+    "particles": [
+      {
+        "kana": "は",
+        "reading": "wa",
+        "use": "Topic marker (“as for…”)",
+        "ex": "Watashi wa ___ desu",
+        "exJa": "私は___です"
+      },
+      {
+        "kana": "を",
+        "reading": "o",
+        "use": "Object marker",
+        "ex": "Kore o kudasai",
+        "exJa": "これをください"
+      },
+      {
+        "kana": "か",
+        "reading": "ka",
+        "use": "Question marker",
+        "ex": "Ikura desu ka",
+        "exJa": "いくらですか"
+      },
+      {
+        "kana": "に",
+        "reading": "ni",
+        "use": "Destination / time",
+        "ex": "Tōkyō ni ikimasu",
+        "exJa": "東京に行きます"
+      },
+      {
+        "kana": "で",
+        "reading": "de",
+        "use": "Location of action",
+        "ex": "Tennai de nomimasu",
+        "exJa": "店内で飲みます"
+      }
+    ]
+  }
+];
+
+/** Favorites on the page, Marshall's included (the "52" on the tiles). */
+export function favoriteCount(): number {
+  return FAVORITE_CITIES.reduce((n, c) => n + c.places.length + c.marshall.length, 0);
+}

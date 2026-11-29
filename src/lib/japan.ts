@@ -1,0 +1,50 @@
+// Shared by the Japan pages (server) and the places map (client). No supabase
+// import here: client code imports this file.
+
+import type { Hue } from '@/content/japan';
+
+/** One saved place, as public/japan/places.json stores it (see scripts/japan-places.py). */
+export type PlaceRow = [
+  name: string, lat: number, lng: number, url: string,
+  group: number, kind: string, note: string, city: string, fav: 0 | 1,
+];
+export interface PlacesData {
+  /** [file key, label, color] in group order. */
+  groups: [string, string, string][];
+  /** [city, [lat, lng]] (median of its places), most places first. */
+  cities: [string, [number, number]][];
+  places: PlaceRow[];
+}
+
+/** A place's emoji: its finer kind's where it has one, else its group's. */
+export const KIND_EMOJI: Record<string, string> = {
+  'Ramen and noodles': '🍜', 'Sushi': '🍣', 'Pizza': '🍕', 'Curry': '🍛', 'Yakitori': '🍢', 'Dumplings': '🥟',
+  'Seafood': '🦐', 'Tonkatsu': '🐖', 'Street food': '🍡', 'Steak': '🥩', 'Rice bowls': '🍚', 'Unagi': '🐟',
+  'Hamburg steak': '🍔', 'Tacos': '🌮', 'Bao': '🥟', 'Chicken': '🍗', 'Onigiri': '🍙', 'Coffee': '☕',
+  'Tea and boba': '🧋', 'Drinks': '🧃', 'Bakery': '🥐', 'Sweets': '🍰', 'Bar': '🍺', 'Sake bar': '🍶',
+  'Temple or shrine': '⛩️', 'Museum': '🏛️', 'Theater': '🎭', 'Park': '🌳', 'Photo spot': '📷',
+  'Amusement park': '🎡', 'Hot spring': '♨️', 'Shop': '🛍️', 'Market': '🐟', 'Bookstore': '📚',
+  'Ceramics': '🏺', 'Konbini': '🏪', 'Neighborhood': '🏘️', 'Station': '🚉', 'Stadium': '🏟️',
+};
+
+/** The group color mixed 84% toward white: the badge fill on the map and its list. */
+export function wash(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (c: number) => Math.round(c + (255 - c) * 0.84);
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+
+/** CSS custom properties for a hue: --c fill, --ci ink, --cw wash. */
+export function hueVars(h: Hue): Record<string, string> {
+  const fill = h === 'indigo' ? 'indigo-h' : h;
+  return { '--c': `var(--${fill})`, '--ci': `var(--${h}-ink)`, '--cw': `var(--${h}-wash)` };
+}
+
+export function mapsSearch(q: string): string {
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q).replace(/%20/g, '+');
+}
+
+/** "{fav} favorites" → "52 favorites". */
+export function fill(s: string, vals: Record<string, string | number>): string {
+  return s.replace(/\{(\w+)\}/g, (_, k) => String(vals[k] ?? ''));
+}
