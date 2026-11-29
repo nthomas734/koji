@@ -926,7 +926,7 @@ when `past` anyway. The rows stay in the database. A stop's "Book ahead"
 corner (a `needed` reserved flag) goes too: `getTripBySlug` drops `needed`
 flags once the trip's last day is more than a day behind the server's UTC date,
 so every phone already counts the trip as over; "Reserved" corners stay. Stay
-headings already read "stayed". Upcoming and current trips are unchanged.
+headings read their nights ("nights 6–9"; they said "stayed" until 2026-11-29, when the owner asked for the nights back). Upcoming and current trips are unchanged.
 
 ## Trip alerts copy (2026-11-11)
 
@@ -962,7 +962,7 @@ check that any change here leaves an undressed trip's HTML unchanged.
   (`common` in `StayMark`; this line said 35% until 2026-11-24, but the code
   uses 0.6) before `check_in`, full from that day. It
   sits in the heading's line box via negative margins, so the heading is no
-  taller. The tilted text stamp ("nights 3–5", "stayed") is unchanged.
+  taller. The tilted text stamp ("nights 3–5", also on past stays) is unchanged.
 - **No season line (removed 2026-11-29).** Day headers and Weather tab rows
   used to name Japan's 72 micro-seasons (七十二候) and China's 24 solar terms
   (`lib/seasons.ts`). The owner found them bloated and unreadable to anyone

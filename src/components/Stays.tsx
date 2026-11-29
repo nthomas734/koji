@@ -99,17 +99,19 @@ function daysBetween(a: string, b: string): number {
  * What the tilted stamp on a stay heading says. Booking is a given by the time
  * anyone reads the itinerary, so the stamp tells you where you are instead:
  * which of the trip's nights this is before you go, "tonight" / "night 2 of 3"
- * / "checkout day" while you're there, "stayed" once it's behind you. An
+ * / "checkout day" while you're there, and its nights again once it's behind you. An
  * unbooked stay keeps its dashed "not booked" until the stay has passed.
  */
 function stampFor(stay: Stay, out: string, firstNight: number, today: string): { text: string; ghost: boolean } {
-  if (today > out) return { text: 'stayed', ghost: true };
+  const last = firstNight + stay.nights - 1;
+  const nights = stay.nights === 1 ? `night ${firstNight}` : `nights ${firstNight}–${last}`;
+  // A stay that is behind you keeps its nights (2026-11-29: "stayed" said nothing).
+  if (today > out) return { text: nights, ghost: false };
   if (!stay.booked) return { text: 'not booked', ghost: true };
   if (today === out) return { text: 'checkout day', ghost: false };
   if (today === stay.check_in) return { text: 'tonight', ghost: false };
   if (today > stay.check_in) return { text: `night ${daysBetween(stay.check_in, today) + 1} of ${stay.nights}`, ghost: false };
-  const last = firstNight + stay.nights - 1;
-  return { text: stay.nights === 1 ? `night ${firstNight}` : `nights ${firstNight}–${last}`, ghost: false };
+  return { text: nights, ghost: false };
 }
 
 // ── STAY MARK ───────────────────────────────────────────────────────────────
