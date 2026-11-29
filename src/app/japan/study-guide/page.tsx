@@ -1,0 +1,123 @@
+import type { Metadata } from 'next';
+import { Fragment } from 'react';
+import Link from 'next/link';
+import { GUIDE_PAGE, GUIDE_SECTIONS, GUIDE_STRIP, SHARE, type GuideRow } from '@/content/japan';
+import { hueVars } from '@/lib/japan';
+import { SectionStrip, ShareButtons, Speaker } from '@/components/japan/JapanBits';
+
+export const metadata: Metadata = {
+  title: 'Japanese study guide',
+  description: 'The phrases for a trip, with how to say each one and when to use it.',
+  openGraph: { title: 'Japanese study guide', description: 'The phrases for a trip, with how to say each one and when to use it.', type: 'website' },
+  robots: { index: false, follow: false },
+};
+
+/** `___` drawn as a quiet blank. */
+function Blanks({ s }: { s: string }) {
+  const parts = s.split(/(_{2,})/);
+  return <>{parts.map((p, i) => (/^_{2,}$/.test(p) ? <span key={i} className="bl">{p}</span> : p))}</>;
+}
+
+function SpeakBtn({ say }: { say: string }) {
+  return (
+    <button className="speak" type="button" data-say={say} aria-label={GUIDE_PAGE.listen}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M16.5 8.5a5 5 0 010 7" /></svg>
+    </button>
+  );
+}
+
+function Rows({ rows }: { rows: GuideRow[] }) {
+  return (
+    <ul className="rows">
+      {rows.map((r, i) => (
+        <li key={i}>
+          <div className="tx">
+            <span className="ph"><Blanks s={r.ph} /></span>
+            {r.pr && <span className="pr">{r.pr}</span>}
+            <span className="en"><span>{r.en}</span><span className="nat" lang="ja"><Blanks s={r.ja} /></span></span>
+            {r.use && <span className="use">{r.use}</span>}
+          </div>
+          <SpeakBtn say={r.ja} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const FILL: Record<string, string> = { indigo: 'indigo-h' };
+
+export default function StudyGuidePage() {
+  return (
+    <div className="kp guide">
+      <Speaker />
+      <div className="kin">
+        <Link className="back" href="/japan">‹ Japan</Link>
+        <section className="cover small">
+          <div className="nat" lang="ja">{GUIDE_PAGE.kanji}</div>
+          <h1>{GUIDE_PAGE.title}</h1>
+          <p>{GUIDE_PAGE.line}</p>
+        </section>
+        <SectionStrip className="line cities" label="Sections"
+          items={GUIDE_SECTIONS.map(s => ({ id: s.id, label: GUIDE_STRIP[s.id] ?? s.title, color: `var(--${FILL[s.hue] ?? s.hue})` }))} />
+
+        {GUIDE_SECTIONS.map(s => (
+          <section key={s.id} className="city gs" id={s.id} style={hueVars(s.hue) as React.CSSProperties}>
+            <header className="ch"><h2>{s.title}</h2><span className="ct">{s.count}</span></header>
+            <div className="cb">
+              {s.id === 'sent' && <>
+                <p className="lead">{GUIDE_PAGE.order.lead}</p>
+                <div className="order">
+                  {GUIDE_PAGE.order.parts.map((p, i) => <Fragment key={p}>{i > 0 && <i>+</i>}<span>{p}</span></Fragment>)}
+                </div>
+                <p className="lead">{GUIDE_PAGE.order.after}</p>
+                <h4 className="exh">{GUIDE_PAGE.order.example}</h4>
+              </>}
+              {s.rows && s.rows.length > 0 && <Rows rows={s.rows} />}
+              {s.particles && <>
+                <table className="ptab">
+                  <thead>
+                    <tr>{GUIDE_PAGE.particleHead.map(h => <th key={h}>{h}</th>)}<th><span className="vh">Listen</span></th></tr>
+                  </thead>
+                  <tbody>
+                    {s.particles.map(p => (
+                      <tr key={p.kana}>
+                        <td className="pj" lang="ja">{p.kana}</td>
+                        <td lang="ja">{p.kana}</td>
+                        <td className="pm">{p.reading}</td>
+                        <td>{p.use}</td>
+                        <td><span lang="ja">{p.exJa}</span> <span className="xr">({p.ex})</span></td>
+                        <td className="sp"><SpeakBtn say={p.exJa} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <ul className="pcards">
+                  {s.particles.map(p => (
+                    <li key={p.kana}>
+                      <span className="pk" lang="ja">{p.kana}</span>
+                      <span className="pm">{p.reading}</span>
+                      <span className="pu">{p.use}</span>
+                      <span className="px"><span className="ph2"><Blanks s={p.ex} /></span><span className="nat" lang="ja"><Blanks s={p.exJa} /></span></span>
+                      <SpeakBtn say={p.exJa} />
+                    </li>
+                  ))}
+                </ul>
+              </>}
+              {s.hear && s.hear.length > 0 && (
+                <div className="hear">
+                  <h3>{GUIDE_PAGE.hear}</h3>
+                  <Rows rows={s.hear} />
+                </div>
+              )}
+            </div>
+          </section>
+        ))}
+
+        <footer className="foot">
+          <Link className="back" href="/japan">‹ Back to Japan</Link>
+          <ShareButtons title="Japanese study guide" copy={SHARE.copy} copied={SHARE.copied} send={SHARE.send} />
+        </footer>
+      </div>
+    </div>
+  );
+}
