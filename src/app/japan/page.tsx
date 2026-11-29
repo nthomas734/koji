@@ -103,8 +103,11 @@ function StayTiles({ stays, desktopCols, href, label }: { stays: Stay[]; desktop
   );
 }
 
+// Themes with a light band: text on the band is the theme's dark fg, never white.
+const LIGHT_THEMES = new Set(['honey', 'marigold', 'linen', 'stone', 'pewter']);
+
 function TripCard({ c }: { c: Card }) {
-  const cls = ['trip', c.size, c.first ? 'first' : ''].filter(Boolean).join(' ');
+  const cls = ['trip', c.size, c.first ? 'first' : '', LIGHT_THEMES.has(c.theme) ? 'light' : ''].filter(Boolean).join(' ');
   return (
     <article className={cls} style={{ '--t': `var(--trip-${c.theme})`, '--tf': `var(--trip-${c.theme}-fg)` } as React.CSSProperties}>
       <div className="band"><b>{c.name}</b><span className="mono">{c.meta}</span></div>
