@@ -17,7 +17,7 @@ const THEME_OPTIONS = [
   // Dark — locations
   'oxblood','fog','pewter','pacific',
   // Saturated & bright
-  'shrine','marigold','lagoon','cobalt',
+  'shrine','persimmon','marigold','lagoon','cobalt',
   // Light parchment
   'linen','stone','lacquer',
 ];
@@ -42,6 +42,7 @@ const THEME_COLORS: Record<string, { bg: string; fg: string }> = {
   linen:    { bg: '#F5EDDC', fg: '#3A2A0A' },
   stone:    { bg: '#E8E3D8', fg: '#2A2418' },
   lacquer:  { bg: '#9E1B1B', fg: '#F2CF7E' },
+  persimmon: { bg: '#B0501A', fg: '#FFF3E8' },
 };
 
 type CompanionMode = 'solo' | 'companion' | 'group';
