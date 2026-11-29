@@ -18,7 +18,7 @@ What it changes on the way through (the same rules the approved mockup used):
   "Default list" is ignored when a place has another list.
 - Favorites are starred by name against the favorites page (FAVK), with exact
   matches for areas so a ramen shop in Dotonbori isn't starred.
-- Ten favorites that are not in his saved lists are added (EXTRA), placed from
+- Eleven favorites that are not in his saved lists are added (EXTRA), placed from
   OpenStreetMap / GSI by the exact names and Maps queries koji's own stops use.
 - Fifteen itinerary places from the two past trips are added unstarred
   (ITINERARY).
@@ -58,14 +58,15 @@ PRI = ['Neighborhoods', 'Train Stations', 'Coffee', 'Tea + Boba', 'Bars', 'Sake'
        'Temples + Shrines', 'Museums', 'Parks', 'Photo Locations', 'Market', 'Shopping', 'Soup', 'Sushi',
        'Yakitori', 'Curry', 'Pizza', 'Dumplings']
 # Substrings of saved names that are on the favorites page. Okonomiyaki Sanpei
-# and Shirogane Shokudo came off the page (2026-11-29), so they are not here.
+# and Shirogane Shokudo came off the page (2026-11-29), so they are not here;
+# nor is Kuromon Ichiba Market (off the page 2026-11-29, stays on the map).
 FAVK = ['glitch coffee', 'hakata menbo akanoren', 'gyozarou', 'koffee mameya', 'epulor', 'new york bar',
         'omoide yokocho', 'kotoku', 'hasedera', 'tokyo dome', 'shinjuku gyoen', 'tokyo national museum',
-        'mori art museum', 'bar seven', 'sushi hiro', 'kuromon', 'shinsekai', 'udon taira', 'no coffee',
+        'mori art museum', 'bar seven', 'sushi hiro', 'shinsekai', 'udon taira', 'no coffee',
         '王餃子', 'wang gyoza', 'ohori park', 'nagasaki peace park', 'nabekanmuri', 'otaru canal',
         'nijo market', 'sapporo beer museum', 'norr', 'kamaiki', 'nara national museum', 'todai',
         'nara park', 'gion', 'sen-no-kaze', 'sen no kaze']
-EXACT = {'dotonbori', 'gion', 'nijo market', 'otaru canal', 'kuromon ichiba market', 'nara park', 'ohori park', 'no coffee'}
+EXACT = {'dotonbori', 'gion', 'nijo market', 'otaru canal', 'nara park', 'ohori park', 'no coffee'}
 
 def search(q):
     from urllib.parse import quote_plus
@@ -87,6 +88,7 @@ EXTRA = [
     ('Shinsekai', 34.65209, 135.50619, 'Shinsekai Osaka', 8, 'Neighborhood', 'Osaka'),
     ('Wang Gyoza (王餃子)', 33.59180, 130.40726, '王餃子 中洲 福岡', 0, 'Dumplings', 'Fukuoka'),
     ('Nagasaki Peace Park', 32.77592, 129.86342, 'Nagasaki Peace Park', 6, 'Park', 'Nagasaki'),
+    ('Tsukiji Outer Market', 35.66539, 139.77047, 'Tsukiji Outer Market Tokyo', 7, 'Market', 'Tokyo'),
 ]
 
 # Places from the itineraries of the two trips already taken (Japan 2025 and

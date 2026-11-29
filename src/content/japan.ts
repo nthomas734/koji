@@ -248,6 +248,15 @@ export const FAVORITE_CITIES: FavCity[] =
         "prac": "In Harajuku, near Omotesando"
       },
       {
+        "name": "Tsukiji Outer Market",
+        "query": "Tsukiji Outer Market Tokyo",
+        "kind": "Market",
+        "e": "🐟",
+        "g": 7,
+        "why": "Touristy, crowded and overpriced, but there are some great bites to be found.",
+        "prac": "Go in the morning; most stalls close by early afternoon. The wholesale market moved to Toyosu, the outer market stayed."
+      },
+      {
         "name": "KOFFEE MAMEYA",
         "query": "KOFFEE MAMEYA Omotesando Tokyo",
         "kind": "Coffee",
@@ -412,17 +421,8 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Sushi",
         "e": "🍣",
         "g": 0,
-        "why": "Good sushi.",
+        "why": "Great sushi with a lot of variety. The fatty tuna is the best one.",
         "prac": "Nigiri at the counter."
-      },
-      {
-        "name": "Kuromon Ichiba Market",
-        "query": "Kuromon Ichiba Market Osaka",
-        "kind": "Market",
-        "e": "🐟",
-        "g": 7,
-        "why": "Seafood and snacks.",
-        "prac": "Go early afternoon; most stalls wind down by ~6pm"
       },
       {
         "name": "Dotonbori",
