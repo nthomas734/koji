@@ -131,6 +131,8 @@
 .jp-root .trip.big .body .why { font-size: 15px; line-height: 1.45; color: var(--ink); padding-top: 12px; }
 .jp-root .trip.big .tl { padding-bottom: 14px; }
 .jp-root .trip.big .tl a.cta { background: var(--t); color: var(--white); font-size: 14.5px; padding: 8px 15px; border-radius: 20px; }
+.jp-root .trip.light .band b, .jp-root .trip.big.light .tl a.cta { color: var(--tf); }
+.jp-root .trip.light .tl a { color: var(--tf); }
 .jp-root .trip.quiet { border-width: 1px; border-top: 3px solid var(--t); }
 .jp-root .trip.quiet .band { background: color-mix(in srgb, var(--t) 6%, var(--surface)); padding: 10px 14px 8px; }
 .jp-root .trip.quiet .band b { color: var(--t); font-size: 19px; }
