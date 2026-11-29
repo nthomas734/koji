@@ -46,6 +46,11 @@ function Rows({ rows }: { rows: GuideRow[] }) {
 
 const FILL: Record<string, string> = { indigo: 'indigo-h' };
 
+/** Keeps hyphenated words ("check-in") whole, so a narrow band never breaks them at the hyphen. */
+function NoBreakHyphens({ s }: { s: string }) {
+  return <>{s.split(/(\S*-\S*)/).map((p, i) => (p.includes('-') ? <span key={i} className="nobr">{p}</span> : p))}</>;
+}
+
 export default function StudyGuidePage() {
   return (
     <div className="kp guide">
@@ -62,7 +67,7 @@ export default function StudyGuidePage() {
 
         {GUIDE_SECTIONS.map(s => (
           <section key={s.id} className="city gs" id={s.id} style={hueVars(s.hue) as React.CSSProperties}>
-            <header className="ch"><h2>{s.title}</h2><span className="ct">{s.count}</span></header>
+            <header className="ch"><div className="chs"><h2><NoBreakHyphens s={s.title} /></h2><span className="ct">{s.count}</span></div></header>
             <div className="cb">
               {s.id === 'sent' && <>
                 <p className="lead">{GUIDE_PAGE.order.lead}</p>

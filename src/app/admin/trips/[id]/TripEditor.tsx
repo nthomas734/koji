@@ -43,7 +43,7 @@ const THEME_COLORS: Record<string, { bg: string; fg: string }> = {
   stone:    { bg: '#E8E3D8', fg: '#2A2418' },
   lacquer:  { bg: '#9E1B1B', fg: '#F2CF7E' },
   persimmon: { bg: '#B0501A', fg: '#FFF3E8' },
-  honey:    { bg: '#F2BF5A', fg: '#4A2C03' },
+  honey:    { bg: '#9E6C10', fg: '#FFF8E6' },
 };
 
 type CompanionMode = 'solo' | 'companion' | 'group';

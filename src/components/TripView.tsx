@@ -64,7 +64,7 @@ const THEMES: Record<string, { bg: string; fg: string }> = {
   stone:    { bg: '#E8E3D8', fg: '#2A2418' },
   lacquer:  { bg: '#9E1B1B', fg: '#F2CF7E' },
   persimmon: { bg: '#B0501A', fg: '#FFF3E8' },
-  honey:    { bg: '#F2BF5A', fg: '#4A2C03' },
+  honey:    { bg: '#9E6C10', fg: '#FFF8E6' },
 };
 
 // ── TAG COLORS ──────────────────────────────────────────────────────────────
@@ -1779,7 +1779,7 @@ function DayRail({ days, dateStart, active, todayIdx, onPick, variant, theme, to
           gap: 6,
           border: `1px solid ${on ? (lightHero ? 'transparent' : fg) : today ? 'var(--brass)' : dark ? `${theme.fg}33` : 'var(--border-mid)'}`,
           background: on ? (lightHero ? LIGHT_TAB_CREAM : fg) : dark ? `${theme.fg}14` : 'rgba(255,255,255,0.35)',
-          // A light hero keeps the full fg: at 80% it falls under 4.5:1 on honey.
+          // A light hero keeps the full fg: at 80% it can fall under 4.5:1 on a light band.
           color: on ? (lightHero ? theme.fg : dark ? theme.bg : 'var(--bg)') : today ? 'var(--brass)' : lightHero ? theme.fg : dark ? `${theme.fg}cc` : 'var(--ink-3)',
           ...(on && lightHero ? { boxShadow: `0 1px 3px ${theme.fg}40`, fontWeight: 500 } : null),
         };
@@ -1823,7 +1823,7 @@ function HeroTabs({ active, onChange, theme }: {
     { key: 'logistics', label: 'Logistics' },
     { key: 'weather',   label: 'Weather' },
   ];
-  // A light band gets a cream pill instead of a dark one (heavy on honey or
+  // A light band gets a cream pill instead of a dark one (heavy on marigold or
   // linen), and full-strength fg on the others so they stay over 4.5:1.
   const light = heroIsLight(theme.bg);
   return (
@@ -2550,7 +2550,7 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
           fontWeight: 300,
           fontStyle: 'italic',
           fontSize: 15,
-          // 75% is 4.2:1 on honey; a light band keeps 90% (6.0:1).
+          // 75% falls under 4.5:1 on a light band; a light band keeps 90%.
           opacity: heroIsLight(theme.bg) ? 0.9 : 0.75,
           marginBottom: trip.date_start || hasCoords ? 14 : 4,
         }}>

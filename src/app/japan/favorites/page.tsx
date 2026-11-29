@@ -57,9 +57,11 @@ export default function FavoritesPage() {
           return (
             <section key={c.id} className="city" id={c.id} style={hueVars(c.hue) as React.CSSProperties}>
               <header className="ch">
-                <span className="kj" aria-hidden="true">{c.kanji}</span>
-                <h2>{c.name}</h2>
-                <span className="ct">{n} place{n === 1 ? '' : 's'}</span>
+                <div className="chs">
+                  <span className="kj" aria-hidden="true">{c.kanji}</span>
+                  <h2>{c.name}</h2>
+                  <span className="ct">{n} place{n === 1 ? '' : 's'}</span>
+                </div>
               </header>
               <div className="cb">
                 <ul className="places">
