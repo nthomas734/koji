@@ -1101,7 +1101,7 @@ hotels.
   `python3 scripts/japan-places.py [path]` from the decoded Takeout export
   (`~/Documents/Code/maps-export/japan-places.json` by default). Re-run it
   when the saved lists change; the script's header lists every rule (hotels
-  out, article notes dropped, favorites starred, ten favorites and fifteen
+  out, article notes dropped, favorites starred, eleven favorites and fifteen
   past-trip itinerary places added by hand). The total shows as exact under
   500 and as `500+` (hundreds, rounded down) from then on, via `placeTotal`
   in `src/lib/japan.ts`; per-group and per-city counts stay exact.
