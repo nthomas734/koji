@@ -75,7 +75,7 @@ export function StaysStrip({ stays, theme, onPick }: {
           <span style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 14, lineHeight: 1.15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {s.place}
           </span>
-          {/* Faded to 75% this falls under 4.5:1 on a light band (honey, marigold). */}
+          {/* Faded to 75% this falls under 4.5:1 on a light band (marigold). */}
           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.06em', opacity: heroIsLight(theme.bg) ? 1 : 0.75 }}>
             {s.nights} night{s.nights === 1 ? '' : 's'}
           </span>

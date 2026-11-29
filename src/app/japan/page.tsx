@@ -104,7 +104,7 @@ function StayTiles({ stays, desktopCols, href, label }: { stays: Stay[]; desktop
 }
 
 // Themes with a light band: text on the band is the theme's dark fg, never white.
-const LIGHT_THEMES = new Set(['honey', 'marigold', 'linen', 'stone', 'pewter']);
+const LIGHT_THEMES = new Set(['marigold', 'linen', 'stone', 'pewter']);
 
 function TripCard({ c }: { c: Card }) {
   const cls = ['trip', c.size, c.first ? 'first' : '', LIGHT_THEMES.has(c.theme) ? 'light' : ''].filter(Boolean).join(' ');
@@ -114,7 +114,7 @@ function TripCard({ c }: { c: Card }) {
       <div className="body">
         <p className="why">{c.line}</p>
         <StayTiles stays={c.stays} desktopCols={c.desktopCols} href={c.href} label={TRIPS_COPY.stayLabel} />
-        <div className="tl"><Link className={c.size === 'big' ? 'cta' : undefined} href={c.href}>{TRIPS_COPY.cta}</Link></div>
+        <div className="tl"><Link className="cta" href={c.href}>{TRIPS_COPY.cta}</Link></div>
       </div>
     </article>
   );

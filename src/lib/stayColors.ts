@@ -14,7 +14,7 @@ export const STAY_PALETTE: Record<StayColor, { ink: string; light: string }> = {
   olive:  { ink: '#66702A', light: '#C6CF80' },
 };
 
-/** A light hero (linen, stone, marigold, honey, pewter) needs the ink colours, not the light ones. */
+/** A light hero (linen, stone, marigold, pewter) needs the ink colours, not the light ones. */
 export function heroIsLight(bg: string): boolean {
   const h = bg.replace('#', '');
   const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -66,7 +66,7 @@ export function readableOn(color: string, bg: string, light: boolean, cap = NAME
 // ── A theme's colour off the band ───────────────────────────────────────────
 // On a dark theme the band colour doubles as text and small marks on parchment
 // (logistics headings, card labels, the alerts label). A light band can't:
-// honey is 1.5:1 on parchment, marigold 2.0:1, pewter 3.3:1. A light theme
+// marigold is 2.0:1 on parchment, pewter 3.3:1. A light theme
 // uses its dark fg there instead, or (soft) fg a quarter of the way toward the
 // band, which keeps the warmth and still reads at 5.8:1 or better on parchment.
 

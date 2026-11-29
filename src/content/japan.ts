@@ -28,7 +28,7 @@ export interface Rich { b?: string; t: string }
 export const COVER = {
   kanji: '日本',
   title: 'Japan',
-  line: 'Three trips we planned and took, the places we’d go back to, and the Japanese and apps that made it easier.',
+  line: 'The trips we’ve planned, the places we’d go back to, and the Japanese and apps that made it easier.',
   from: 'From Nathan',
   description: 'Our trips, the places we’d go back to, and the Japanese and apps that made it easier.',
 };
@@ -38,7 +38,7 @@ export const SECTIONS = [
   { id: 'trips', strip: 'Trips', title: 'Our trips', line: 'Every day, hotel and train', hue: 'trips' },
   { id: 'places', strip: 'Places', title: 'Places we like', line: '{fav} favorites, {places} on a map', hue: 'places' },
   { id: 'jp', strip: 'Japanese', title: 'Japanese', line: 'Phrases that help most', hue: 'jp' },
-  { id: 'before', strip: 'Before you go', title: 'Before you go', line: 'Apps and forms, done early', hue: 'before' },
+  { id: 'before', strip: 'Before you go', title: 'Before you go', line: 'What to set up before you fly', hue: 'before' },
 ] as const;
 
 export const NOTE = {
@@ -46,9 +46,9 @@ export const NOTE = {
   open: 'How to use our trips',
   close: 'Hide',
   parts: [
-    { b: 'When we went.', t: 'All three trips were in the colder months, late winter into early spring: coats, short days and thinner crowds. A summer or fall trip will want different days.' },
+    { b: 'When we go.', t: 'All of these are colder-month trips, late winter into early spring: coats, short days and thinner crowds. A summer or fall trip will want different days.' },
     { b: 'How we use an itinerary.', t: 'We never follow these exactly. They set the fixed things (hotels, moving between cities, the big trains and flights, a few must-sees) and leave the rest optional. We change days around jet lag, rain, or how we feel.' },
-    { b: 'What our days look like.', t: 'Walking neighborhoods and small towns, temples and shrines, museums, coffee, and casual local food like ramen, udon and the food stalls, with only a few special dinners. Our first trip has more of the classics; the later two mostly trade those for smaller places.' },
+    { b: 'What our days look like.', t: 'Walking neighborhoods and small towns, temples and shrines, museums, coffee, and casual local food like ramen, udon and the food stalls, with only a few special dinners. Our first trip has more of the classics; the later plans mostly trade those for smaller places.' },
   ] as Rich[],
   skip: {
     lead: { b: 'What we didn’t do.', t: 'Some of the most popular things visitors do that we didn’t:' } as Rich,
@@ -85,9 +85,9 @@ export const ITINERARIES: ItineraryCard[] = [
 export const TRIPS_COPY = {
   cta: 'See the day-by-day plan ›',
   longNote: 'The longer and later trips are slower and go further afield. More for a return visit.',
-  foot: 'Our trips day by day, with where we stayed and how we got around.',
+  foot: 'Our trips day by day, with where we stay and how we get around.',
   upcoming: 'Upcoming',
-  stayLabel: 'Where we slept',
+  stayLabel: 'Where we stay',
 };
 
 export const FAVORITES_CARD = {
@@ -97,7 +97,7 @@ export const FAVORITES_CARD = {
   picks: [
     { city: 'nara', name: 'NORR Coffee' },
     { city: 'osaka', name: 'Bar Seven' },
-    { city: 'osaka', name: 'Sumo', short: 'I went to a tournament in Osaka. A one-of-a-kind experience: the tradition, the quiet intensity, a crowd that’s respectful but excited.' },
+    { city: 'osaka', name: 'Sumo', short: 'A one-of-a-kind experience: the tradition, the quiet intensity, a crowd that’s respectful but excited.' },
   ],
   more: 'See all {fav} favorites ›',
 };
@@ -446,7 +446,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Sport",
         "e": "🏟️",
         "g": 8,
-        "why": "I went to a tournament in Osaka. A one-of-a-kind experience: the tradition, the quiet intensity, a crowd that’s respectful but excited, and bouts that are just fun to watch.",
+        "why": "A one-of-a-kind experience: the tradition, the quiet intensity, a crowd that’s respectful but excited, and bouts that are just fun to watch.",
         "prac": "Sumo runs six times a year for fifteen days: January, May and September in Tokyo, March in Osaka, July in Nagoya, November in Fukuoka. Check the dates before you book flights."
       }
     ],
@@ -516,7 +516,7 @@ export const FAVORITE_CITIES: FavCity[] =
       {
         "name": "Ohori Park",
         "query": "Ohori Park Fukuoka",
-        "kind": "Park",
+        "kind": "Parks and gardens",
         "e": "🌳",
         "g": 6,
         "why": "Swan boats on the lake and tulips along the path.",
@@ -534,7 +534,7 @@ export const FAVORITE_CITIES: FavCity[] =
       {
         "name": "Nagasaki Peace Park",
         "query": "Nagasaki Peace Park Nagasaki",
-        "kind": "Park",
+        "kind": "Parks and gardens",
         "e": "🌳",
         "g": 6,
         "why": "The fountain and the Peace Statue."
@@ -622,7 +622,7 @@ export const FAVORITE_CITIES: FavCity[] =
       {
         "name": "Todai-ji",
         "query": "Todai-ji Nara",
-        "kind": "Temple",
+        "kind": "Temples and shrines",
         "e": "⛩️",
         "g": 4,
         "why": "The giant Buddha hall.",
@@ -631,7 +631,7 @@ export const FAVORITE_CITIES: FavCity[] =
       {
         "name": "Nara Park",
         "query": "Nara Park Nara",
-        "kind": "Park",
+        "kind": "Parks and gardens",
         "e": "🌳",
         "g": 6,
         "why": "Deer everywhere, and they bow for the crackers.",
