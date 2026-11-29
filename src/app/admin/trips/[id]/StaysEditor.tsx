@@ -7,7 +7,7 @@
 
 import { useState } from 'react';
 import { STAY_COLORS, type Stay, type StayColor } from '@/lib/supabase';
-import { STAY_PALETTE } from '@/components/Stays';
+import { STAY_PALETTE, STAY_PHOTO_FRAMES, stayPhotoFocus } from '@/components/Stays';
 
 const box: React.CSSProperties = {
   width: '100%', padding: '8px 10px', background: 'var(--surface)',
@@ -37,24 +37,81 @@ function F({ label, value, onChange, type = 'text', rows }: {
 
 type Draft = {
   place: string; local_name: string; check_in: string; nights: string; color: StayColor;
-  hotel: string; hotel_query: string; booked: boolean; desk_hours: string; intro_md: string; photo_url: string;
+  hotel: string; hotel_query: string; booked: boolean; desk_hours: string; intro_md: string; photo_url: string; photo_focus: string;
 };
 
 function toDraft(s: Stay): Draft {
   return {
     place: s.place, local_name: s.local_name ?? '', check_in: s.check_in, nights: String(s.nights), color: s.color,
     hotel: s.hotel ?? '', hotel_query: s.hotel_query ?? '', booked: s.booked, desk_hours: s.desk_hours ?? '',
-    intro_md: s.intro_md ?? '', photo_url: s.photo_url ?? '',
+    intro_md: s.intro_md ?? '', photo_url: s.photo_url ?? '', photo_focus: s.photo_focus ?? '',
   };
 }
 
-function fromDraft(d: Draft): Partial<Stay> {
+function fromDraft(d: Draft, was?: Stay): Partial<Stay> {
   const n = (v: string) => (v.trim() ? v.trim() : null);
+  const focus = d.photo_url.trim() && d.photo_focus.trim() ? stayPhotoFocus(d.photo_focus) : null;
   return {
+    // Only send photo_focus when there is one to set or clear, so the editor
+    // keeps saving on a database that hasn't had the column added yet.
+    ...(focus || was?.photo_focus ? { photo_focus: focus } : {}),
     place: d.place.trim() || 'Somewhere', local_name: n(d.local_name), check_in: d.check_in,
     nights: Math.max(1, parseInt(d.nights) || 1), color: d.color, hotel: n(d.hotel), hotel_query: n(d.hotel_query),
     booked: d.booked, desk_hours: n(d.desk_hours), intro_md: n(d.intro_md), photo_url: n(d.photo_url),
   };
+}
+
+/** Click the photo to choose what the page keeps; the frames below show the
+ *  result at phone and desktop shape. The stored focus is the clicked point as
+ *  an object-position, which keeps that point inside every frame. Warns about
+ *  the photos that crop badly whatever the focus. */
+function PhotoFocus({ url, focus, onChange }: { url: string; focus: string; onChange: (v: string) => void }) {
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const pos = stayPhotoFocus(focus);
+  const [fx, fy] = pos.split(' ').map(v => parseFloat(v));
+  const warn = !size ? null
+    : size.w / size.h > 2 ? 'This file is already cropped to a strip. Upload the whole photo and pick a focus instead.'
+    : size.h > size.w ? 'Portrait photo: the frames keep only a third of it. A landscape photo will sit better.'
+    : size.w < 1500 ? `Only ${size.w}px wide; it will look soft on a desktop screen.`
+    : null;
+  return (
+    <div style={{ marginBottom: 12 }}>
+      <label style={lab}>Photo focus {focus.trim() ? `· ${pos}` : '· centre'}</label>
+      <div style={{ position: 'relative', display: 'inline-block', maxWidth: '100%', cursor: 'crosshair' }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={url} alt="" draggable={false}
+          onLoad={e => setSize({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+          onClick={e => {
+            const r = e.currentTarget.getBoundingClientRect();
+            const x = Math.round(((e.clientX - r.left) / r.width) * 100);
+            const y = Math.round(((e.clientY - r.top) / r.height) * 100);
+            onChange(`${Math.min(100, Math.max(0, x))}% ${Math.min(100, Math.max(0, y))}%`);
+          }}
+          style={{ display: 'block', maxWidth: '100%', maxHeight: 260, borderRadius: 6 }}
+        />
+        <span aria-hidden style={{
+          position: 'absolute', left: `${fx}%`, top: `${fy}%`, width: 14, height: 14, margin: '-7px 0 0 -7px',
+          borderRadius: 999, border: '2px solid #fff', boxShadow: '0 0 0 1px rgba(0,0,0,0.6)', pointerEvents: 'none',
+        }} />
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 8 }}>
+        {STAY_PHOTO_FRAMES.map(f => (
+          <div key={f.label} style={{ width: f.aspect > 2 ? 240 : 180 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={url} alt="" style={{ display: 'block', width: '100%', aspectRatio: String(f.aspect), objectFit: 'cover', objectPosition: pos, borderRadius: 6 }} />
+            <span style={{ ...lab, marginTop: 3 }}>{f.label}</span>
+          </div>
+        ))}
+      </div>
+      {warn && <p style={{ fontSize: 12, color: '#B45309', margin: '4px 0 0' }}>{warn}</p>}
+      {focus.trim() && (
+        <button type="button" onClick={() => onChange('')} style={{ ...btn, padding: '4px 8px', marginTop: 6, background: 'var(--surface)' }}>
+          Reset to centre
+        </button>
+      )}
+    </div>
+  );
 }
 
 function StayRow({ stay, onSave, onDelete }: {
@@ -117,6 +174,9 @@ function StayRow({ stay, onSave, onDelete }: {
           <F label="Desk hours" value={d.desk_hours} onChange={v => set('desk_hours', v)} />
           <F label="Intro (Markdown)" value={d.intro_md} onChange={v => set('intro_md', v)} rows={2} />
           <F label="Photo URL" value={d.photo_url} onChange={v => set('photo_url', v)} />
+          {d.photo_url.trim() && (
+            <PhotoFocus url={d.photo_url.trim()} focus={d.photo_focus} onChange={v => set('photo_focus', v)} />
+          )}
 
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--ink-3)' }}>
             <input type="checkbox" checked={d.booked} onChange={e => set('booked', e.target.checked)} />
@@ -127,7 +187,7 @@ function StayRow({ stay, onSave, onDelete }: {
             <button
               type="button"
               disabled={saving}
-              onClick={async () => { setSaving(true); await onSave(fromDraft(d)); setSaving(false); setOpen(false); }}
+              onClick={async () => { setSaving(true); await onSave(fromDraft(d, stay)); setSaving(false); setOpen(false); }}
               style={{ ...btn, background: 'var(--ink)', color: 'var(--bg)' }}
             >
               {saving ? 'saving…' : 'Save stay'}

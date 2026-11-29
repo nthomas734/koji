@@ -184,6 +184,29 @@ function StayMark({ stay, dress, inked, ink }: { stay: Stay; dress: Exclude<Dres
   );
 }
 
+// ── STAY PHOTO ──────────────────────────────────────────────────────────────
+// The photo above a stay heading is stored uncropped (the whole export, long
+// edge about 2000px) and the frame crops it: 16:9 on phones, 21:9 from 600px.
+// `photo_focus` is a CSS object-position ("50% 30%") saying which part of the
+// photo to keep when the frame is shorter than the photo; null keeps the
+// centre. Never bake a 21:9 crop into the file: that is how the tops of
+// photos were lost (Kyoto 2025's lanterns, Tsutenkaku's tower). Sizes and the
+// breakpoint live on `.stay-photo` in globals.css; the admin preview uses
+// STAY_PHOTO_FRAMES so the two can't drift.
+export const STAY_PHOTO_FRAMES = [
+  { label: 'Phone', aspect: 16 / 9 },
+  { label: 'Desktop', aspect: 21 / 9 },
+] as const;
+
+const FOCUS_RE = /^(\d{1,3}(?:\.\d+)?)% (\d{1,3}(?:\.\d+)?)%$/;
+
+/** A stored focus as an object-position, or the centre when it's missing or malformed. */
+export function stayPhotoFocus(focus: string | null | undefined): string {
+  const m = focus?.trim().match(FOCUS_RE);
+  if (!m || +m[1] > 100 || +m[2] > 100) return '50% 50%';
+  return `${m[1]}% ${m[2]}%`;
+}
+
 /** The stay's hotel on a map, or null when it has no hotel. China trips search
  *  Apple Maps by the Chinese name, which it finds reliably. Shared by the stay
  *  heading and the check-in card's Directions. */
@@ -212,7 +235,7 @@ export function StayHeading({ stay, firstNight = 1, dress = null }: { stay: Stay
     <header id={`stay-${stay.id}`} style={{ margin: '34px 12px 0', scrollMarginTop: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}>
       {stay.photo_url && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={stay.photo_url} alt="" loading="lazy" style={{ display: 'block', width: '100%', aspectRatio: '21 / 9', objectFit: 'cover', borderRadius: 14, marginBottom: 10 }} />
+        <img src={stay.photo_url} alt="" loading="lazy" className="stay-photo" style={{ objectPosition: stayPhotoFocus(stay.photo_focus) }} />
       )}
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'end', gap: '4px 12px', padding: '0 4px 9px', borderBottom: `2px solid ${ink}` }}>
         <h2 style={{ fontFamily: 'var(--font-serif)', fontWeight: 300, fontSize: 28, lineHeight: 1, color: 'var(--ink)', margin: 0 }}>

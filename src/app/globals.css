@@ -236,6 +236,24 @@ input, textarea, select {
   border-bottom: 1px solid var(--border);
 }
 
+/* The photo above a stay heading. Files are stored uncropped; the frame crops
+   them around koji_stays.photo_focus (an object-position). 16:9 on phones so a
+   393px screen gets a 208px band, not a 158px sliver; 21:9 from 600px, where
+   16:9 would grow taller than the desktop band. Keep in step with
+   STAY_PHOTO_FRAMES in Stays.tsx. */
+.stay-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 14px;
+  margin-bottom: 10px;
+  background: var(--surface-mid);
+}
+@media (min-width: 600px) {
+  .stay-photo { aspect-ratio: 21 / 9; }
+}
+
 /* On narrow phones, stack the logistics columns and tighten the time gutter */
 @media (max-width: 480px) {
   .logistics-grid {
