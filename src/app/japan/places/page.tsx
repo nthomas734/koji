@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HOW_WE_TRAVEL, ONE_MAP_URL, PLACES_PAGE } from '@/content/japan';
-import { fill, type PlacesData } from '@/lib/japan';
+import { fill, placeTotal, type PlacesData } from '@/lib/japan';
 import placesJson from '../../../../public/japan/places.json';
 import { PlacesApp } from '@/components/japan/PlacesApp';
 
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 // Only the count is read here; the page fetches /japan/places.json itself,
 // so the 90 KB of places stays out of the HTML and the JS bundle.
-const COUNT = (placesJson as unknown as PlacesData).places.length;
+const COUNT = placeTotal((placesJson as unknown as PlacesData).places.length);
 
 export default function PlacesPage() {
   const P = PLACES_PAGE;

@@ -20,6 +20,8 @@ What it changes on the way through (the same rules the approved mockup used):
   matches for areas so a ramen shop in Dotonbori isn't starred.
 - Ten favorites that are not in his saved lists are added (EXTRA), placed from
   OpenStreetMap / GSI by the exact names and Maps queries koji's own stops use.
+- Fifteen itinerary places from the two past trips are added unstarred
+  (ITINERARY).
 
 Output is compact arrays, not objects: about 90 KB, 25 KB gzipped.
   places: [name, lat, lng, google maps url, group index, kind, note, city, fav]
@@ -87,6 +89,32 @@ EXTRA = [
     ('Nagasaki Peace Park', 32.77592, 129.86342, 'Nagasaki Peace Park', 6, 'Park', 'Nagasaki'),
 ]
 
+# Places from the itineraries of the two trips already taken (Japan 2025 and
+# 2026) that were never in his saved lists (added 2026-11-29). Not favorites,
+# so not starred. Points from OpenStreetMap (Nominatim) by the place's own
+# name; Kushikatsu Daruma is the Shinsekai main shop's street address
+# (Ebisuhigashi 2-3-9) in GSI's address search, since OSM's Shinsekai Daruma
+# pins are other branches. Left out: "Peace Memorial Park - Hiroshima" is
+# already saved; the 2025 "Nagomi" is unidentified.
+ITINERARY = [
+    # name, lat, lng, query, group, kind, city
+    ('Azabudai Hills Market', 35.66200, 139.74142, 'Azabudai Hills Market Tokyo', 7, 'Market', 'Tokyo'),
+    ('teamLab Borderless', 35.66200, 139.74342, 'teamLab Borderless Azabudai Hills Tokyo', 5, 'Museum', 'Tokyo'),
+    ('Meiji Jingu', 35.67484, 139.69963, 'Meiji Jingu Tokyo', 4, 'Temple or shrine', 'Tokyo'),
+    ('Nezu Museum', 35.66224, 139.71726, 'Nezu Museum Tokyo', 5, 'Museum', 'Tokyo'),
+    ('Nijubashi Bridge', 35.68022, 139.75360, 'Nijubashi Bridge Tokyo', 6, 'Photo spot', 'Tokyo'),
+    ('Tokyo Camii', 35.66817, 139.67655, 'Tokyo Camii', 4, 'Mosque', 'Tokyo'),
+    ('Tokyo Metropolitan Government Building', 35.68950, 139.69171, 'Tokyo Metropolitan Government Building observation deck', 6, 'Photo spot', 'Tokyo'),
+    ('Shibuya Scramble Crossing', 35.65950, 139.70050, 'Shibuya Scramble Crossing Tokyo', 6, 'Photo spot', 'Tokyo'),
+    ('Koganei Park', 35.71647, 139.51961, 'Koganei Park Tokyo', 6, 'Park', 'Tokyo'),
+    ('Kushikatsu Daruma Shinsekai', 34.65156, 135.50623, 'Kushikatsu Daruma Shinsekai Sohonten Osaka', 0, 'Kushikatsu', 'Osaka'),
+    ('Sapporo TV Tower', 43.06111, 141.35645, 'Sapporo TV Tower', 6, 'Photo spot', 'Sapporo'),
+    ('Ganso Sapporo Ramen Yokocho', 43.05463, 141.35433, 'Ganso Sapporo Ramen Yokocho', 0, 'Ramen and noodles', 'Sapporo'),
+    ('Maizuru Park', 33.58584, 130.38417, 'Maizuru Park Fukuoka', 6, 'Park', 'Fukuoka'),
+    ('Dutch Slope', 32.73829, 129.87316, 'Dutch Slope Nagasaki', 6, 'Photo spot', 'Nagasaki'),
+    ('Shinchi Chinatown', 32.74145, 129.87533, 'Nagasaki Shinchi Chinatown', 8, 'Neighborhood', 'Nagasaki'),
+]
+
 def main():
     d = json.load(open(SRC))
     dropped_hotels, dropped_notes, out = [], [], []
@@ -120,6 +148,11 @@ def main():
         if name.lower() in have:
             continue  # saved since; the export wins
         out.append([name, la, lo, search(q), g, kind, '', city, 1])
+    have = {r[0].lower() for r in out}
+    for name, la, lo, q, g, kind, city in ITINERARY:
+        if name.lower() in have:
+            continue
+        out.append([name, la, lo, search(q), g, kind, '', city, 0])
 
     cities = collections.Counter(r[7] for r in out)
     cent = {}

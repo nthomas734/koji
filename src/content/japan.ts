@@ -36,7 +36,7 @@ export const COVER = {
 /** Section tiles on phones, the strip on desktop. `{fav}` and `{places}` are filled from the data. */
 export const SECTIONS = [
   { id: 'trips', strip: 'Trips', title: 'Our trips', line: 'Every day, hotel and train', hue: 'trips' },
-  { id: 'places', strip: 'Places', title: 'Places we like', line: '{fav} favorites, {places} on a map', hue: 'places' },
+  { id: 'places', strip: 'Places', title: 'Places we like', line: '{fav} favorites, {places}\u00a0on\u00a0a\u00a0map', hue: 'places' },
   { id: 'jp', strip: 'Japanese', title: 'Japanese', line: 'Phrases that help most', hue: 'jp' },
   { id: 'before', strip: 'Before you go', title: 'Before you go', line: 'What to set up before you fly', hue: 'before' },
 ] as const;
@@ -226,7 +226,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Coffee",
         "e": "☕",
         "g": 1,
-        "why": "Known for light single-origin roasts.",
+        "why": "World renowned: some of the best drip coffee in the world.",
         "prac": "Multiple locations"
       },
       {
@@ -244,8 +244,8 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Gyoza",
         "e": "🥟",
         "g": 0,
-        "why": "Dumplings and drinks.",
-        "prac": "In Shinjuku"
+        "why": "Touristy, but a cheap and tasty stop after shopping.",
+        "prac": "In Harajuku, near Omotesando"
       },
       {
         "name": "KOFFEE MAMEYA",
@@ -253,7 +253,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Coffee",
         "e": "☕",
         "g": 1,
-        "why": "No menu, just a wall of beans. You say what you like and the barista picks one and brews it.",
+        "why": "Some of the best coffee I’ve had, and a cool experience: no menu, just a wall of beans. You say what you like and the barista picks one and brews it.",
         "prac": "Original small shop, Omotesando; 4-15-3 Jingumae"
       },
       {
@@ -262,7 +262,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Coffee and bar",
         "e": "☕",
         "g": 1,
-        "why": "Loved it. Café-bar in Nakameguro.",
+        "why": "A record bar with coffee in Nakameguro: really interesting coffee cocktails, and wine too.",
         "prac": "Most listings say closed Mon, but hours vary by source, so check Instagram @epulor_cafebar"
       },
       {

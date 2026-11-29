@@ -18,11 +18,11 @@ export interface PlacesData {
 
 /** A place's emoji: its finer kind's where it has one, else its group's. */
 export const KIND_EMOJI: Record<string, string> = {
-  'Ramen and noodles': '🍜', 'Sushi': '🍣', 'Pizza': '🍕', 'Curry': '🍛', 'Yakitori': '🍢', 'Dumplings': '🥟',
+  'Ramen and noodles': '🍜', 'Sushi': '🍣', 'Pizza': '🍕', 'Curry': '🍛', 'Yakitori': '🍢', 'Kushikatsu': '🍢', 'Dumplings': '🥟',
   'Seafood': '🦐', 'Tonkatsu': '🐖', 'Street food': '🍡', 'Steak': '🥩', 'Rice bowls': '🍚', 'Unagi': '🐟',
   'Hamburg steak': '🍔', 'Tacos': '🌮', 'Bao': '🥟', 'Chicken': '🍗', 'Onigiri': '🍙', 'Coffee': '☕',
   'Tea and boba': '🧋', 'Drinks': '🧃', 'Bakery': '🥐', 'Sweets': '🍰', 'Bar': '🍺', 'Sake bar': '🍶',
-  'Temple or shrine': '⛩️', 'Museum': '🏛️', 'Theater': '🎭', 'Park': '🌳', 'Photo spot': '📷',
+  'Temple or shrine': '⛩️', 'Mosque': '🕌', 'Museum': '🏛️', 'Theater': '🎭', 'Park': '🌳', 'Photo spot': '📷',
   'Amusement park': '🎡', 'Hot spring': '♨️', 'Shop': '🛍️', 'Market': '🐟', 'Bookstore': '📚',
   'Ceramics': '🏺', 'Konbini': '🏪', 'Neighborhood': '🏘️', 'Station': '🚉', 'Stadium': '🏟️',
 };
@@ -47,4 +47,11 @@ export function mapsSearch(q: string): string {
 /** "{fav} favorites" → "52 favorites". */
 export function fill(s: string, vals: Record<string, string | number>): string {
   return s.replace(/\{(\w+)\}/g, (_, k) => String(vals[k] ?? ''));
+}
+
+/** The total place count as visible text: exact under 500, then rounded down
+ *  to the hundred with a plus ("500+"), so adding a place needs no copy edit.
+ *  Per-group and per-city counts stay exact and don't use this. */
+export function placeTotal(n: number): string {
+  return n >= 500 ? `${Math.floor(n / 100) * 100}+` : String(n);
 }
