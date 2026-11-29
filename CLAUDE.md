@@ -946,7 +946,7 @@ check that any change here leaves an undressed trip's HTML unchanged.
 - **`dressFor(tz)`** in `lib/maps.ts`: `Asia/Tokyo` → `'ja'`, `Asia/Shanghai`
   → `'zh-Hans'`, Hong Kong / Macau / Taipei → `'zh-Hant'`, `Europe/Rome` →
   `'it'`, anything else null. `cjkDress(dress)` is the same with `'it'` made
-  null: anything that draws characters, a season, a weekday, a phrase or a
+  null: anything that draws characters, a weekday, a phrase or a
   platform card takes it, so Italy can never land in a Chinese branch. Don't use `driverLang` for this (it returns `'ja'` for unknown
   zones). Day-level touches use the day's `tz`, else the trip's, so a flight
   day out of LA wears nothing; the weekday characters and the first/last line
@@ -962,20 +962,11 @@ check that any change here leaves an undressed trip's HTML unchanged.
   uses 0.6) before `check_in`, full from that day. It
   sits in the heading's line box via negative margins, so the heading is no
   taller. The tilted text stamp ("nights 3–5", "stayed") is unchanged.
-- **Season line** (`lib/seasons.ts`, `seasonFor(dress, isoDate)`): on the
-  full day header only on the first day of a season or the page's first
-  dressed day, never folded; on every Weather tab row. **The table holds
-  only the rows a trip needs** (Japanese 候 for Feb 4–Apr 9, three solar
-  terms for Nov 22, 2027 – Jan 5, 2028); any other date returns null and
-  shows nothing. Japan ran to Mar 5 for Japan 2027; Mar 6–Apr 9 (seven 候)
-  were added 2026-11-23 for the past trips japan-2025 (to Mar 11) and
-  japan-2026 (to Apr 5), checked against nippon.com's "Japan's 72
-  Microseasons" for dates and Japanese Wikipedia's 七十二候 (略本暦) for the
-  names (桜始開 in shinjitai; nippon.com prints 櫻). Never fill rows in from
-  memory. Japan's dates repeat every year. **The solar terms are
-  2027 only**: they move by a day between years, so a China trip in another
-  year needs new rows. Checked against the Hong Kong Observatory calendars;
-  冬至 runs to Jan 5 because 小寒 2028 is Jan 6 (the brief said Jan 4).
+- **No season line (removed 2026-11-29).** Day headers and Weather tab rows
+  used to name Japan's 72 micro-seasons (七十二候) and China's 24 solar terms
+  (`lib/seasons.ts`). The owner found them bloated and unreadable to anyone
+  else, so they were taken out everywhere and the file deleted. Don't bring
+  them back.
 - **Weekday character** after the date on each `DayRail` pill (日月火水木金土 /
   日一二三四五六).
 - **First and last line** (`DoorLine`): 行ってきます / 一路平安 above day 1,
@@ -1068,8 +1059,7 @@ check that any change here leaves an undressed trip's HTML unchanged.
   escaped in the pattern; Japan's and China's patterns are unchanged.
 
 Deliberately not for Italy (it renders as an undressed trip): weekday
-characters on the day rail ("mar" reads as March), the season line (no
-almanac to cite), the platform sign on the Tonight card, Say it / Show it and
+characters on the day rail ("mar" reads as March), the platform sign on the Tonight card, Say it / Show it and
 the driver card (only seen during a trip; worth doing for a future Italian
 trip), CJK fonts and `lang` on characters. `from_local` / `to_local` are
 ignored on `'it'` (null anyway). Japan, China, England and New York pages
