@@ -455,6 +455,30 @@
   .jp-root .places > .pl { border-top: 0; border-bottom: 1px solid var(--border); }
     .jp-root .mlist { columns: 3; column-gap: 24px; }
   .jp-root .mlist li { break-inside: avoid; }
+  /* Favorites: a narrower band whose kanji, city and count sit at the top and
+     stay in view while the city scrolls (overflow: clip keeps sticky working),
+     and a step-down type scale so more places fit a screen. */
+  .jp-root .fav .city { grid-template-columns: 172px minmax(0, 1fr); }
+  .jp-root .fav .ch { min-height: 0; display: block; overflow: clip; padding: 16px; }
+  .jp-root .fav .city .chs { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 16px; }
+  .jp-root .fav .ch .kj { position: static; transform: none; font-size: 34px; opacity: 0.32; margin-bottom: 4px; }
+  .jp-root .fav .ch h2 { font-size: 24px !important; line-height: 1.1; text-wrap: balance; }
+  .jp-root .fav .ch .ct { font-size: 12px; }
+  .jp-root .fav .cb { padding: 6px 22px 12px; }
+  .jp-root .fav .pl { grid-template-columns: 28px minmax(0, 1fr); column-gap: 10px; padding: 9px 0; }
+  .jp-root .fav .pl > .bd { width: 28px; height: 28px; font-size: 15px; }
+  .jp-root .fav .pl .nm a { font-size: 15px; }
+  .jp-root .fav .pl .kn { font-size: 10.5px; }
+  .jp-root .fav .pl .why { font-size: 13.5px; line-height: 1.45; margin-top: 2px; }
+  .jp-root .fav .pl .prac { font-size: 12px; line-height: 1.4; margin-top: 4px; }
+  .jp-root .fav .marsh { margin: 6px -6px 4px; padding: 9px 12px 7px; }
+  .jp-root .fav .mlist { font-size: 13px; }
+}
+/* Wide screens: the favorites and the study guide take more of the width
+   instead of a narrow, oversized column; favorites go three across. */
+@container kp (min-width: 1500px) {
+  .jp-root .fav .kin, .jp-root .guide .kin { max-width: 1320px; }
+  .jp-root .fav .places { columns: 3; }
 }
 
 /* ===== study guide ===== */
@@ -497,13 +521,35 @@
 .jp-root .ph2 { font-family: var(--serif); font-weight: 500; font-size: 18px; line-height: 1.25; }
 .jp-root .px .nat { font-family: var(--jp); color: var(--ink-3); font-size: 14.5px; }
 .jp-root .gs .ct { white-space: nowrap; }
+.jp-root .city .chs { display: contents; }
+.jp-root .nobr { white-space: nowrap; }
+.jp-root .gs .ch h2 { display: block; }
 
 @container kp (min-width: 900px) {
   .jp-root .gs .rows { columns: 2; column-gap: 32px; }
   .jp-root .gs .rows li { border-top: 0; border-bottom: 1px solid var(--border); }
   .jp-root .gs .hear .rows li { border-bottom-color: color-mix(in srgb, var(--c) 16%, transparent); }
   .jp-root .gs .hear { margin: 10px -22px -14px; padding: 14px 22px 8px; border-radius: 0 0 var(--r) 0; }
-  .jp-root .gs .ch { min-height: 120px; }
+  /* The band is narrower here, and its title sits at the top and stays in view
+     under the sticky chip row for the whole section (overflow: clip, not
+     hidden, so the band is not a scroll container and sticky still works). */
+  .jp-root .city.gs { grid-template-columns: 188px minmax(0, 1fr); }
+  .jp-root .gs .ch { min-height: 0; display: block; overflow: clip; padding: 16px 16px 16px; }
+  .jp-root .gs .chs { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 68px; }
+  .jp-root .gs .ch h2 { font-size: 21px !important; line-height: 1.15; }
+  .jp-root .gs .ch .ct { font-size: 12px; opacity: 0.9; }
+  /* A step down from the phone scale: the phrase and its sound on one line,
+     tighter rows, so a long section shows about twice as many rows. */
+  .jp-root .gs .rows li { padding: 8px 0; column-gap: 10px; }
+  .jp-root .gs .rows .tx { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 1px; }
+  .jp-root .gs .rows .ph { font-size: 17.5px; line-height: 1.2; text-wrap: wrap; }
+  .jp-root .gs .rows .pr { font-size: 12px; line-height: 1.3; }
+  .jp-root .gs .rows .en { flex-basis: 100%; font-size: 13.5px; line-height: 1.35; }
+  .jp-root .gs .rows .use { flex-basis: 100%; font-size: 12.5px; line-height: 1.4; }
+  .jp-root .gs .speak { width: 32px; height: 32px; }
+  .jp-root .gs .speak svg { width: 16px; height: 16px; }
+  .jp-root .gs .hear { margin: 8px -22px -14px; padding: 10px 22px 6px; }
+  .jp-root .gs .hear h3 { font-size: 16px; }
   .jp-root .pcards { display: none; }
   .jp-root .ptab { display: table; width: 100%; border-collapse: collapse; margin: 6px 0 4px; font-size: 14.5px; }
   .jp-root .ptab th { text-align: left; font-size: 13px; font-weight: 800; color: var(--ink-2); padding: 6px 10px 8px 0; border-bottom: 1.5px solid var(--border-mid); }
