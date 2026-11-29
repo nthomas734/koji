@@ -186,6 +186,8 @@ export interface Stay {
   phone?:      string | null;
   intro_md:    string | null;
   photo_url:   string | null;
+  /** CSS object-position for the stay photo ("50% 30%"); null = centre. See Stays.tsx. */
+  photo_focus?: string | null;
   sort_order:  number;
 }
 
