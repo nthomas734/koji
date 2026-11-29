@@ -38,7 +38,7 @@ export default function FavoritesPage() {
           <p>{FAVORITES_PAGE.line}</p>
         </section>
         <p className="ctx">{HOW_WE_TRAVEL.favorites} <Link href="/japan#trips">{HOW_WE_TRAVEL.link}</Link></p>
-        <nav className="stays tight ctiles" style={{ '--cols': 4, '--dcols': 8, '--t': 'var(--ink-3)' } as React.CSSProperties} aria-label="Cities">
+        <nav className="stays tight ctiles" style={{ '--cols': 3, '--dcols': 9, '--t': 'var(--ink-3)' } as React.CSSProperties} aria-label="Cities">
           {FAVORITE_CITIES.map(c => {
             const n = c.places.length + c.marshall.length;
             return (
