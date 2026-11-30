@@ -1179,7 +1179,16 @@ hotels.
   `from=me` asks for location again and never stores it; an unknown city
   falls back to All of Japan. A plain `/japan/places` is the ideas view, and
   "Ideas to start with" resets to it. Other pages may link in with
-  `?from=c:<City>`. Pins are drawn on
+  `?from=c:<City>`.
+- **Phone layout and the place card**: below the 900px container, once
+  anything is chosen the controls fold into one line ("Restaurants · 15 min
+  walk / from Gion, Kyoto", "Change") so the list starts right under the map;
+  the next choice folds them again. Desktop always shows the controls. A pin
+  or a row opens a card over the map (note, walk time, "Open in Google Maps",
+  "Walk from here"); rows no longer open Google Maps directly. "Walk from here"
+  makes any place a start (`from=p:<slug>`). Near me with no kind shows Food,
+  Coffee and tea, Bars and Sights (temples, museums, parks; `kind=sights`),
+  two each, favorites first, with "More (n)" for the full list. Pins are drawn on
   demand with `setMissingStyleImageResolver` (the `styleimagemissing`
   event left them blank). The worker URL is set with `setWorkerUrl(new URL(...,
   import.meta.url))` so webpack emits it as an asset. Fit padding keeps

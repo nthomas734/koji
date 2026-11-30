@@ -34,6 +34,10 @@ type Copy = {
   allMapUrl: string | null;
 };
 
+// "Sights" is three groups at once (g = -2 in the state, kind=sights in the
+// address); Near me groups its results by these four.
+const SIGHT_KEYS = ['temples', 'museums', 'parks'];
+const NEAR_GROUPS: [string, string[]][] = [['Food', ['restaurants']], ['Coffee and tea', ['coffee']], ['Bars', ['bars']], ['Sights', SIGHT_KEYS]];
 const GROUP_EMOJI = ['🍽️', '☕', '🥐', '🍺', '⛩️', '🏛️', '🌳', '🛍️', '🏘️'];
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
 const WALK_M_PER_MIN = 80; // about 3 mph
@@ -283,6 +287,8 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
   const [zoomed, setZoomed] = useState(false);
   const [mh, setMh] = useState(260);
   const [rowEnd, setRowEnd] = useState(false);
+  const [open, setOpen] = useState(false); // A1: the folded controls, opened by "Change"
+  const openedAt = useRef(false);
 
   useEffect(() => {
     let gone = false;
@@ -309,8 +315,13 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
 
   const byId = useCallback((id: string): Anchor | undefined => {
     if (id === 'japan') return { id: 'japan', label: 'Japan', kind: 'all' };
-    return CITIES.find(a => a.id === id) ?? SPOTS.find(a => a.id === id);
-  }, [CITIES, SPOTS]);
+    const hit = CITIES.find(a => a.id === id) ?? SPOTS.find(a => a.id === id);
+    if (hit) return hit;
+    // Any place can be a start ("Walk from here").
+    const m = /^p:(\d+)$/.exec(id), r = m ? PL[+m[1]] : undefined;
+    return r ? { id, label: r[0], kind: 'place', city: r[7], la: r[1], lo: r[2] } : undefined;
+  }, [CITIES, SPOTS, PL]);
+  const sightIdx = useMemo(() => SIGHT_KEYS.map(k => PG.findIndex(g => g[0] === k)).filter(i => i >= 0), [PG]);
   const byName = useCallback((n: string) => { const i = PL.findIndex(r => r[0] === n); return i < 0 ? null : 'p:' + i; }, [PL]);
 
   const anchorOf = useCallback((s: St): Anchor => {
@@ -327,10 +338,10 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
         : s.cut === 0 ? (A.city && A.city !== 'Elsewhere' ? r[7] === A.city : d <= 10000)
         : d <= s.cut * WALK_M_PER_MIN;
       const txt = !q || fold(r[0]).includes(q) || fold(r[5]).includes(q) || fold(r[6]).includes(q) || fold(r[7]).includes(q);
-      const kind = (s.g < 0 || r[4] === s.g) && (!s.k || r[5] === s.k);
+      const kind = (s.g === -1 || r[4] === s.g || (s.g === -2 && sightIdx.includes(r[4]))) && (!s.k || r[5] === s.k);
       return { r, i, d, area, txt, kind, self: A.kind === 'place' && d < 1 };
     });
-  }, [PL, anchorOf, st]);
+  }, [PL, anchorOf, st, sightIdx]);
 
   const pickState = useCallback((p: PlacesPick) => ({
     a: p.city ? 'c:' + p.city : (p.anchor ? byName(p.anchor) : null), cut: p.cut, g: p.group, k: p.kind ?? null, q: '',
@@ -356,7 +367,7 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
   }, [rows, A.kind]);
 
   // ── heading, in a sentence ──
-  const kindName = st.k || (st.g >= 0 && PG[st.g] ? PG[st.g][1] : null);
+  const kindName = st.k || (st.g === -2 ? 'Sights' : st.g >= 0 && PG[st.g] ? PG[st.g][1] : null);
   let heading: string;
   {
     const from = A.id === 'me' ? 'you' : A.label;
@@ -419,14 +430,16 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
     return PL.map(r => { const b = slugify(r[0]) || 'place'; const n = (seen.get(b) ?? 0) + 1; seen.set(b, n); return n > 1 ? `${b}-${n}` : b; });
   }, [PL]);
   const restored = useRef(false);
+  const restoredAt = useRef(0);
   const holdUrl = useRef(true); // don't write the address until it has been read
   useEffect(() => {
     if (!data || restored.current) return;
     restored.current = true;
+    restoredAt.current = performance.now();
     const p = new URLSearchParams(window.location.search);
     const from = p.get('from');
     if (!from) { holdUrl.current = false; return; }
-    let g = PG.findIndex(x => x[0] === p.get('kind'));
+    let g = p.get('kind') === 'sights' ? -2 : PG.findIndex(x => x[0] === p.get('kind'));
     const sub = p.get('sub');
     if (sub && g < 0) { const r = PL.find(x => x[5] === sub); if (r) g = r[4]; }
     const k = sub && g >= 0 && PL.some(x => x[4] === g && x[5] === sub) ? sub : null;
@@ -453,7 +466,8 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
       const from = st.a.startsWith('p:') ? 'p:' + slugs[+st.a.slice(2)] : st.a;
       p.push('from=' + encodeURIComponent(from).replace('%3A', ':'));
       if (st.a === 'me' || st.a.startsWith('p:')) p.push('walk=' + st.cut);
-      if (st.g >= 0 && PG[st.g]) p.push('kind=' + encodeURIComponent(PG[st.g][0]));
+      if (st.g === -2) p.push('kind=sights');
+      else if (st.g >= 0 && PG[st.g]) p.push('kind=' + encodeURIComponent(PG[st.g][0]));
       if (st.k) p.push('sub=' + encodeURIComponent(st.k));
       if (st.q) p.push('q=' + encodeURIComponent(st.q));
       if (st.pc === 'Elsewhere' && !st.a.startsWith('p:')) p.push('towns=1');
@@ -466,17 +480,31 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
   // only: the sheet itself doesn't move).
   const cityRow = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const row = cityRow.current, on = row?.querySelector<HTMLElement>('button.on');
-    if (!row || !on) return;
-    const rr = row.getBoundingClientRect(), br = on.getBoundingClientRect();
-    const padL = 16, padR = 36; // clear of the fade at the row's right end
-    let left = row.scrollLeft;
-    if (br.left < rr.left + padL) left += br.left - rr.left - padL;
-    else if (br.right > rr.right - padR) left += br.right - rr.right + padR;
-    else return;
-    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    row.scrollTo({ left: Math.max(0, left), behavior: smooth ? 'smooth' : 'auto' });
-  }, [st.a, st.pc, data]);
+    // After layout (and again once the web fonts have loaded, which widens
+    // the chips), so a restored page lands with its chip in view. The first
+    // scroll on a page is instant; later ones are smooth unless reduced motion.
+    const run = (smooth: boolean) => {
+      const row = cityRow.current, on = row?.querySelector<HTMLElement>('button.on');
+      if (!row || !on) return;
+      const rr = row.getBoundingClientRect(), br = on.getBoundingClientRect();
+      const padL = 16, padR = 36; // clear of the fade at the row's right end
+      let left = row.scrollLeft;
+      if (br.left < rr.left + padL) left += br.left - rr.left - padL;
+      else if (br.right > rr.right - padR) left += br.right - rr.right + padR;
+      else return;
+      const ok = smooth && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      row.scrollTo({ left: Math.max(0, left), behavior: ok ? 'smooth' : 'auto' });
+    };
+    // Smooth only for a tap, not for the page settling after load or restore.
+    // Opening the folded controls shows the row for the first time: instant.
+    const justOpened = open && !openedAt.current;
+    openedAt.current = open;
+    const smooth = !justOpened && restoredAt.current > 0 && performance.now() - restoredAt.current > 1500;
+    let gone = false;
+    const id = requestAnimationFrame(() => run(smooth));
+    document.fonts?.ready.then(() => { if (!gone) requestAnimationFrame(() => run(false)); });
+    return () => { gone = true; cancelAnimationFrame(id); };
+  }, [st.a, st.pc, data, open]);
 
   // ── the map ───────────────────────────────────────────────────────────────
   const mapEl = useRef<HTMLDivElement>(null);
@@ -639,6 +667,7 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
   // Clicks need the current state; the map's handlers were bound once.
   clickRef.current.pin = (i: number) => {
     setSt(s => ({ ...s, sel: i }));
+    setCard(i);
     requestAnimationFrame(() => {
       const li = listRef.current?.querySelector<HTMLElement>(`li[data-i="${i}"]`);
       const sc = scroller.current;
@@ -779,6 +808,59 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
   const badge = (e: string, gi: number, sm = false) => (
     <span className={sm ? 'bd sm' : 'bd'} style={{ '--c': PG[gi]?.[2], background: WASH[gi] } as React.CSSProperties} aria-hidden="true">{e}</span>
   );
+  // ── A1: on phones, the controls fold into one line once anything is chosen;
+  // "Change" opens them in place and the next choice folds them again.
+  // ── B: a tapped pin or row opens a card over the map.
+  const [card, setCard] = useState(-1);
+  useEffect(() => { setOpen(false); setCard(-1); }, [st.a, st.cut, st.g, st.k]);
+  useEffect(() => { setCard(-1); }, [st.q]);
+  const folded = st.started && !open;
+  const fromCity = A.city && A.city !== 'Elsewhere' && A.city !== A.label ? `, ${A.city}` : '';
+  let foldTitle = kindName ?? (A.id === 'me' ? 'Near you' : 'Everything');
+  let foldWalk = A.kind === 'all' ? 'all of Japan'
+    : A.kind === 'city' ? `all of ${A.city}`
+    : st.cut === 15 ? '15 min walk' : st.cut === 30 ? '30 min wander'
+    : A.city && A.city !== 'Elsewhere' ? `all of ${A.city}` : 'within 6 miles';
+  let foldFrom = A.id === 'me' ? (kindName ? `near you${A.city && A.city !== 'Elsewhere' ? `, ${A.city}` : ''}` : (A.city && A.city !== 'Elsewhere' ? A.city : ''))
+    : A.kind === 'place' ? `from ${A.label}${fromCity}` : '';
+  if (A.id === 'me' && !kindName) { foldTitle = 'Near you'; foldWalk = st.cut === 15 ? 'within a 15 min walk' : st.cut === 30 ? 'within a 30 min wander' : foldWalk; }
+  if (st.q) foldFrom = [foldFrom, `matching “${st.q}”`].filter(Boolean).join(', ');
+  const foldGi = st.g === -2 ? (sightIdx[0] ?? 4) : st.g;
+  const foldEmoji = st.g === -2 ? '⛩️' : st.k && KIND_EMOJI[st.k] ? KIND_EMOJI[st.k] : GROUP_EMOJI[st.g];
+
+  // ── C: Near me (everything, no search) answers by kind: the nearest two of
+  // each, favorites first, and "More" for that kind's whole list.
+  const nearGroups = A.id === 'me' && st.g === -1 && !st.k && !st.q
+    ? NEAR_GROUPS.map(([title, keys]) => {
+      const gis = keys.map(k => PG.findIndex(g => g[0] === k)).filter(i => i >= 0);
+      const all = shown.filter(x => gis.includes(x.r[4]));
+      const top = all.slice().sort((a, b) => (b.r[8] - a.r[8]) || (a.d - b.d)).slice(0, 2);
+      return { title, g: gis.length === 1 ? gis[0] : -2, gi: gis[0], n: all.length, top };
+    }).filter(x => x.n > 0)
+    : null;
+
+  const cardRow = card >= 0 ? PL[card] : null;
+  const cardX = cardRow ? rows[card] : null;
+  const walkFrom = (i: number) => { setCard(-1); setAnchor('p:' + i, { cut: 15, g: -1, k: null, q: '' }); };
+
+  const rowEl = (x: Row) => {
+    const r = x.r, m = Math.round(x.d / WALK_M_PER_MIN);
+    let pill = '';
+    if (walking) pill = m < 1 ? 'right here' : m <= 90 ? `${m} min walk` : `${(x.d / 1609).toFixed(1)} mi`;
+    else if (A.kind === 'all') pill = r[7] === 'Elsewhere' ? 'elsewhere' : r[7];
+    return (
+      <li key={x.i} data-i={x.i} className={x.i === st.sel ? 'sel' : undefined}>
+        <button type="button" className="row" aria-haspopup="dialog" onClick={() => { setCard(x.i); setSt(s => ({ ...s, sel: x.i })); }}>
+          {badge(emo(r), r[4])}
+          <span className="nm">{r[8] ? <span className="st" aria-label="One of our favorites">★ </span> : null}{r[0]}</span>
+          {pill && <span className="walk">{pill}</span>}
+          <span className="kd">{r[5]}{walking && r[7] !== A.city && r[7] !== 'Elsewhere' ? ` · ${r[7]}` : ''}</span>
+          {r[6] && <span className="nt">{r[6]}</span>}
+        </button>
+      </li>
+    );
+  };
+
   const chipCls = (on: boolean, extra = '') => [on ? 'on' : '', extra].filter(Boolean).join(' ') || undefined;
 
   return (
@@ -787,8 +869,31 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
         <div className="ml" ref={mapEl} />
         <button className="near-me" type="button" onClick={() => nearMe()}>Near me</button>
         {zoomed && <button className="zoomout" type="button" onClick={zoomOut}>‹ Zoom out</button>}
-        {A.kind === 'place' && <span className="startlab" aria-hidden="true">{A.id === 'me' ? 'You’re here' : `Starting from ${A.label}`}</span>}
+        {A.kind === 'place' && !cardRow && <span className="startlab" aria-hidden="true">{A.id === 'me' ? 'You’re here' : `Starting from ${A.label}`}</span>}
         <p className={msg ? 'msg on' : 'msg'} role="status">{msg}</p>
+        {cardRow && (() => {
+          const m = cardX ? Math.round(cardX.d / WALK_M_PER_MIN) : 0;
+          const where = walking && cardX
+            ? (m < 1 ? `right by ${A.id === 'me' ? 'you' : A.label}` : m <= 90 ? `${m} min walk from ${A.id === 'me' ? 'you' : A.label}` : `${(cardX.d / 1609).toFixed(1)} mi from ${A.id === 'me' ? 'you' : A.label}`)
+            : cardRow[7] === 'Elsewhere' ? 'elsewhere in Japan' : cardRow[7];
+          return (
+            <div className="pcard" role="dialog" aria-label={cardRow[0]}>
+              <div className="top">
+                {badge(emo(cardRow), cardRow[4])}
+                <div className="tx">
+                  <h3>{cardRow[8] ? <span className="st" aria-label="One of our favorites">★ </span> : null}{cardRow[0]}</h3>
+                  <div className="meta">{cardRow[5]} · {where}</div>
+                </div>
+                <button type="button" className="x" aria-label="Close" onClick={() => setCard(-1)}>×</button>
+              </div>
+              {cardRow[6] && <p className="nt">{cardRow[6]}</p>}
+              <div className="btns">
+                <a className="btn pri" href={cardRow[3]} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+                <button type="button" className="btn" onClick={() => walkFrom(card)}>Walk from here</button>
+              </div>
+            </div>
+          );
+        })()}
       </div>
       <div className="sheet">
         <button className="grab" type="button" aria-label="Show more of the list or more of the map"
@@ -799,7 +904,15 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
             const moved = Math.abs(e.clientY - g.y0) > 6, h = mapBox.current?.offsetHeight ?? mh;
             setMh(moved ? (h < 200 ? 130 : 260) : (h > 200 ? 130 : 260));
           }} />
-        <div className="scroll" ref={scroller}>
+        <div className={folded ? 'scroll folded' : 'scroll'} ref={scroller}>
+          {st.started && (
+            <div className="fold">
+              {st.g !== -1 && foldEmoji ? badge(foldEmoji, foldGi, true) : null}
+              <div className="what"><b>{foldTitle}</b> · {foldWalk}{foldFrom && <small>{foldFrom}</small>}</div>
+              <button type="button" className="chg" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? 'Done' : 'Change'}</button>
+            </div>
+          )}
+          <div className="ctl">
           <p className="ctx">{copy.ctx} <a href="/japan#trips">{copy.ctxLink}</a></p>
           <div className="ideas">
             {!st.started ? <>
@@ -866,7 +979,8 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
 
           <h3>{copy.whatKind}</h3>
           <div className="chips kinds">
-            <button type="button" className={chipCls(st.g < 0)} onClick={() => go({ g: -1, k: null, started: true })}>Everything <em>{area.length}</em></button>
+            <button type="button" className={chipCls(st.g === -1)} onClick={() => go({ g: -1, k: null, started: true })}>Everything <em>{area.length}</em></button>
+            {st.g === -2 && <button type="button" className="on">{badge('⛩️', foldGi)}Sights <em>{area.filter(x => sightIdx.includes(x.r[4])).length}</em></button>}
             {PG.map((g, gi) => kindCounts[gi] ? (
               <button key={gi} type="button" className={chipCls(st.g === gi)} onClick={() => go({ g: gi, k: null, started: true })}>
                 {badge(GROUP_EMOJI[gi], gi)}{g[1]} <em>{kindCounts[gi]}</em>
@@ -885,30 +999,21 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
           )}
           <input type="search" placeholder={copy.search} aria-label="Search" value={st.q}
             onChange={e => { const q = e.target.value; setZoomed(false); setSt(s => ({ ...s, q: q.trim() ? q : '', started: s.started || !!q.trim(), sel: -1 })); }} />
+          </div>
 
-          <p className="lh" ref={lhRef}>{data ? heading : ' '}</p>
+          <p className="lh" ref={lhRef}>{data ? <><span className="long">{heading}</span><span className="short">{shown.length} {shown.length === 1 ? 'place' : 'places'}</span></> : ' '}</p>
           <p className="lh-note">{data ? note : ''}</p>
           <ul className="plist" ref={listRef} onMouseOver={e => {
             const li = (e.target as HTMLElement).closest<HTMLElement>('li[data-i]');
             if (li && +li.dataset.i! !== st.sel && window.matchMedia('(hover: hover)').matches) setSt(s => ({ ...s, sel: +li.dataset.i! }));
           }}>
-            {shown.length ? shown.map(x => {
-              const r = x.r, m = Math.round(x.d / WALK_M_PER_MIN);
-              let pill = '';
-              if (walking) pill = m < 1 ? 'right here' : m <= 90 ? `${m} min walk` : `${(x.d / 1609).toFixed(1)} mi`;
-              else if (A.kind === 'all') pill = r[7] === 'Elsewhere' ? 'elsewhere' : r[7];
-              return (
-                <li key={x.i} data-i={x.i} className={x.i === st.sel ? 'sel' : undefined}>
-                  <a href={r[3]} target="_blank" rel="noopener noreferrer" aria-label={`${r[0]}, open in Google Maps`}>
-                    {badge(emo(r), r[4])}
-                    <span className="nm">{r[8] ? <span className="st" aria-label="One of our favorites">★ </span> : null}{r[0]}</span>
-                    {pill && <span className="walk">{pill}</span>}
-                    <span className="kd">{r[5]}{walking && r[7] !== A.city && r[7] !== 'Elsewhere' ? ` · ${r[7]}` : ''}</span>
-                    {r[6] && <span className="nt">{r[6]}</span>}
-                  </a>
-                </li>
-              );
-            }) : data ? <li className="empty">Nothing here yet. Try a longer walk, or another kind.</li> : null}
+            {nearGroups ? (nearGroups.length ? nearGroups.map(ng => (
+              <li key={ng.title} className="grp">
+                <h4>{ng.title} <button type="button" className="more" onClick={() => go({ g: ng.g, k: null })}>More ({ng.n}) ›</button></h4>
+                <ul className="plist">{ng.top.map(rowEl)}</ul>
+              </li>
+            )) : <li className="empty">Nothing to eat, drink or see within this walk. Try a longer one.</li>)
+            : shown.length ? shown.map(rowEl) : data ? <li className="empty">Nothing here yet. Try a longer walk, or another kind.</li> : null}
           </ul>
         </div>
         <div className="ev-foot">
