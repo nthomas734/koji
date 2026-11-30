@@ -52,6 +52,38 @@ const COUNTRY_ZOOM = 7.5;  // below this, a cluster is a city: tapping it starts
 const PAD = { top: 70, bottom: 50, left: 36, right: 36 };
 const padAll = (w: number) => (w >= 600 ? { top: 72, bottom: 32, left: 36, right: 100 } : { top: 60, bottom: 44, left: 30, right: 30 });
 
+// ── mockup: decluttering the phone's country view (?opt=a|b|c) ─────────────
+// Phones only (map narrower than 600px); with no ?opt the map is as before.
+// a: below REGION_ZOOM the cities merge into regions, one circle each; a tap
+//    fits the region's cities, which then show as usual.
+// b: the first fit leaves out Hokkaido (still a pan away) with tighter
+//    padding, and cities under TIGHT_MIN_N places wait for a zoom step in.
+// c: both.
+const REGION_ZOOM = 6.5;
+const TIGHT_MIN_N = 5;
+const HOKKAIDO_LAT = 41; // north of this is Hokkaido
+const PAD_TIGHT = { top: 50, bottom: 26, left: 20, right: 20 };
+const REGION_OF: Record<string, string> = {
+  Tokyo: 'Kanto', Yokohama: 'Kanto', Kamakura: 'Kanto', Hakone: 'Kanto', Nikko: 'Kanto', Kawagoe: 'Kanto',
+  Kyoto: 'Kansai', Osaka: 'Kansai', Nara: 'Kansai', Kobe: 'Kansai', Himeji: 'Kansai',
+  Hiroshima: 'Setouchi', Onomichi: 'Setouchi', Kurashiki: 'Setouchi', Naoshima: 'Setouchi', Tomonoura: 'Setouchi', Okayama: 'Setouchi',
+  Fukuoka: 'Kyushu', Nagasaki: 'Kyushu', Kumamoto: 'Kyushu', Kagoshima: 'Kyushu',
+  Sapporo: 'Hokkaido', Otaru: 'Hokkaido', Hakodate: 'Hokkaido',
+  Kanazawa: 'Hokuriku', Toyama: 'Hokuriku',
+};
+const regionOf = (city: string) => REGION_OF[city] ?? 'Chubu'; // Nagoya, Takayama and the rest of the middle
+let OPT: string | null = null;
+function mockOpt() {
+  if (OPT === null && typeof window !== 'undefined') {
+    const o = new URLSearchParams(window.location.search).get('opt') ?? '';
+    OPT = /^[abc]$/.test(o) ? o : '';
+  }
+  return OPT ?? '';
+}
+const optRegions = () => mockOpt() === 'a' || mockOpt() === 'c';
+const optTight = () => mockOpt() === 'b' || mockOpt() === 'c';
+interface Declutter { regions: boolean; minN: number; minNZoom: number }
+
 const START: St = { a: 'japan', pc: 'Tokyo', cut: 30, g: -1, k: null, q: '', sel: -1, me: null, meCity: null, local: false, started: false };
 /** A readable, stable id for a place in the address: "Kyoto Station" → "kyoto-station". */
 const slugify = (s: string) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -187,12 +219,14 @@ function bbox(pts: [number, number][]): [[number, number], [number, number]] {
 interface CityMark {
   city: string; la: number; lo: number; n: number; r: number;
   mk: Marker; el: HTMLDivElement; disc: HTMLButtonElement; cnt: HTMLSpanElement; lab: HTMLSpanElement; lead: HTMLElement; lw: number;
+  /** A region's circle (mockup ?opt=a/c): the spots of its cities with places. */
+  reg?: [number, number][]; regCity?: string;
 }
 // A phone's map is about 370x260, where Kyoto, Osaka and Nara sit a few
 // pixels apart; smaller circles there keep the nudges short.
 const cityRadius = (n: number, w: number) => (w < 600 ? Math.min(18, 7.5 + Math.sqrt(n) * 1.2) : Math.min(22, 11 + Math.sqrt(n) * 1.3));
 
-function syncCities(map: MlMap, lib: typeof import('maplibre-gl'), data: PlacesData, shown: Row[], marks: Map<string, CityMark>, onTap: (c: string) => void) {
+function syncCities(map: MlMap, lib: typeof import('maplibre-gl'), data: PlacesData, shown: Row[], marks: Map<string, CityMark>, onTap: (c: string) => void, regions = false, onRegion: (pts: [number, number][]) => void = () => {}) {
   const count = new Map<string, number[]>();
   for (const x of shown) {
     if (x.r[7] === 'Elsewhere') continue;
@@ -200,25 +234,23 @@ function syncCities(map: MlMap, lib: typeof import('maplibre-gl'), data: PlacesD
     g[x.r[4]]++;
     count.set(x.r[7], g);
   }
-  data.cities.forEach(([city, [la, lo]]) => {
-    if (city === 'Elsewhere') return;
-    const g = count.get(city);
-    const n = g ? g.reduce((a, b) => a + b, 0) : 0;
-    let m = marks.get(city);
+  const make = (key: string, name: string, la: number, lo: number, tap: () => void) => {
+    let m = marks.get(key);
     if (!m) {
       const el = document.createElement('div');
       el.className = 'jp-city';
       const lead = document.createElement('i'); lead.className = 'lead';
       const disc = document.createElement('button'); disc.type = 'button'; disc.className = 'disc';
       const cnt = document.createElement('span'); disc.appendChild(cnt);
-      const lab = document.createElement('span'); lab.className = 'nm'; lab.textContent = city; lab.setAttribute('aria-hidden', 'true');
-      disc.addEventListener('click', e => { e.stopPropagation(); onTap(city); });
+      const lab = document.createElement('span'); lab.className = 'nm'; lab.textContent = name; lab.setAttribute('aria-hidden', 'true');
+      disc.addEventListener('click', e => { e.stopPropagation(); tap(); });
       el.append(lead, disc, lab);
-      m = { city, la, lo, n: 0, r: 0, mk: new lib.Marker({ element: el, anchor: 'center' }).setLngLat([lo, la]).addTo(map), el, disc, cnt, lab, lead, lw: 0 };
-      marks.set(city, m);
+      m = { city: name, la, lo, n: 0, r: 0, mk: new lib.Marker({ element: el, anchor: 'center' }).setLngLat([lo, la]).addTo(map), el, disc, cnt, lab, lead, lw: 0 };
+      marks.set(key, m);
     }
-    m.n = n; m.la = la; m.lo = lo;
-    m.mk.setLngLat([lo, la]);
+    return m;
+  };
+  const paint = (m: CityMark, g: number[] | undefined, n: number) => {
     if (g) {
       let gi = 0; g.forEach((v, i) => { if (v > g[gi]) gi = i; });
       const c = data.groups[gi][2];
@@ -226,19 +258,54 @@ function syncCities(map: MlMap, lib: typeof import('maplibre-gl'), data: PlacesD
       m.disc.style.setProperty('--h', wash(c));
     }
     m.cnt.textContent = String(n);
-    m.disc.setAttribute('aria-label', `${city}, ${n} ${n === 1 ? 'place' : 'places'}`);
+    m.disc.setAttribute('aria-label', `${m.city}, ${n} ${n === 1 ? 'place' : 'places'}`);
     // Bigger cities underneath, so a small one nudged onto it stays tappable.
     m.el.style.zIndex = String(1000 - Math.min(n, 999));
+  };
+  // Regions: the count-weighted middle of their cities, groups summed.
+  const regs = new Map<string, { g: number[]; n: number; la: number; lo: number; pts: [number, number][]; cities: string[] }>();
+  data.cities.forEach(([city, [la, lo]]) => {
+    if (city === 'Elsewhere') return;
+    const g = count.get(city);
+    const n = g ? g.reduce((a, b) => a + b, 0) : 0;
+    const m = make(city, city, la, lo, () => onTap(city));
+    if (regions && g && n) {
+      const key = regionOf(city);
+      const R = regs.get(key) ?? { g: data.groups.map(() => 0), n: 0, la: 0, lo: 0, pts: [], cities: [] };
+      g.forEach((v, i) => { R.g[i] += v; });
+      R.n += n; R.la += la * n; R.lo += lo * n; R.pts.push([la, lo]); R.cities.push(city);
+      regs.set(key, R);
+    }
+    m.n = n; m.la = la; m.lo = lo;
+    m.mk.setLngLat([lo, la]);
+    paint(m, g, n);
+  });
+  for (const m of marks.values()) if (m.reg) m.n = 0;
+  regs.forEach((R, name) => {
+    const la = R.la / R.n, lo = R.lo / R.n;
+    const m = make('R:' + name, name, la, lo, () => {
+      const cur = marks.get('R:' + name)!;
+      if (cur.reg && cur.reg.length > 1) onRegion(cur.reg);
+      else if (cur.regCity) onTap(cur.regCity);
+    });
+    m.reg = R.pts; m.n = R.n; m.la = la; m.lo = lo;
+    m.mk.setLngLat([lo, la]);
+    paint(m, R.g, R.n);
+    m.regCity = R.cities[0];
   });
 }
 
-function layoutCities(map: MlMap, marks: Map<string, CityMark>) {
-  const show = map.getZoom() < COUNTRY_ZOOM;
-  const all = [...marks.values()];
-  for (const m of all) m.el.style.display = show && m.n > 0 ? '' : 'none';
-  if (!show) return;
+function layoutCities(map: MlMap, marks: Map<string, CityMark>, dc: Declutter = { regions: false, minN: 0, minNZoom: 0 }) {
+  const z = map.getZoom();
+  const show = z < COUNTRY_ZOOM;
   const box = map.getContainer(), W = box.clientWidth, H = box.clientHeight;
-  const vis = all.filter(m => m.n > 0).sort((a, b) => b.n - a.n);
+  const phone = W < 600;
+  const regOn = dc.regions && phone && z < REGION_ZOOM;
+  const live = (m: CityMark) => m.n > 0 && (m.reg ? regOn : !regOn) && !(phone && !m.reg && m.n < dc.minN && z < dc.minNZoom);
+  const all = [...marks.values()];
+  for (const m of all) m.el.style.display = show && live(m) ? '' : 'none';
+  if (!show) return;
+  const vis = all.filter(live).sort((a, b) => b.n - a.n);
   for (const m of vis) {
     const r = cityRadius(m.n, W);
     if (r !== m.r) { m.r = r; m.disc.style.width = m.disc.style.height = `${r * 2}px`; m.disc.classList.toggle('sm', r < 11); }
@@ -514,6 +581,7 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
       if (st.q) p.push('q=' + encodeURIComponent(st.q));
       if (st.pc === 'Elsewhere' && !st.a.startsWith('p:')) p.push('towns=1');
     }
+    if (mockOpt()) p.push('opt=' + mockOpt());
     const next = window.location.pathname + (p.length ? '?' + p.join('&') : '') + window.location.hash;
     if (next !== window.location.pathname + window.location.search + window.location.hash) window.history.replaceState(window.history.state, '', next);
   }, [st, data, slugs, PG]);
@@ -529,7 +597,8 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
   const instantFit = useRef(false);
   const startMarker = useRef<Marker | null>(null);
   const tagMarker = useRef<Marker | null>(null);
-  const clickRef = useRef<{ cluster: (f: GeoJSON.Feature, src: string) => void; pin: (i: number) => void; city: (c: string) => void }>({ cluster: () => {}, pin: () => {}, city: () => {} });
+  const clickRef = useRef<{ cluster: (f: GeoJSON.Feature, src: string) => void; pin: (i: number) => void; city: (c: string) => void; region: (pts: [number, number][]) => void }>({ cluster: () => {}, pin: () => {}, city: () => {}, region: () => {} });
+  const declutter = useRef<Declutter>({ regions: false, minN: 0, minNZoom: 0 });
   const layoutRef = useRef<() => void>(() => {});
   const cityMk = useRef<Map<string, CityMark>>(new Map());
 
@@ -544,12 +613,13 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
       if (gone || !mapEl.current) return;
       libRef.current = lib;
       lib.setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).href);
-      const all = bbox(data.places.map(p => [p[1], p[2]]));
+      const tight0 = optTight() && mapEl.current.clientWidth < 600;
+      const all = bbox(data.places.filter(p => !tight0 || p[1] < HOKKAIDO_LAT).map(p => [p[1], p[2]]));
       const map = new lib.Map({
         container: mapEl.current,
         style: soften(style),
         bounds: all,
-        fitBoundsOptions: { padding: padAll(mapEl.current.clientWidth) },
+        fitBoundsOptions: { padding: tight0 ? PAD_TIGHT : padAll(mapEl.current.clientWidth) },
         attributionControl: { compact: true },
         dragRotate: false,
         pitchWithRotate: false,
@@ -688,6 +758,18 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
     });
   };
   clickRef.current.city = (c: string) => setAnchor('c:' + c);
+  // A region (mockup ?opt=a/c): fit its cities, held between the region and
+  // country zooms so they show as city circles.
+  clickRef.current.region = (pts: [number, number][]) => {
+    const map = mapRef.current;
+    if (!map) return;
+    const cam = map.cameraForBounds(bbox(pts), { padding: padAll(map.getContainer().clientWidth) });
+    if (!cam?.center) return;
+    const zoom = Math.max(REGION_ZOOM + 0.3, Math.min(COUNTRY_ZOOM - 0.15, cam.zoom ?? REGION_ZOOM + 0.3));
+    map.easeTo({ center: cam.center, zoom, duration: 600 });
+    setZoomed(true);
+    userMoved.current = true;
+  };
   clickRef.current.cluster = (f: GeoJSON.Feature, srcId: string) => {
     const map = mapRef.current;
     if (!map) return;
@@ -725,8 +807,9 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
       type: 'FeatureCollection',
       features: shown.filter(x => x.r[7] === 'Elsewhere').map(x => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [x.r[2], x.r[1]] }, properties: { i: x.i, color: PG[x.r[4]][2] } })),
     });
-    syncCities(map, lib, data!, shown, cityMk.current, c => clickRef.current.city(c));
-    layoutRef.current = () => layoutCities(map, cityMk.current);
+    declutter.current.regions = optRegions();
+    syncCities(map, lib, data!, shown, cityMk.current, c => clickRef.current.city(c), declutter.current.regions, pts => clickRef.current.region(pts));
+    layoutRef.current = () => layoutCities(map, cityMk.current, declutter.current);
     layoutRef.current();
     const faint = A.kind === 'place' ? rows.filter(x => !x.area && x.kind && x.txt) : [];
     (map.getSource('faint') as GeoJSONSource).setData({
@@ -772,7 +855,18 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
       }
       if (!pts.length) pts.push([35.68, 139.76]);
       const instant = instantFit.current; instantFit.current = false; userMoved.current = false;
-      map.fitBounds(bbox(pts), { padding: A.kind === 'all' ? padAll(map.getContainer().clientWidth) : PAD, maxZoom: 16, duration: !instant && map.loaded() ? 600 : 0 });
+      let pad: typeof PAD = A.kind === 'all' ? padAll(map.getContainer().clientWidth) : PAD;
+      // Mockup ?opt=b/c: on a phone, All of Japan opens on Kyushu to Kanto.
+      const tight = A.kind === 'all' && optTight() && map.getContainer().clientWidth < 600;
+      if (tight) {
+        const south = pts.filter(p => p[0] < HOKKAIDO_LAT);
+        if (south.length) pts = south;
+        pad = PAD_TIGHT;
+        const cam = map.cameraForBounds(bbox(pts), { padding: pad, maxZoom: 16 });
+        declutter.current.minN = TIGHT_MIN_N;
+        declutter.current.minNZoom = (cam?.zoom ?? 0) + 0.9;
+      } else if (A.kind === 'all') declutter.current.minN = 0;
+      map.fitBounds(bbox(pts), { padding: pad, maxZoom: 16, duration: !instant && map.loaded() ? 600 : 0 });
     }
   }, [ready, shown, rows, A.kind, A.la, A.lo, A.id, A.label, st.cut, fitKey, PG]);
 
