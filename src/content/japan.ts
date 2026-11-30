@@ -603,6 +603,15 @@ export const FAVORITE_CITIES: FavCity[] =
         "why": "Best after dark for the neon and street food."
       },
       {
+        "name": "Osaka Aquarium Kaiyukan",
+        "query": "Osaka Aquarium Kaiyukan",
+        "kind": "Aquarium",
+        "e": "🐋",
+        "g": 5,
+        "why": "The whale shark in the big Pacific tank.",
+        "prac": "It’s in Tempozan Harbor Village, next to the giant Ferris wheel."
+      },
+      {
         "name": "Shinsekai",
         "query": "Shinsekai Osaka",
         "kind": "Neighborhood",
