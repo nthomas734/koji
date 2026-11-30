@@ -270,13 +270,18 @@ export default async function JapanPage() {
               <details className="sub hs" open>
                 <summary>{JAPANESE.homeScreen.summary}</summary>
                 <p>{tieLast(JAPANESE.homeScreen.body)}</p>
+                <ol className="hs-steps">
+                  {JAPANESE.homeScreen.steps.map(st => (
+                    <li key={st.t}>{'b' in st && <><b>{st.b}</b>{' '}</>}{tieLast(st.t)}</li>
+                  ))}
+                </ol>
                 <ul className="hs-apps">
                   {JAPANESE.homeScreen.apps.map(a => a.href && (
                     <li key={a.name}>
                       <a href={a.href} target="_blank" rel="noopener">
                         {a.glyph === 'learn'
-                          ? <span className="ic" aria-hidden="true">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={LEARN_ICON_180} alt="" width={56} height={56} /></span>
-                          : <span className="ic" aria-hidden="true" dangerouslySetInnerHTML={{ __html: `<svg viewBox="0 0 100 100" focusable="false">${JAPAN_GLYPHS[a.glyph]}</svg>` }} />}
+                          ? <span className="ic" aria-hidden="true">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={LEARN_ICON_180} alt="" width={56} height={56} /><span className="ar" aria-hidden="true">↗</span></span>
+                          : <span className="ic" aria-hidden="true"><span className="gl" dangerouslySetInnerHTML={{ __html: `<svg viewBox="0 0 100 100" focusable="false">${JAPAN_GLYPHS[a.glyph]}</svg>` }} /><span className="ar" aria-hidden="true">↗</span></span>}
                         <span className="nm">{a.name}</span>
                       </a>
                     </li>
