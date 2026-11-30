@@ -4,11 +4,11 @@ import { getStays, getTrips, type Stay, type Trip } from '@/lib/supabase';
 import { findPart, slicePart } from '@/lib/parts';
 import { STAY_PALETTE } from '@/lib/stayColors';
 import {
-  BEFORE, COVER, FAVORITES_CARD, FAVORITE_CITIES, GROUP_EMOJI, GROUP_SHORT, ITINERARIES, JAPANESE, NOTE,
-  ANYWHERE, FAVORITE_SECTIONS, ONE_MAP_URL, PHRASEBOOK_URL, SAVED_CARD, SECTIONS, SHARE, TRIPS_COPY, YOUTUBE, anywhereCount, favoriteCount, type Rich,
+  BEFORE, COVER, GROUP_EMOJI, GROUP_SHORT, JAPANESE, NOTE,
+  ONE_MAP_URL, PHRASEBOOK_URL, SAVED_CARD, SECTIONS, SHARE, TRIPS_COPY, YOUTUBE, type Rich,
 } from '@/content/japan';
+import { anywhereCountOf, favoriteCountOf, getJapanData, type JapanData, type TripCardData } from '@/lib/japan-data';
 import { fill, hueVars, placeTotal, tieLast, type PlacesData } from '@/lib/japan';
-import placesJson from '../../../public/japan/places.json';
 import { NoteToggle, SectionStrip, ShareButtons, ToTop } from '@/components/japan/JapanBits';
 import { JAPAN_GLYPHS, JAPAN_TRIPS_180, LEARN_ICON_180, homeScreen } from './icon-data';
 
@@ -22,8 +22,6 @@ export const metadata: Metadata = {
   ...homeScreen('Japan Trips', '/japan-trips.webmanifest?v=1', JAPAN_TRIPS_180),
 };
 
-const PLACES = placesJson as unknown as PlacesData;
-
 const SECTION_COLOR: Record<string, string> = {
   trips: 'var(--s-trips)', places: 'var(--s-places)', jp: 'var(--s-jp)', before: 'var(--s-before)',
 };
@@ -32,24 +30,14 @@ function R({ r }: { r: Rich }) {
   return <>{r.b && <b>{r.b}</b>}{r.b ? ' ' : ''}{tieLast(r.t)}</>;
 }
 
-interface Card {
-  key: string;
-  size: 'big' | 'quiet';
-  first: boolean;
-  name: string;
-  line: string;
-  meta: string;
-  theme: string;
-  href: string;
-  stays: Stay[];
-  desktopCols?: number;
-}
+type Card = TripCardData;
 
 function today(): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
 }
 
-async function loadCards(): Promise<Card[]> {
+async function loadCards({ ITINERARIES, cards: fixture }: JapanData): Promise<Card[]> {
+  if (fixture) return fixture;
   let trips: Trip[] = [];
   try { trips = await getTrips(); } catch { return []; }
   const staysById = new Map<number, Stay[]>();
@@ -122,11 +110,15 @@ function TripCard({ c }: { c: Card }) {
   );
 }
 
-export default async function JapanPage() {
-  const cards = await loadCards();
+export default async function JapanPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const D = await getJapanData(searchParams);
+  const { FAVORITES_CARD, FAVORITE_CITIES, FAVORITE_SECTIONS, ANYWHERE } = D;
+  const PLACES: PlacesData = D.places;
+  const anywhereCount = () => anywhereCountOf(D);
+  const cards = await loadCards(D);
   const big = cards.filter(c => c.size === 'big');
   const quiet = cards.filter(c => c.size === 'quiet');
-  const favN = favoriteCount();
+  const favN = favoriteCountOf(D);
   const placeN = placeTotal(PLACES.places.length);
   const vals = { fav: favN, places: placeN };
   const groupN = PLACES.groups.map((_, gi) => PLACES.places.filter(p => p[4] === gi).length);

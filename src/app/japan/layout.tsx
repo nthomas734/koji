@@ -11,6 +11,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function JapanLayout({ children }: { children: React.ReactNode }) {
-  return <div className="jp-root">{children}</div>;
+export default async function JapanLayout({ children }: { children: React.ReactNode }) {
+  // Dev only: the break-ui data switch (src/lib/japan-data.ts). The import sits
+  // in a branch a production build drops, so none of it ships.
+  const DevToggle = process.env.NODE_ENV === 'development'
+    ? (await import('@/components/japan/DevDataToggle')).DevDataToggle
+    : null;
+  return <div className="jp-root">{children}{DevToggle && <DevToggle />}</div>;
 }

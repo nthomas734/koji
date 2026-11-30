@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { Fragment } from 'react';
 import Link from 'next/link';
-import { GUIDE_PAGE, GUIDE_SECTIONS, GUIDE_STRIP, SHARE, type GuideRow } from '@/content/japan';
+import { GUIDE_PAGE, GUIDE_STRIP, SHARE, type GuideRow } from '@/content/japan';
+import { getJapanData } from '@/lib/japan-data';
 import { hueVars } from '@/lib/japan';
 import { SectionStrip, ShareButtons, Speaker } from '@/components/japan/JapanBits';
 import { STUDY_GUIDE_180, homeScreen } from '../icon-data';
@@ -53,7 +54,8 @@ function NoBreakHyphens({ s }: { s: string }) {
   return <>{s.split(/(\S*-\S*)/).map((p, i) => (p.includes('-') ? <span key={i} className="nobr">{p}</span> : p))}</>;
 }
 
-export default function StudyGuidePage() {
+export default async function StudyGuidePage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const { GUIDE_SECTIONS } = await getJapanData(searchParams);
   return (
     <div className="kp guide">
       <Speaker />

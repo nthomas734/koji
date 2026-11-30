@@ -374,7 +374,7 @@ function layoutCities(map: MlMap, marks: Map<string, CityMark>) {
   }
 }
 
-export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy: Copy }) {
+export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }: { picks: PlacesPick[]; copy: Copy; src?: string }) {
   const [data, setData] = useState<PlacesData | null>(null);
   const [st, setSt] = useState<St>(START);
   const [msg, setMsg] = useState('');
@@ -385,7 +385,7 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
 
   useEffect(() => {
     let gone = false;
-    fetch('/japan/places.json').then(r => r.json()).then(j => { if (!gone) setData(j); }).catch(() => {});
+    fetch(src).then(r => r.json()).then(j => { if (!gone) setData(j); }).catch(() => {});
     return () => { gone = true; };
   }, []);
 
@@ -586,6 +586,8 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
       if (st.q) p.push('q=' + encodeURIComponent(st.q));
       if (st.pc === 'Elsewhere' && !st.a.startsWith('p:')) p.push('towns=1');
     }
+    // Dev only: keep the break-ui ?data= switch (src/lib/japan-data.ts).
+    if (process.env.NODE_ENV === 'development') { const d = new URLSearchParams(window.location.search).get('data'); if (d) p.push('data=' + encodeURIComponent(d)); }
     const next = window.location.pathname + (p.length ? '?' + p.join('&') : '') + window.location.hash;
     if (next !== window.location.pathname + window.location.search + window.location.hash) window.history.replaceState(window.history.state, '', next);
   }, [st, data, slugs, PG]);

@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ANYWHERE, FAVORITE_CITIES, FAVORITE_SECTIONS, FAVORITES_PAGE, PLACES_SKEW, SHARE, anywhereCount, type FavPlace } from '@/content/japan';
+import { FAVORITES_PAGE, PLACES_SKEW, SHARE, type FavPlace } from '@/content/japan';
+import { anywhereCountOf, getJapanData } from '@/lib/japan-data';
 import { fill, hueVars, mapsSearch, placeTotal, tieLast, type PlacesData } from '@/lib/japan';
-import placesJson from '../../../../public/japan/places.json';
 import { ShareButtons } from '@/components/japan/JapanBits';
 
 export const metadata: Metadata = {
@@ -11,8 +11,6 @@ export const metadata: Metadata = {
   openGraph: { title: 'Our favorites in Japan', description: FAVORITES_PAGE.line, type: 'website' },
   robots: { index: false, follow: false },
 };
-
-const PLACES = placesJson as unknown as PlacesData;
 
 function SeeArt() {
   const pins: [string, string, string, string][] = [
@@ -26,7 +24,7 @@ function SeeArt() {
   );
 }
 
-function PlaceRow({ p }: { p: FavPlace }) {
+function PlaceRow({ p, PLACES }: { p: FavPlace; PLACES: PlacesData }) {
   return (
     <li className="pl">
       <span className="bd" style={{ '--c': PLACES.groups[p.g][2] } as React.CSSProperties} aria-hidden="true">{p.e}</span>
@@ -55,14 +53,17 @@ function SeeCard({ placeN }: { placeN: string | number }) {
 }
 
 /** Where each section sits, so "See Kyoto {dir}" reads above or below. */
-const SECTION_INDEX = new Map(FAVORITE_SECTIONS.map((s, i) => [s.id, i]));
-function dirTo(from: string, to: string): string {
+function dirTo(SECTION_INDEX: Map<string, number>, from: string, to: string): string {
   return (SECTION_INDEX.get(to) ?? 0) < (SECTION_INDEX.get(from) ?? 0) ? FAVORITES_PAGE.above : FAVORITES_PAGE.below;
 }
 
-export default function FavoritesPage() {
+export default async function FavoritesPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const D = await getJapanData(searchParams);
+  const { FAVORITE_CITIES, FAVORITE_SECTIONS, ANYWHERE } = D;
+  const PLACES: PlacesData = D.places;
+  const SECTION_INDEX = new Map(FAVORITE_SECTIONS.map((s, i) => [s.id, i]));
   const placeN = placeTotal(PLACES.places.length);
-  const anyN = anywhereCount();
+  const anyN = anywhereCountOf(D);
   return (
     <div className="kp fav">
       <div className="kin">
@@ -101,7 +102,7 @@ export default function FavoritesPage() {
               </header>
               <div className="cb">
                 <ul className="places">
-                  {c.places.map(p => <PlaceRow key={p.name} p={p} />)}
+                  {c.places.map(p => <PlaceRow key={p.name} p={p} PLACES={PLACES} />)}
                 </ul>
                 {c.marshall.length > 0 && (
                   <div className="marsh">
@@ -127,7 +128,7 @@ export default function FavoritesPage() {
                             <span className="dt">{d.time}</span>
                           </span>
                           {d.to
-                            ? <a className="dl to" href={`#${d.to}`}>{fill(d.line, { dir: dirTo(c.id, d.to) })}&nbsp;›</a>
+                            ? <a className="dl to" href={`#${d.to}`}>{fill(d.line, { dir: dirTo(SECTION_INDEX, c.id, d.to) })}&nbsp;›</a>
                             : <span className="dl">{tieLast(d.line)}</span>}
                         </li>
                       ))}
@@ -149,13 +150,13 @@ export default function FavoritesPage() {
           </header>
           <div className="cb">
             <ul className="places">
-              {ANYWHERE.places.map(p => <PlaceRow key={p.name} p={p} />)}
+              {ANYWHERE.places.map(p => <PlaceRow key={p.name} p={p} PLACES={PLACES} />)}
             </ul>
             <div className="marsh days late">
               <h3>{ANYWHERE.late.title}</h3>
               <p className="ll">{ANYWHERE.late.line}</p>
               <ul className="places">
-                {ANYWHERE.late.places.map(p => <PlaceRow key={p.name} p={p} />)}
+                {ANYWHERE.late.places.map(p => <PlaceRow key={p.name} p={p} PLACES={PLACES} />)}
               </ul>
             </div>
           </div>
