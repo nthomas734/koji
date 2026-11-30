@@ -92,7 +92,7 @@ export const TRIPS_COPY = {
 
 export const FAVORITES_CARD = {
   title: 'Our favorites',
-  line: 'Places Dez and I loved in seven cities, and why.',
+  line: 'Places Dez and I loved in eight cities, and why.',
   /** Three favorites shown on the main page card: section id, place name, and
    *  the start of the reason. `where` replaces the section name (sumo sits in
    *  "Anywhere in Japan" but we saw it in Osaka). */
@@ -229,8 +229,8 @@ export interface DayTrip {
   to?: string;
 }
 
-/** In page order (the strip too). Hakone goes back in between Nara and
- *  Fukuoka. "Anywhere in Japan" (ANYWHERE, below) always comes last. */
+/** In page order (the strip too). "Anywhere in Japan" (ANYWHERE, below)
+ *  always comes last. */
 export const FAVORITE_CITIES: FavCity[] = 
 [
   {
@@ -648,6 +648,70 @@ export const FAVORITE_CITIES: FavCity[] =
         "g": 6,
         "why": "Deer everywhere, and they bow for the crackers.",
         "prac": "Buy the crackers at the stands"
+      }
+    ],
+    "marshall": [],
+    "days": []
+  },
+  {
+    "id": "hakone",
+    "name": "Hakone",
+    "kanji": "箱根",
+    "hue": "slate",
+    "places": [
+      {
+        "name": "Hakone Open-Air Museum",
+        "query": "Hakone Open-Air Museum",
+        "kind": "Museum",
+        "e": "🏛️",
+        "g": 5,
+        "why": "Super unique museum. Sculptures spread across open hillsides with mountain views, a Picasso Pavilion with more than 300 works, a stained-glass tower you can climb inside, and a hot-spring foot bath.",
+        "prac": "Chokoku-no-Mori Station on the Hakone Tozan Railway, a 2-minute walk. Open every day, 9am–5pm."
+      },
+      {
+        "name": "Gora Park",
+        "query": "Hakone Gora Park",
+        "kind": "Parks and gardens",
+        "e": "🌳",
+        "g": 6,
+        "why": "A garden from 1914 on the hillside above Gora, with a fountain, greenhouses, a tea house, and workshops where you can try glassblowing or pottery.",
+        "prac": "About 5 minutes’ walk from Gora Station, or a minute from Koen-Shimo on the cable car. Adults ¥650; free with the Hakone Freepass."
+      },
+      {
+        "name": "Gora Brewery & Grill",
+        "query": "GORA BREWERY & GRILL Hakone",
+        "kind": "Brewery and grill",
+        "e": "🍺",
+        "g": 3,
+        "why": "Great bites and a cool interior. A huge fallen cedar runs through the middle of the dining room, and the counter seats look past the open kitchen to a mossy rock garden. Ceviche, grilled lamb chops and bone-in meats from the charcoal grill, with beer brewed on site and a hot-spring foot bath outside.",
+        "prac": "Open every day, 1pm–9pm. Book ahead: walk-ins may not get a seat when it’s busy. A few minutes’ walk from Koen-Shimo on the cable car."
+      },
+      {
+        "name": "Coffee Camp",
+        "query": "COFFEE CAMP Gora Hakone",
+        "kind": "Coffee",
+        "e": "☕",
+        "g": 1,
+        "why": "In an old farmers’ co-op building next to Gora Station, fixed up by the owners with local carpenters. Espresso and drip coffee made to order, homemade chai, breakfast, sandwiches and sweets.",
+        "prac": "8am–4:30pm, last order 4pm"
+      },
+      {
+        "name": "Lake Ashi",
+        "query": "Lake Ashi Hakone",
+        "kind": "Lake",
+        "e": "⛵",
+        "g": 6,
+        "why": "Pirate-ship sightseeing boats cross the lake between Togendai, Moto-Hakone and Hakone-machi. On a clear day you can see Mt. Fuji over the water.",
+        "prac": "The ropeway runs from Sounzan over Owakudani down to the lake at Togendai. I skipped it: I don’t like heights. Parts of it close for maintenance some weeks, with buses instead."
+      },
+      {
+        "name": "Hakone Shrine",
+        "query": "Hakone Shrine",
+        "kind": "Temples and shrines",
+        "e": "⛩️",
+        "g": 4,
+        "why": "A red torii standing in Lake Ashi, and a path of stone steps up through old cedars to the shrine.",
+        "prac": "The line at the torii by the water is only for a photo, and it can run 45 minutes or more by mid-morning. The shrine itself is up the steps, no need to wait. 5–10 minutes’ walk from the Moto-Hakone boat pier."
       }
     ],
     "marshall": [],

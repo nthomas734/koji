@@ -205,7 +205,7 @@
 /* Phones: a little more room so the longest tile names (Anywhere, Nagasaki) fit. */
 @container fl (max-width: 400px) { .jp-root .favlead .stays.tight .st { padding-left: 5px; padding-right: 4px; } .jp-root .favlead .stays .st b { font-size: 13.5px; } }
 @container fl (max-width: 300px) { .jp-root .favlead .stays, .jp-root .favlead .fx { margin-left: -8px; margin-right: -8px; } .jp-root .favlead .stays .st { padding-left: 5px; padding-right: 5px; } .jp-root .favlead .stays .st b { font-size: 13px; } .jp-root .favlead .stays .st small { font-size: 10.5px; letter-spacing: 0; } }
-@container fl (min-width: 560px) { .jp-root .favlead .stays { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+@container fl (min-width: 560px) { .jp-root .favlead .stays { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
 .jp-root .stays.tight .st { padding-left: 6px; padding-right: 6px; }
 .jp-root .stays.tight .st small { letter-spacing: 0.01em; }
 .jp-root .favlead .d { font-size: 14.5px; color: var(--ink-2); }

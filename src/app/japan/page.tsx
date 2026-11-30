@@ -194,7 +194,7 @@ export default async function JapanPage() {
                     </span>
                   ))}
                 </span>
-                <span className="stays tight" style={{ '--cols': 4, '--t': 'var(--green)' } as React.CSSProperties}>
+                <span className="stays tight" style={{ '--cols': 3, '--t': 'var(--green)' } as React.CSSProperties}>
                   {FAVORITE_CITIES.map(c => {
                     const n = c.places.length + c.marshall.length;
                     return (
