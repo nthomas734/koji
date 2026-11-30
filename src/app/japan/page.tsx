@@ -191,7 +191,7 @@ export default async function JapanPage() {
                       <span className="bd" style={{ '--c': PLACES.groups[p.place.g][2] } as React.CSSProperties} aria-hidden="true">{p.place.e}</span>
                       <span className="ft">
                         <span className="fn"><b>{p.place.name}</b><em>{p.city}</em></span>
-                        <small>{tieLast(p.short, { hyphenBreak: true })}</small>
+                        <small>{tieLast(p.short)}</small>
                       </span>
                     </span>
                   ))}
@@ -243,7 +243,7 @@ export default async function JapanPage() {
               <div className="card watch">
                 {YOUTUBE.channels.map(ch => (
                   <a key={ch.url} className="go yt" href={ch.url} target="_blank" rel="noopener noreferrer">
-                    <i className="ytm" aria-hidden="true" /><span>{ch.name}<small>{YOUTUBE.kind}</small></span>
+                    <i className="ytm" aria-hidden="true" /><span>{ch.name}<small>{tieLast(YOUTUBE.kind)}</small></span>
                   </a>
                 ))}
               </div>

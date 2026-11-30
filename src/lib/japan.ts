@@ -61,16 +61,8 @@ export function placeTotal(n: number): string {
  *  address like "4-15-3 Jingumae" can't split either), so a line never ends
  *  with one word alone. A fallback for where `text-wrap: pretty` still leaves
  *  one (Chrome skips it on some short blocks); the words are unchanged. */
-export function tieLast(s: string, opts?: { hyphenBreak?: boolean }): ReactNode {
+export function tieLast(s: string): ReactNode {
   const m = /^(.*\S)\s+(\S+\s+\S+)\s*$/.exec(s);
   if (!m || s.split(/\s+/).length < 4) return s;
-  const nowrap = (t: string) => createElement('span', { style: { whiteSpace: 'nowrap' } }, t);
-  // hyphenBreak: the pair goes in a `.tie` span (no-wrap in japan.css) with a
-  // break point after the last hyphen of its first word ("once-in-a-|lifetime
-  // experience."). Where the pair is wider than its column (the favorites
-  // card's narrow desktop picks), the CSS lets `.tie` wrap there instead of
-  // running past the edge; the last word still never sits alone.
-  const cut = opts?.hyphenBreak ? m[2].split(/\s+/)[0].lastIndexOf('-') : -1;
-  if (cut > 0) return createElement(Fragment, null, m[1] + ' ', createElement('span', { className: 'tie' }, nowrap(m[2].slice(0, cut + 1)), nowrap(m[2].slice(cut + 1))));
-  return createElement(Fragment, null, m[1] + ' ', nowrap(m[2]));
+  return createElement(Fragment, null, m[1] + ' ', createElement('span', { style: { whiteSpace: 'nowrap' } }, m[2]));
 }
