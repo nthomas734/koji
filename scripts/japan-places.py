@@ -182,6 +182,9 @@ FIX = {
     "Tokyo DisneySea": (35.62671, 139.88508),
     "Sapporo Breweries, Ltd. Hokkaido Factory": (42.86180, 141.60300),
     "Single O Ryogoku Roastworks/Cafe": (35.69799, 139.80326),
+    # Google Maps place page (2026-11-29): the export put it about 1.3 miles
+    # off, across town.
+    "Watashiba-dōri terrace": (34.40747, 133.20051),
 }
 
 # Kinds that his list names get wrong, checked against a current source
