@@ -302,6 +302,11 @@ function layoutCities(map: MlMap, marks: Map<string, CityMark>, dc: Declutter = 
   const phone = W < 600;
   const regOn = dc.regions && phone && z < REGION_ZOOM;
   const live = (m: CityMark) => m.n > 0 && (m.reg ? regOn : !regOn) && !(phone && !m.reg && m.n < dc.minN && z < dc.minNZoom);
+  // With regions, the loose "Elsewhere" dots wait for the city view too.
+  if (dc.regions) {
+    const v = show && regOn ? 'none' : 'visible';
+    for (const id of ['elsew-dot', 'elsew-hit']) if (map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== v) map.setLayoutProperty(id, 'visibility', v);
+  }
   const all = [...marks.values()];
   for (const m of all) m.el.style.display = show && live(m) ? '' : 'none';
   if (!show) return;
