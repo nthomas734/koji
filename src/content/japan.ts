@@ -174,7 +174,7 @@ export const BEFORE = {
     { title: 'Google Maps', url: 'https://apps.apple.com/us/app/google-maps/id585027354', line: 'Works great in Japan and makes the trains easy. Download the maps for your cities so they work offline.' },
     { title: 'Google Translate', url: 'https://apps.apple.com/us/app/google-translate/id414706506', line: 'Download Japanese so it works without signal. The camera translates photos, which is great for menus and signs that are only in Japanese.' },
     { title: 'Tabelog', url: 'https://apps.apple.com/us/app/tabelog-food-guide-in-japan/id6752922875', line: 'The restaurant reviews and reservations locals use. Ratings run low: above 3.4 stars means very good. Local spots without many foreign reviews rate lower on Google Maps too.' },
-    { title: 'Time zones', url: 'https://dial-navy.vercel.app', line: 'For keeping track of the time back home. Handy if you can never escape scheduling meetings, or make the terrible mistake of working on your trip.' },
+    { title: 'Time zones app', url: 'https://dial-navy.vercel.app', line: 'For keeping track of the time back home. Handy if you can never escape scheduling meetings, or make the terrible mistake of working on your trip.' },
   ],
   /** Rows without a checkbox or link, under the items. */
   knowTitle: 'Good to know',
