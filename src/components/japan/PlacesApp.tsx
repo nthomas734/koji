@@ -30,7 +30,7 @@ import { lockPage, unlockPage } from '@/components/useSheetDismiss';
 
 type Copy = {
   ideas: string; startOver: string; startFrom: string; howFar: string; whatKind: string;
-  search: string; allMap: string; toCome: string; ctx: string; ctxLink: string;
+  search: string; allMap: string; toCome: string; ctx: string;
   /** The shared Google My Maps link, or null while it's still to come. */
   allMapUrl: string | null;
 };
@@ -1041,7 +1041,7 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
           )}
           <div className="ctl">
           {!st.started && <>
-          <p className="ctx">{copy.ctx} <a href="/japan#trips">{copy.ctxLink}</a></p>
+          <p className="ctx">{copy.ctx}</p>
           <div className="ideas">
             <>
               <h3>{copy.ideas}</h3>

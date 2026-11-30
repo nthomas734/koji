@@ -161,7 +161,7 @@ export const BEFORE = {
   items: [
     { title: 'Arrival forms', url: 'https://services.digital.go.jp/en/visit-japan-web/', line: 'Fill in Visit Japan Web before you land.' },
     { title: 'Suica', url: 'https://www.jreast.co.jp/en/multi/pass/suica.html', line: 'A digital transit card you add to Apple Wallet before you come. Tap your phone on trains and buses. It also pays at most places, like convenience stores, vending machines and cafés.' },
-    { title: 'An eSIM', url: 'https://cellulardata.ubigi.com/', line: 'Generally better than an international plan. Ubigi is one of plenty.' },
+    { title: 'An eSIM', url: 'https://cellulardata.ubigi.com/', line: 'Generally better than an international plan. Ubigi is one of plenty. Install and activate it before you leave, so it works when you land.' },
     { title: 'Google Maps', url: 'https://apps.apple.com/us/app/google-maps/id585027354', line: 'Works great in Japan and makes the trains easy. Download the maps for your cities so they work offline.' },
     { title: 'Google Translate', url: 'https://apps.apple.com/us/app/google-translate/id414706506', line: 'Download Japanese so it works without signal. The camera translates photos, which is great for menus and signs that are only in Japanese.' },
     { title: 'Tabelog', url: 'https://apps.apple.com/us/app/tabelog-food-guide-in-japan/id6752922875', line: 'The restaurant reviews and reservations locals use. Ratings run low: above 3.4 stars means very good. Local spots without many foreign reviews rate lower on Google Maps too.' },
@@ -189,11 +189,10 @@ export const SHARE = {
   send: 'Send',
 };
 
-/** The line under the favorites and places covers that links back to the note. */
-export const HOW_WE_TRAVEL = {
-  favorites: 'From cold-weather trips, and picked for sights, coffee and small local places to eat. Not much shopping.',
-  places: 'From cold-weather trips, and picked for sights, coffee and small local places to eat.',
-  link: 'How we travel ›',
+/** The line under the favorites and places intros: what the picks lean toward. */
+export const PLACES_SKEW = {
+  favorites: 'These lean toward sights, coffee and small local places to eat, all from cold-weather trips. Not much shopping.',
+  places: 'These lean toward sights, coffee and small local places to eat, all from cold-weather trips.',
 };
 
 // ── Favorites page ──────────────────────────────────────────────────────────

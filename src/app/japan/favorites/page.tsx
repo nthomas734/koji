@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ANYWHERE, FAVORITE_CITIES, FAVORITE_SECTIONS, FAVORITES_PAGE, HOW_WE_TRAVEL, SHARE, anywhereCount, type FavPlace } from '@/content/japan';
+import { ANYWHERE, FAVORITE_CITIES, FAVORITE_SECTIONS, FAVORITES_PAGE, PLACES_SKEW, SHARE, anywhereCount, type FavPlace } from '@/content/japan';
 import { fill, hueVars, mapsSearch, placeTotal, tieLast, type PlacesData } from '@/lib/japan';
 import placesJson from '../../../../public/japan/places.json';
 import { ShareButtons } from '@/components/japan/JapanBits';
@@ -72,7 +72,7 @@ export default function FavoritesPage() {
           <h1>{FAVORITES_PAGE.title}</h1>
           <p>{tieLast(FAVORITES_PAGE.line)}</p>
         </section>
-        <p className="ctx">{HOW_WE_TRAVEL.favorites} <Link href="/japan#trips">{HOW_WE_TRAVEL.link}</Link></p>
+        <p className="ctx">{PLACES_SKEW.favorites}</p>
         <SeeCard placeN={placeN} />
         <nav className="stays tight ctiles" style={{ '--cols': 3, '--dcols': FAVORITE_CITIES.length + 1, '--t': 'var(--ink-3)' } as React.CSSProperties} aria-label="Cities">
           {FAVORITE_CITIES.map(c => {

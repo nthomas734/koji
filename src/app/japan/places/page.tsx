@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { HOW_WE_TRAVEL, ONE_MAP_URL, PLACES_PAGE } from '@/content/japan';
+import { ONE_MAP_URL, PLACES_PAGE, PLACES_SKEW } from '@/content/japan';
 import { fill, placeTotal, type PlacesData } from '@/lib/japan';
 import placesJson from '../../../../public/japan/places.json';
 import { PlacesApp } from '@/components/japan/PlacesApp';
@@ -32,7 +32,7 @@ export default function PlacesPage() {
           picks={P.picks}
           copy={{
             ideas: P.ideas, startOver: P.startOver, startFrom: P.startFrom, howFar: P.howFar, whatKind: P.whatKind,
-            search: P.search, allMap: P.allMap, toCome: P.toCome, ctx: HOW_WE_TRAVEL.places, ctxLink: HOW_WE_TRAVEL.link,
+            search: P.search, allMap: P.allMap, toCome: P.toCome, ctx: PLACES_SKEW.places,
             allMapUrl: ONE_MAP_URL,
           }}
         />

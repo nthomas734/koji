@@ -158,7 +158,6 @@
 .jp-root .hw-body .skip li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 5px; height: 5px; border-radius: 50%; background: var(--s-trips); }
 .jp-root .hw-body .skip li b { font-weight: 700; color: var(--ink); }
 .jp-root .ctx { font-size: 13.5px; line-height: 1.45; color: var(--ink-2); margin: 12px 0 0; }
-.jp-root .ctx a { color: var(--green-ink); font-weight: 700; text-decoration: none; cursor: pointer; white-space: nowrap; }
 .jp-root .scroll .ctx { margin: 0 0 4px; }
 .jp-root .further { display: grid; gap: 1px; margin-top: 10px; padding: 10px 14px; border-radius: var(--r); border: 1px dashed var(--border-mid); text-decoration: none; color: var(--ink); }
 .jp-root .further b { font-family: var(--serif); font-weight: 500; font-size: 17px; }
