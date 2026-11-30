@@ -16,6 +16,9 @@
 //   name sits beside its circle wherever it fits; a name that would overlap a
 //   circle or another name is hidden, never drawn on top, and the circle stays.
 //   Places outside any city ("Elsewhere") show as small dots of their own.
+// - On a phone (map under 600px) that was still too bunched (Nathan,
+//   2026-11-29): there, below GROUP_ZOOM, cities group under the nearest big
+//   city, and All of Japan opens on Kyushu to Tokyo without Hokkaido.
 // - From city zoom in, MapLibre's own clusters take over.
 // - Pins and clusters share one scale (radius 13 to 22, favorites 16).
 // - Every fit pads clear of the Near me button and the edges.
@@ -51,6 +54,23 @@ const COUNTRY_ZOOM = 7.5;  // below this, a cluster is a city: tapping it starts
 // there the names fit as is.
 const PAD = { top: 70, bottom: 50, left: 36, right: 36 };
 const padAll = (w: number) => (w >= 600 ? { top: 72, bottom: 32, left: 36, right: 100 } : { top: 60, bottom: 44, left: 30, right: 30 });
+
+// ── the phone's country view (map narrower than 600px) ──────────────────────
+// Twenty city circles bunch up on a phone, so below GROUP_ZOOM each city
+// joins the nearest big city (by straight-line distance, not by region:
+// travellers know Osaka, not Kansai) and each big city draws one circle with
+// the group's count and its own name. A tap fits the group's cities, which
+// then show one by one. All of Japan opens on Kyushu to Tokyo; Hokkaido is a
+// pan away. Desktop keeps one circle per city and the whole country.
+const GROUP_ZOOM = 5.5; // the phone's first fit lands near 4.5; a fit to Tokyo's cities near 5.9
+const BIG_CITIES = ['Tokyo', 'Osaka', 'Kyoto', 'Hiroshima', 'Fukuoka', 'Kanazawa', 'Sapporo', 'Nagoya'];
+// Where the nearest big city reads wrong to a traveller: Naoshima is a hair
+// nearer Osaka but belongs with the other Seto Inland Sea towns.
+const GROUP_OVERRIDE: Record<string, string> = { Naoshima: 'Hiroshima' };
+// Osaka and Kyoto as one circle, "Osaka · Kyoto", when two don't fit.
+const MERGE_OSAKA_KYOTO = false;
+const HOKKAIDO_LAT = 41; // north of this is Hokkaido
+const PAD_PHONE_ALL = { top: 50, bottom: 26, left: 20, right: 20 };
 
 const START: St = { a: 'japan', pc: 'Tokyo', cut: 30, g: -1, k: null, q: '', sel: -1, me: null, meCity: null, local: false, started: false };
 /** A readable, stable id for a place in the address: "Kyoto Station" → "kyoto-station". */
@@ -187,12 +207,14 @@ function bbox(pts: [number, number][]): [[number, number], [number, number]] {
 interface CityMark {
   city: string; la: number; lo: number; n: number; r: number;
   mk: Marker; el: HTMLDivElement; disc: HTMLButtonElement; cnt: HTMLSpanElement; lab: HTMLSpanElement; lead: HTMLElement; lw: number;
+  /** A big city's group circle (phones): the spots of its cities with places. */
+  reg?: [number, number][]; regCity?: string;
 }
 // A phone's map is about 370x260, where Kyoto, Osaka and Nara sit a few
 // pixels apart; smaller circles there keep the nudges short.
 const cityRadius = (n: number, w: number) => (w < 600 ? Math.min(18, 7.5 + Math.sqrt(n) * 1.2) : Math.min(22, 11 + Math.sqrt(n) * 1.3));
 
-function syncCities(map: MlMap, lib: typeof import('maplibre-gl'), data: PlacesData, shown: Row[], marks: Map<string, CityMark>, onTap: (c: string) => void) {
+function syncCities(map: MlMap, lib: typeof import('maplibre-gl'), data: PlacesData, shown: Row[], marks: Map<string, CityMark>, onTap: (c: string) => void, groups = false, onGroup: (pts: [number, number][]) => void = () => {}) {
   const count = new Map<string, number[]>();
   for (const x of shown) {
     if (x.r[7] === 'Elsewhere') continue;
@@ -200,25 +222,23 @@ function syncCities(map: MlMap, lib: typeof import('maplibre-gl'), data: PlacesD
     g[x.r[4]]++;
     count.set(x.r[7], g);
   }
-  data.cities.forEach(([city, [la, lo]]) => {
-    if (city === 'Elsewhere') return;
-    const g = count.get(city);
-    const n = g ? g.reduce((a, b) => a + b, 0) : 0;
-    let m = marks.get(city);
+  const make = (key: string, name: string, la: number, lo: number, tap: () => void) => {
+    let m = marks.get(key);
     if (!m) {
       const el = document.createElement('div');
       el.className = 'jp-city';
       const lead = document.createElement('i'); lead.className = 'lead';
       const disc = document.createElement('button'); disc.type = 'button'; disc.className = 'disc';
       const cnt = document.createElement('span'); disc.appendChild(cnt);
-      const lab = document.createElement('span'); lab.className = 'nm'; lab.textContent = city; lab.setAttribute('aria-hidden', 'true');
-      disc.addEventListener('click', e => { e.stopPropagation(); onTap(city); });
+      const lab = document.createElement('span'); lab.className = 'nm'; lab.textContent = name; lab.setAttribute('aria-hidden', 'true');
+      disc.addEventListener('click', e => { e.stopPropagation(); tap(); });
       el.append(lead, disc, lab);
-      m = { city, la, lo, n: 0, r: 0, mk: new lib.Marker({ element: el, anchor: 'center' }).setLngLat([lo, la]).addTo(map), el, disc, cnt, lab, lead, lw: 0 };
-      marks.set(city, m);
+      m = { city: name, la, lo, n: 0, r: 0, mk: new lib.Marker({ element: el, anchor: 'center' }).setLngLat([lo, la]).addTo(map), el, disc, cnt, lab, lead, lw: 0 };
+      marks.set(key, m);
     }
-    m.n = n; m.la = la; m.lo = lo;
-    m.mk.setLngLat([lo, la]);
+    return m;
+  };
+  const paint = (m: CityMark, g: number[] | undefined, n: number) => {
     if (g) {
       let gi = 0; g.forEach((v, i) => { if (v > g[gi]) gi = i; });
       const c = data.groups[gi][2];
@@ -226,19 +246,71 @@ function syncCities(map: MlMap, lib: typeof import('maplibre-gl'), data: PlacesD
       m.disc.style.setProperty('--h', wash(c));
     }
     m.cnt.textContent = String(n);
-    m.disc.setAttribute('aria-label', `${city}, ${n} ${n === 1 ? 'place' : 'places'}`);
+    m.disc.setAttribute('aria-label', `${m.city}, ${n} ${n === 1 ? 'place' : 'places'}`);
     // Bigger cities underneath, so a small one nudged onto it stays tappable.
     m.el.style.zIndex = String(1000 - Math.min(n, 999));
+  };
+  const live: { city: string; la: number; lo: number; n: number; g: number[] }[] = [];
+  data.cities.forEach(([city, [la, lo]]) => {
+    if (city === 'Elsewhere') return;
+    const g = count.get(city);
+    const n = g ? g.reduce((a, b) => a + b, 0) : 0;
+    const m = make(city, city, la, lo, () => onTap(city));
+    if (g && n) live.push({ city, la, lo, n, g });
+    m.n = n; m.la = la; m.lo = lo;
+    m.mk.setLngLat([lo, la]);
+    paint(m, g, n);
+  });
+  // Groups: every city with places joins the nearest big city that has some.
+  const regs = new Map<string, { g: number[]; n: number; la: number; lo: number; pts: [number, number][]; cities: string[] }>();
+  const bigs = live.filter(c => BIG_CITIES.includes(c.city));
+  if (groups && bigs.length) {
+    for (const c of live) {
+      let home = bigs.find(b => b.city === GROUP_OVERRIDE[c.city]), best = Infinity;
+      if (!home) for (const b of bigs) { const d = dist(c.la, c.lo, b.la, b.lo); if (d < best) { best = d; home = b; } }
+      if (!home) continue;
+      let key = home.city, la = home.la, lo = home.lo;
+      if (MERGE_OSAKA_KYOTO && (key === 'Osaka' || key === 'Kyoto')) {
+        const o = bigs.find(b => b.city === 'Osaka'), k = bigs.find(b => b.city === 'Kyoto');
+        if (o && k) { key = 'Osaka · Kyoto'; la = (o.la + k.la) / 2; lo = (o.lo + k.lo) / 2; }
+      }
+      const R = regs.get(key) ?? { g: data.groups.map(() => 0), n: 0, la, lo, pts: [], cities: [] };
+      c.g.forEach((v, i) => { R.g[i] += v; });
+      R.n += c.n; R.pts.push([c.la, c.lo]); R.cities.push(c.city);
+      regs.set(key, R);
+    }
+  }
+  for (const m of marks.values()) if (m.reg) m.n = 0;
+  regs.forEach((R, name) => {
+    const { la, lo } = R;
+    const m = make('R:' + name, name, la, lo, () => {
+      const cur = marks.get('R:' + name)!;
+      if (cur.reg && cur.reg.length > 1) onGroup(cur.reg);
+      else if (cur.regCity) onTap(cur.regCity);
+    });
+    m.reg = R.pts; m.n = R.n; m.la = la; m.lo = lo;
+    m.mk.setLngLat([lo, la]);
+    paint(m, R.g, R.n);
+    m.regCity = R.cities[0];
   });
 }
 
 function layoutCities(map: MlMap, marks: Map<string, CityMark>) {
-  const show = map.getZoom() < COUNTRY_ZOOM;
-  const all = [...marks.values()];
-  for (const m of all) m.el.style.display = show && m.n > 0 ? '' : 'none';
-  if (!show) return;
+  const z = map.getZoom();
+  const show = z < COUNTRY_ZOOM;
   const box = map.getContainer(), W = box.clientWidth, H = box.clientHeight;
-  const vis = all.filter(m => m.n > 0).sort((a, b) => b.n - a.n);
+  const phone = W < 600;
+  const regOn = phone && z < GROUP_ZOOM;
+  const live = (m: CityMark) => m.n > 0 && (m.reg ? regOn : !regOn);
+  // Under the groups, the loose "Elsewhere" dots wait for the city view too.
+  {
+    const v = show && regOn ? 'none' : 'visible';
+    for (const id of ['elsew-dot', 'elsew-hit']) if (map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== v) map.setLayoutProperty(id, 'visibility', v);
+  }
+  const all = [...marks.values()];
+  for (const m of all) m.el.style.display = show && live(m) ? '' : 'none';
+  if (!show) return;
+  const vis = all.filter(live).sort((a, b) => b.n - a.n);
   for (const m of vis) {
     const r = cityRadius(m.n, W);
     if (r !== m.r) { m.r = r; m.disc.style.width = m.disc.style.height = `${r * 2}px`; m.disc.classList.toggle('sm', r < 11); }
@@ -529,7 +601,7 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
   const instantFit = useRef(false);
   const startMarker = useRef<Marker | null>(null);
   const tagMarker = useRef<Marker | null>(null);
-  const clickRef = useRef<{ cluster: (f: GeoJSON.Feature, src: string) => void; pin: (i: number) => void; city: (c: string) => void }>({ cluster: () => {}, pin: () => {}, city: () => {} });
+  const clickRef = useRef<{ cluster: (f: GeoJSON.Feature, src: string) => void; pin: (i: number) => void; city: (c: string) => void; group: (pts: [number, number][]) => void }>({ cluster: () => {}, pin: () => {}, city: () => {}, group: () => {} });
   const layoutRef = useRef<() => void>(() => {});
   const cityMk = useRef<Map<string, CityMark>>(new Map());
 
@@ -544,12 +616,13 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
       if (gone || !mapEl.current) return;
       libRef.current = lib;
       lib.setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).href);
-      const all = bbox(data.places.map(p => [p[1], p[2]]));
+      const phone0 = mapEl.current.clientWidth < 600;
+      const all = bbox(data.places.filter(p => !phone0 || p[1] < HOKKAIDO_LAT).map(p => [p[1], p[2]]));
       const map = new lib.Map({
         container: mapEl.current,
         style: soften(style),
         bounds: all,
-        fitBoundsOptions: { padding: padAll(mapEl.current.clientWidth) },
+        fitBoundsOptions: { padding: phone0 ? PAD_PHONE_ALL : padAll(mapEl.current.clientWidth) },
         attributionControl: { compact: true },
         dragRotate: false,
         pitchWithRotate: false,
@@ -688,6 +761,18 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
     });
   };
   clickRef.current.city = (c: string) => setAnchor('c:' + c);
+  // A big city's group (phones): fit its cities, held between the group and
+  // country zooms so they show as city circles.
+  clickRef.current.group = (pts: [number, number][]) => {
+    const map = mapRef.current;
+    if (!map) return;
+    const cam = map.cameraForBounds(bbox(pts), { padding: padAll(map.getContainer().clientWidth) });
+    if (!cam?.center) return;
+    const zoom = Math.max(GROUP_ZOOM + 0.3, Math.min(COUNTRY_ZOOM - 0.15, cam.zoom ?? GROUP_ZOOM + 0.3));
+    map.easeTo({ center: cam.center, zoom, duration: 600 });
+    setZoomed(true);
+    userMoved.current = true;
+  };
   clickRef.current.cluster = (f: GeoJSON.Feature, srcId: string) => {
     const map = mapRef.current;
     if (!map) return;
@@ -725,7 +810,7 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
       type: 'FeatureCollection',
       features: shown.filter(x => x.r[7] === 'Elsewhere').map(x => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [x.r[2], x.r[1]] }, properties: { i: x.i, color: PG[x.r[4]][2] } })),
     });
-    syncCities(map, lib, data!, shown, cityMk.current, c => clickRef.current.city(c));
+    syncCities(map, lib, data!, shown, cityMk.current, c => clickRef.current.city(c), true, pts => clickRef.current.group(pts));
     layoutRef.current = () => layoutCities(map, cityMk.current);
     layoutRef.current();
     const faint = A.kind === 'place' ? rows.filter(x => !x.area && x.kind && x.txt) : [];
@@ -772,7 +857,14 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
       }
       if (!pts.length) pts.push([35.68, 139.76]);
       const instant = instantFit.current; instantFit.current = false; userMoved.current = false;
-      map.fitBounds(bbox(pts), { padding: A.kind === 'all' ? padAll(map.getContainer().clientWidth) : PAD, maxZoom: 16, duration: !instant && map.loaded() ? 600 : 0 });
+      let pad: typeof PAD = A.kind === 'all' ? padAll(map.getContainer().clientWidth) : PAD;
+      // On a phone, All of Japan opens on Kyushu to Tokyo; Hokkaido is a pan away.
+      if (A.kind === 'all' && map.getContainer().clientWidth < 600) {
+        const south = pts.filter(p => p[0] < HOKKAIDO_LAT);
+        if (south.length) pts = south;
+        pad = PAD_PHONE_ALL;
+      }
+      map.fitBounds(bbox(pts), { padding: pad, maxZoom: 16, duration: !instant && map.loaded() ? 600 : 0 });
     }
   }, [ready, shown, rows, A.kind, A.la, A.lo, A.id, A.label, st.cut, fitKey, PG]);
 
