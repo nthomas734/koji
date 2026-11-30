@@ -29,7 +29,7 @@ export default function PlacesPage() {
         <PlacesApp
           picks={P.picks}
           copy={{
-            ideas: P.ideas, ideasBack: P.ideasBack, startFrom: P.startFrom, howFar: P.howFar, whatKind: P.whatKind,
+            ideas: P.ideas, startOver: P.startOver, startFrom: P.startFrom, howFar: P.howFar, whatKind: P.whatKind,
             search: P.search, allMap: P.allMap, toCome: P.toCome, ctx: HOW_WE_TRAVEL.places, ctxLink: HOW_WE_TRAVEL.link,
             allMapUrl: ONE_MAP_URL,
           }}
