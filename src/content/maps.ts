@@ -17,5 +17,4 @@ export const OTHER_MAPS: OtherMap[] = [
   { name: 'Portugal', count: 43, href: 'https://www.google.com/maps/d/viewer?mid=1j_abIlyFq4TVj02qw_ui4ItAcmfOZws' },
   { name: 'Mexico City', count: 34, href: 'https://www.google.com/maps/d/viewer?mid=14S_M6gk-SjxzOa8UVIX5m-ks_8RPRcA' },
   { name: 'Spain', count: 33, href: 'https://www.google.com/maps/d/viewer?mid=1Uai0hLCjeLNRANx4O03orJxFglQUPrw' },
-  { name: 'Canada', count: 7, href: 'https://www.google.com/maps/d/viewer?mid=1E7qW8bTwkAuo4TCDqsoHp0IepwShajI' },
 ];
