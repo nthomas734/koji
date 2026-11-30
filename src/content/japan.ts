@@ -96,11 +96,11 @@ export const FAVORITES_CARD = {
   /** Three favorites shown on the main page card: section id, place name, and
    *  `short`, Nathan's reason cut to fit the card (the full why stays on the
    *  favorites page). `where` replaces the section name (sumo sits in
-   *  "Anywhere in Japan" but we saw it in Osaka). */
+   *  "Anywhere in Japan" and moves between four cities). */
   picks: [
     { city: 'nara', name: 'NORR Coffee', short: 'Super nice owner and great drip options. Cozy in winter.' },
     { city: 'osaka', name: 'Bar Seven', short: 'Friendly owners, an older couple, and great soul and Motown.' },
-    { city: 'anywhere', name: 'Sumo', where: 'Osaka', short: 'Watching it live: once in a lifetime.' },
+    { city: 'anywhere', name: 'Sumo', where: 'Four cities', short: 'Watching it live: once in a lifetime.' },
   ],
   more: 'See all {fav} favorites ›',
 };
@@ -174,7 +174,7 @@ export const BEFORE = {
     { title: 'Google Maps', url: 'https://apps.apple.com/us/app/google-maps/id585027354', line: 'Works great in Japan and makes the trains easy. Download the maps for your cities so they work offline.' },
     { title: 'Google Translate', url: 'https://apps.apple.com/us/app/google-translate/id414706506', line: 'Download Japanese so it works without signal. The camera translates photos, which is great for menus and signs that are only in Japanese.' },
     { title: 'Tabelog', url: 'https://apps.apple.com/us/app/tabelog-food-guide-in-japan/id6752922875', line: 'The restaurant reviews and reservations locals use. Ratings run low: above 3.4 stars means very good. Local spots without many foreign reviews rate lower on Google Maps too.' },
-    { title: 'Time zones', url: 'https://dial-navy.vercel.app', line: 'For keeping track of the time back home. Handy if you can never escape scheduling meetings, or make the terrible mistake of working on your trip.' },
+    { title: 'Time zones app', url: 'https://dial-navy.vercel.app', line: 'For keeping track of the time back home. Handy if you can never escape scheduling meetings, or make the terrible mistake of working on your trip.' },
   ],
   /** Rows without a checkbox or link, under the items. */
   knowTitle: 'Good to know',
