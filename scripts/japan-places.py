@@ -22,12 +22,20 @@ What it changes on the way through (the same rules the approved mockup used):
   OpenStreetMap / GSI by the exact names and Maps queries koji's own stops use.
 - Fifteen itinerary places from the two past trips, and Hasedera, are added
   unstarred (ITINERARY).
-- Saved pins that the export puts in the wrong place are moved (FIX).
+- Saved pins that the export puts in the wrong place are moved (FIX, by
+  name or by Google place id where two saved places share a name).
+- Kinds his list names get wrong are corrected from a current source
+  (KIND_FIX); two spellings in his notes are fixed (NOTE_FIX); saved places
+  whose Google name is a street address get the place's name (NAME_FIX).
+- Cities: CITY_FIX first, then any "Elsewhere" place within three miles of a
+  town with three or more saved places takes that town (TOWNS).
+- A hand-added place he has saved since is dropped in favour of the saved row
+  (starred if it was a favorite); names compare folded, so Tōdai-ji is Todai-ji.
 
 Output is compact arrays, not objects: about 90 KB, 25 KB gzipped.
   places: [name, lat, lng, google maps url, group index, kind, note, city, fav]
 """
-import json, os, re, statistics, collections, sys
+import json, os, re, statistics, collections, sys, math, unicodedata
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser('~/Documents/Code/maps-export/japan-places.json')
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'japan', 'places.json')
@@ -134,7 +142,116 @@ FIX = {
     "Sapporo Nougakkou JR Sapporo Station Store": (43.06866, 141.35079),
     "OMOTESANDO CROSSING PARK": (35.66523, 139.71239),
     "Nijo Market Sapporo Seafood Donbe": (43.05825, 141.35846),
+    # Google Maps (2026-11-29): the position his own saved link gives (the
+    # !3d/!4d in the URL it redirects to), where it is more than 150 yards
+    # from the pin above. 96 of the 477 saved links checked so far; the rest
+    # are still the export's (or the audit's) position.
+    "haiz coffee takayama": (36.14363, 137.25773),
+    "Saneitei": (36.57225, 136.66820),
+    "Higuma Doughnuts × Coffee Wrights Omotesando": (35.66777, 139.71048),
+    "ARC": (35.70205, 139.78625),
+    "Ourlog Coffee Honmachi": (34.68672, 135.49818),
+    "Contrast": (33.58649, 130.40754),
+    "Spot": (34.70835, 135.50417),
+    "Sidewalk Coffee Roasters": (35.66426, 139.67124),
+    "MaShu 神宮の杜": (43.05669, 141.31385),
+    "Cafukuya": (43.05514, 141.32096),
+    "LiLo Coffee KISSA": (34.67104, 135.50103),
+    "epulor": (35.64704, 139.69770),
+    "Yatt Nakazakicho": (34.70864, 135.50427),
+    "U.Ni coffee／U.Ni Nail": (33.59060, 130.37605),
+    "ACTUAL KYOTO": (35.00293, 135.74634),
+    "ONIBUS COFFEE Nakameguro 3 Chome": (35.63862, 139.69799),
+    "nadoya no katte": (35.67093, 139.68074),
+    "Cafe Tsumugu": (34.59627, 133.77423),
+    "zenta coffee 代官山": (35.63406, 139.71913),
+    "PEOPLE": (36.65875, 138.18520),
+    "aoma coffee": (34.68143, 135.50241),
+    "Bar Seven": (34.66790, 135.50178),
+    "COFFEE GALLERY ひがし茶屋街": (36.57250, 136.66674),
+    "Rain coffee stand": (43.05756, 141.35317),
+    "Ø JONES Fukuoka Dazaifu": (33.52024, 130.53230),
+    "EUREKA!": (35.65940, 139.72240),
+    "Mermaid Coffee Roasters": (43.05782, 141.35740),
+    "BARISTART COFFEE": (43.05652, 141.35084),
+    "NO COFFEE": (33.57660, 130.40018),
+    "Tokyo DisneySea": (35.62671, 139.88508),
+    "Sapporo Breweries, Ltd. Hokkaido Factory": (42.86180, 141.60300),
+    "Single O Ryogoku Roastworks/Cafe": (35.69799, 139.80326),
 }
+
+# Kinds that his list names get wrong, checked against a current source
+# (2026-11-29). name -> (group index, kind).
+KIND_FIX = {
+    # Michelin Guide: three-star Kyoto kaiseki ryotei (saved in "Soup").
+    'Kikunoi Honten': (0, 'Kaiseki'),
+    # Tabelog: rice restaurant, a course built around clay-pot rice (saved in "Sushi").
+    'Hachidaime Gihey': (0, 'Rice'),
+    # TableCheck (its booking page): kaiseki in Gion (saved in "Yakitori").
+    'Gion Karyo': (0, 'Kaiseki'),
+    # Tabelog: izakaya, oden and kushiyaki on Kawaramachi (saved in "Yakitori").
+    'Isozumi': (0, 'Izakaya'),
+    # Castles stay with temples and shrines (Nathan, 2026-11-29), labelled as castles.
+    'Fukuyama Castle': (4, 'Castle'),
+    'Himeji Castle': (4, 'Castle'),
+    'Osaka Castle': (4, 'Castle'),
+    'Nagoya Castle': (4, 'Castle'),
+    'Hiroshima Castle': (4, 'Castle'),
+    'Fukuoka Castle Ruins': (4, 'Castle'),
+    # Saved in "Photo Locations"; a yakitori restaurant by its own name.
+    'Charcoal grilled yakitori Kuwadori Namba store': (0, 'Yakitori'),
+    # The clock "had nowhere to go" (Nathan): a landmark, not a shrine.
+    'Otaru Steam Clock': (6, 'Landmark'),
+    # Visit Hokkaido: an alley of food stalls by the canal.
+    'Otaru Denuki Koji': (0, 'Food alley'),
+}
+
+# Saved places whose Google name is a street address. name -> place name.
+NAME_FIX = {
+    # Tabelog: 本格さぬきうどん 穂乃香 is at Kanda Nakadori 4-157-1, Amagasaki.
+    '4-chōme-157-1 Kanda Nakadōri': 'Honkaku Sanuki Udon Honoka',
+    # Stars and Stripes (2026-07-23): Tacos El Trompo, al pastor truck in
+    # Sagamihara; its plus code G9PH+CV is this pin.
+    '321-13 Shimomizo': 'Tacos El Trompo',
+}
+
+# Spelling in his notes. name -> note.
+NOTE_FIX = {
+    'Nikuichi (Hakata)': 'Wagyu',
+    'kakimori': 'Stationery',
+}
+
+# City by name, after the export's city.
+CITY_FIX = {
+    'Shimokitazawa': 'Tokyo',
+}
+
+# Towns with three or more saved places. A place the export calls "Elsewhere"
+# within TOWN_MILES of a town's centre takes the town as its city.
+TOWN_MILES = 3
+TOWNS = {
+    # name: (lat, lng), the town's station or old centre
+    'Onomichi': (34.4089, 133.1950),   # JR Onomichi Station
+    'Otaru': (43.1975, 140.9937),      # JR Otaru Station
+    'Kurashiki': (34.5958, 133.7710),  # Bikan historical quarter
+    'Naoshima': (34.4600, 133.9950),   # Miyanoura port
+    'Kawagoe': (35.9251, 139.4858),    # Kawagoe Ichibangai
+    'Tomonoura': (34.3835, 133.3820),  # Tomonoura harbour
+}
+
+def miles(a, b):
+    la1, lo1, la2, lo2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 3958.8 * 2 * math.asin(math.sqrt(h))
+
+def fold(name):
+    """Name for matching: no accents (Tōdai-ji = Todai-ji), letters and digits
+    only, no trailing "temple" or "shrine". Names with no Latin letters
+    (つけ麺 素家) keep their own characters."""
+    s = unicodedata.normalize('NFKD', name.lower())
+    s = ''.join(c for c in s if not unicodedata.combining(c))
+    s = ''.join(c for c in s if c.isalnum())
+    return re.sub(r'(temple|shrine)$', '', s) or s
 
 def search(q):
     from urllib.parse import quote_plus
@@ -216,17 +333,29 @@ def main():
                 dropped_notes.append((p['name'], 'article text')); note = ''
         nl = p['name'].lower()
         fav = nl in EXACT or any(k in nl for k in FAVK if k not in EXACT)
-        la, lo = FIX.get(p['name'], (p['lat'], p['lng']))
-        out.append([p['name'], round(la, 5), round(lo, 5), p['url'], g, lab, note, p['city'], 1 if fav else 0])
+        pid = re.search(r'!1s(0x[0-9a-f]+:0x[0-9a-f]+)', p['url'])
+        la, lo = FIX.get(pid and pid.group(1), FIX.get(p['name'], (p['lat'], p['lng'])))
+        g, lab = KIND_FIX.get(p['name'], (g, lab))
+        note = NOTE_FIX.get(p['name'], note)
+        city = CITY_FIX.get(p['name'], p['city'])
+        if city == 'Elsewhere':
+            near = [(miles((la, lo), c), t) for t, c in TOWNS.items()]
+            d, t = min(near)
+            if d <= TOWN_MILES:
+                city = t
+        out.append([NAME_FIX.get(p['name'], p['name']), round(la, 5), round(lo, 5), p['url'], g, lab, note, city, 1 if fav else 0])
 
-    have = {r[0].lower() for r in out}
+    # Hand-added places that he has saved since: the saved row wins, and is
+    # starred if the hand-added one was a favorite. Names compare folded.
+    have = {fold(r[0]): r for r in out}
     for name, la, lo, q, g, kind, city in EXTRA:
-        if name.lower() in have:
-            continue  # saved since; the export wins
+        if fold(name) in have:
+            have[fold(name)][8] = 1
+            continue
         out.append([name, la, lo, search(q), g, kind, '', city, 1])
-    have = {r[0].lower() for r in out}
+    have = {fold(r[0]) for r in out}
     for name, la, lo, q, g, kind, city in ITINERARY:
-        if name.lower() in have:
+        if fold(name) in have:
             continue
         out.append([name, la, lo, search(q), g, kind, '', city, 0])
 
