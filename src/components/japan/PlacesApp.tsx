@@ -58,7 +58,7 @@ const slugify = (s: string) => (s || '').normalize('NFD').replace(/[\u0300-\u036
 type AnchorKind = 'all' | 'city' | 'place';
 interface Anchor { id: string; label: string; kind: AnchorKind; city?: string; la?: number; lo?: number; sub?: string }
 interface St {
-  a: string; pc: string; cut: 0 | 15 | 30; g: number; k: string | null; q: string;
+  a: string; pc: string; cut: 0 | 15 | 20 | 30; g: number; k: string | null; q: string;
   sel: number; me: [number, number] | null; meCity: string | null; local: boolean; started: boolean;
 }
 interface Row { r: PlaceRow; i: number; d: number; area: boolean; txt: boolean; kind: boolean; self: boolean }
@@ -322,7 +322,12 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
     return r ? { id, label: r[0], kind: 'place', city: r[7], la: r[1], lo: r[2] } : undefined;
   }, [CITIES, SPOTS, PL]);
   const sightIdx = useMemo(() => SIGHT_KEYS.map(k => PG.findIndex(g => g[0] === k)).filter(i => i >= 0), [PG]);
-  const byName = useCallback((n: string) => { const i = PL.findIndex(r => r[0] === n); return i < 0 ? null : 'p:' + i; }, [PL]);
+  // By saved name; a respelling (Todai-ji → Tōdai-ji) still finds it.
+  const byName = useCallback((n: string) => {
+    let i = PL.findIndex(r => r[0] === n);
+    if (i < 0) { const f = fold(n); i = PL.findIndex(r => fold(r[0]) === f); }
+    return i < 0 ? null : 'p:' + i;
+  }, [PL]);
 
   const anchorOf = useCallback((s: St): Anchor => {
     if (s.a === 'me' && s.me) return { id: 'me', label: 'you', kind: 'place', la: s.me[0], lo: s.me[1], city: s.meCity ?? undefined };
@@ -351,8 +356,9 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
     return pickDefs.map(p => {
       const s = pickState(p);
       const n = s.a ? rowsFor(s as St).filter(x => x.area && x.txt && x.kind && !x.self).length : 0;
-      return { p, n };
-    }).filter(x => x.n >= 5).slice(0, 6);
+      const city = p.city ?? (s.a ? byId(s.a)?.city : undefined);
+      return { p, n, city: city && city !== 'Elsewhere' ? city : '' };
+    }).filter(x => x.n >= 5).slice(0, 8);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [PL, pickDefs]);
 
@@ -375,7 +381,7 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
     else if (st.cut === 0 && A.city && A.city !== 'Elsewhere') heading = kindName ? `${kindName} all over ${A.city}` : (A.kind === 'city' ? `All over ${A.city}` : `All over ${A.city}, starting from ${from}`);
     else if (st.cut === 0) heading = `${kindName ? `${kindName} within` : 'Within'} 6 miles of ${from}`;
     else {
-      const where = st.cut === 15 ? `a 15 minute walk from ${from}` : `a 30 minute wander from ${from}`;
+      const where = st.cut === 30 ? `a 30 minute wander from ${from}` : `a ${st.cut} minute walk from ${from}`;
       heading = kindName ? `${kindName} within ${where}` : where.charAt(0).toUpperCase() + where.slice(1);
     }
     if (st.q) heading += `, matching “${st.q}”`;
@@ -443,7 +449,7 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
     const sub = p.get('sub');
     if (sub && g < 0) { const r = PL.find(x => x[5] === sub); if (r) g = r[4]; }
     const k = sub && g >= 0 && PL.some(x => x[4] === g && x[5] === sub) ? sub : null;
-    const w = p.get('walk'), cut = (w === '0' ? 0 : w === '30' ? 30 : 15) as 0 | 15 | 30;
+    const w = p.get('walk'), cut = (w === '0' ? 0 : w === '30' ? 30 : w === '20' ? 20 : 15) as St['cut'];
     const base = { g, k, q: p.get('q') ?? '', started: true, sel: -1 };
     if (from === 'me') {
       setSt(s => ({ ...s, ...base, cut: cut || 15 }));
@@ -869,22 +875,25 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
   let foldTitle = kindName ?? (A.id === 'me' ? 'Near you' : 'Everything');
   let foldWalk = A.kind === 'all' ? 'all of Japan'
     : A.kind === 'city' ? `all of ${A.city}`
-    : st.cut === 15 ? '15 min walk' : st.cut === 30 ? '30 min wander'
+    : st.cut === 30 ? '30 min wander' : st.cut ? `${st.cut} min walk`
     : A.city && A.city !== 'Elsewhere' ? `all of ${A.city}` : 'within 6 miles';
   let foldFrom = A.id === 'me' ? (kindName ? `near you${A.city && A.city !== 'Elsewhere' ? `, ${A.city}` : ''}` : (A.city && A.city !== 'Elsewhere' ? A.city : ''))
     : A.kind === 'place' ? `from ${A.label}${fromCity}` : '';
-  if (A.id === 'me' && !kindName) { foldTitle = 'Near you'; foldWalk = st.cut === 15 ? 'within a 15 min walk' : st.cut === 30 ? 'within a 30 min wander' : foldWalk; }
+  if (A.id === 'me' && !kindName) { foldTitle = 'Near you'; foldWalk = st.cut === 30 ? 'within a 30 min wander' : st.cut ? `within a ${st.cut} min walk` : foldWalk; }
   if (st.q) foldFrom = [foldFrom, `matching “${st.q}”`].filter(Boolean).join(', ');
   const foldGi = st.g === -2 ? (sightIdx[0] ?? 4) : st.g;
   const foldEmoji = st.g === -2 ? '⛩️' : st.k && KIND_EMOJI[st.k] ? KIND_EMOJI[st.k] : GROUP_EMOJI[st.g];
 
-  // ── C: Near me (everything, no search) answers by kind: the nearest two of
-  // each, favorites first, and "More" for that kind's whole list.
-  const nearGroups = A.id === 'me' && st.g === -1 && !st.k && !st.q
+  // ── C: Near me, a city or All of Japan (everything, no search) answers by
+  // kind: two of each, favorites first, then the nearest (Near me) or A to Z,
+  // and "More" for that kind's whole list. Neighborhoods and stations aren't
+  // in these groups; they stay on the map and as starting points.
+  const byKind = A.id === 'me' || A.kind === 'city' || A.kind === 'all';
+  const nearGroups = byKind && st.g === -1 && !st.k && !st.q
     ? NEAR_GROUPS.map(([title, keys]) => {
       const gis = keys.map(k => PG.findIndex(g => g[0] === k)).filter(i => i >= 0);
       const all = shown.filter(x => gis.includes(x.r[4]));
-      const top = all.slice().sort((a, b) => (b.r[8] - a.r[8]) || (a.d - b.d)).slice(0, 2);
+      const top = all.slice().sort((a, b) => (b.r[8] - a.r[8]) || (A.id === 'me' ? a.d - b.d : a.r[0].localeCompare(b.r[0]))).slice(0, 2);
       return { title, g: gis.length === 1 ? gis[0] : -2, gi: gis[0], n: all.length, top };
     }).filter(x => x.n > 0)
     : null;
@@ -975,7 +984,7 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
             {!st.started ? <>
               <h3>{copy.ideas}</h3>
               <div className="picks">
-                {picks.map(({ p, n }, idx) => {
+                {picks.map(({ p, n, city }, idx) => {
                   const gi = p.tint ?? (p.group >= 0 ? p.group : 8);
                   return (
                     <button key={idx} type="button" style={{ '--cw': WASH[gi] } as React.CSSProperties}
@@ -986,7 +995,7 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
                         setSt(o => ({ ...o, a: s.a!, pc: a?.city ?? o.pc, cut: s.cut, g: s.g, k: s.k, q: '', started: true, sel: -1 }));
                         requestAnimationFrame(() => { const sc = scroller.current, lh = lhRef.current; if (sc && lh) sc.scrollTop = lh.offsetTop - sc.offsetTop - 6; });
                       }}>
-                      {badge(p.emoji, gi)}<b>{p.title}</b><small>{n} places</small>
+                      {badge(p.emoji, gi)}<b>{p.title}</b><small>{city ? `${city} · ` : ''}{n} places</small>
                     </button>
                   );
                 })}

@@ -884,7 +884,7 @@ export interface PlacesPick {
   /** …or from a whole city. */
   city?: string;
   /** Minutes of walking; 0 = the whole city. */
-  cut: 0 | 15 | 30;
+  cut: 0 | 15 | 20 | 30;
   /** Group index, or -1 for everything. */
   group: number;
   /** A finer kind within the group. */
@@ -908,12 +908,14 @@ export const PLACES_PAGE = {
   toCome: 'link to come',
   /** Kept only when they return at least five places, so a pick never opens onto an empty map. */
   picks: [
-    { title: 'Coffee near Shibuya', anchor: 'Shibuya Station', cut: 30, group: 1, emoji: '☕' },
-    { title: 'Ramen around Dotonbori', anchor: 'Dotonbori', cut: 30, group: 0, kind: 'Ramen and noodles', emoji: '🍜' },
-    { title: 'An afternoon in Gion', anchor: 'Gion', cut: 15, group: -1, emoji: '⛩️', tint: 4 },
-    { title: 'Around Kanazawa’s teahouse streets', anchor: 'Higashi Chaya District', cut: 30, group: -1, emoji: '🏮', tint: 8 },
-    { title: 'Eating around Ebisu', anchor: 'Ebisu Station', cut: 30, group: 0, emoji: '🍽️' },
-    { title: 'Sushi all over Tokyo', city: 'Tokyo', cut: 0, group: 0, kind: 'Sushi', emoji: '🍣' },
+    { title: 'Shinjuku after dark', anchor: 'Omoide Yokocho', cut: 15, group: -1, emoji: '🏮', tint: 3 },
+    { title: 'Coffee around Shibuya', anchor: 'Shibuya Station', cut: 30, group: 1, emoji: '☕' },
+    { title: 'An evening in Gion', anchor: 'Gion', cut: 15, group: -1, emoji: '⛩️', tint: 4 },
+    { title: 'Eating around Dotonbori', anchor: 'Dotonbori', cut: 20, group: 0, emoji: '🥢' },
+    { title: 'Coffee in Nakazakicho', anchor: 'Nakazakichō Station', cut: 15, group: 1, emoji: '☕' },
+    { title: 'Nara Park and the deer', anchor: 'Tōdai-ji', cut: 30, group: -1, emoji: '🦌', tint: 6 },
+    { title: 'Around Kushida Shrine', anchor: 'Kushida Shrine', cut: 15, group: -1, emoji: '🥟', tint: 0 },
+    { title: 'Ramen in Susukino', anchor: 'Susukino St', cut: 20, group: 0, kind: 'Ramen and noodles', emoji: '🍜' },
   ] as PlacesPick[],
 };
 
