@@ -1179,7 +1179,10 @@ hotels.
   `from=me` asks for location again and never stores it; an unknown city
   falls back to All of Japan. A plain `/japan/places` is the ideas view, and
   "Ideas to start with" resets to it. Other pages may link in with
-  `?from=c:<City>`.
+  `?from=c:<City>`. Japan trip pages do: each stay heading on a trip dressed
+  `ja` (tz Asia/Tokyo) ends with "Nathan’s Japan Map: places in <place> ›"
+  linking `/japan/places?from=c:<stay.place>` (`StayHeading` in
+  `Stays.tsx`), same tab, by town name only, never the hotel.
 - **Phone layout and the place card**: below the 900px container, once
   anything is chosen the controls fold into one line ("Restaurants · 15 min
   walk / from Gion, Kyoto", "Change") so the list starts right under the map;
