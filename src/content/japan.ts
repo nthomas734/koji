@@ -544,6 +544,23 @@ export const FAVORITE_CITIES: FavCity[] =
         "e": "🏘️",
         "g": 8,
         "why": "Retro neon neighborhood under Tsutenkaku tower, kushikatsu central."
+      },
+      {
+        "name": "Nakazakicho",
+        "query": "Nakazakicho Osaka",
+        "kind": "Neighborhood",
+        "e": "🏘️",
+        "g": 8,
+        "why": "A cute neighborhood with tons of good coffee and little local shops for things like ceramics."
+      },
+      {
+        "name": "Yatt",
+        "query": "Yatt Nakazakicho Osaka",
+        "kind": "Coffee",
+        "e": "☕",
+        "g": 1,
+        "why": "My favorite coffee in Nakazakicho. Three floors, each with a different vibe, good coffee, and some good sizeable breakfast options.",
+        "prac": "A few minutes’ walk from Nakazakicho Station."
       }
     ],
     "marshall": [

@@ -1125,7 +1125,7 @@ hotels.
   Nagasaki, Sapporo, then "Anywhere in Japan"
   (`ANYWHERE`, kanji 全国, pink band): sumo, then a "Late night and early
   morning" block with Ichiran and CoCo Ichibanya. All three count toward the
-  favorites total (66 today).
+  favorites total (68 today).
 - Place totals show as "500+" via `placeTotal()`; group and city counts stay exact.
 - Layout bar: no orphan words, no cut-off labels; check 393px and 1300px. The
   side-band titles on favorites and the study guide are sticky on desktop.
@@ -1152,7 +1152,7 @@ hotels.
   `python3 scripts/japan-places.py [path]` from the decoded Takeout export
   (`~/Documents/Code/maps-export/japan-places.json` by default). Re-run it
   when the saved lists change; the script's header lists every rule (hotels
-  out, article notes dropped, favorites starred, twelve favorites and sixteen
+  out, article notes dropped, favorites starred, sixteen favorites and sixteen
   unstarred places added by hand, misplaced saved pins moved via FIX, wrong
   kinds via KIND_FIX, note typos via NOTE_FIX, address-named places renamed via
   NAME_FIX, towns with three or more places
