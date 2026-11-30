@@ -288,7 +288,10 @@
 .jp-root .mapw .msg { position: absolute; left: 10px; right: 10px; bottom: 10px; font-size: 13px; color: var(--ink); background: var(--surface); border-radius: 12px; padding: 8px 11px; display: none; box-shadow: 0 2px 8px var(--frame-shadow); }
 .jp-root .mapw .msg.on { display: block; }
 .jp-root .sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.jp-root .sheet .grab { flex: none; height: 20px; display: grid; place-items: center; cursor: ns-resize; touch-action: none; border: 0; background: none; width: 100%; padding: 0; }
+.jp-root .sheet .grab { flex: none; height: 20px; display: grid; place-items: center; cursor: ns-resize; touch-action: none; border: 0; background: none; width: 100%; padding: 0; position: relative; z-index: 2; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+/* The bar stays 20px in the layout; the touch target reaches 12px into the
+   map and the list on each side, for 44px. */
+.jp-root .sheet .grab::after { content: ""; position: absolute; left: 0; right: 0; top: -12px; bottom: -12px; }
 .jp-root .sheet .grab::before { content: ""; width: 40px; height: 4px; border-radius: 2px; background: var(--border-mid); }
 .jp-root .scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0 16px 16px; }
 /* /japan/places: no sideways scroll, so a swipe never reaches the browser's
@@ -343,9 +346,10 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 .jp-root .plist .walk { grid-column: 3; grid-row: 1; font-size: 12px; font-weight: 700; color: var(--green-ink); background: var(--green-wash); border-radius: 12px; padding: 3px 8px; white-space: nowrap; }
 .jp-root .plist li.sel a, .jp-root .plist li.sel .row { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .jp-root .plist .empty { font-size: 14px; color: var(--ink-3); padding: 10px 2px; }
-.jp-root .ev-foot { flex: none; padding: 8px 16px 10px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.jp-root .ev-foot { flex: none; padding: 8px 16px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
 .jp-root .ev-foot .allmap { font-weight: 800; color: var(--ink-3); text-decoration: none; }
 .jp-root .ev-foot .tbc-tag { margin: 0; }
+/* The bar clears the iPhone home indicator (viewport-fit=cover is set in the root layout). */
 .jp-root .seeall { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-decoration: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 12px 14px; margin: 12px 0 0; cursor: pointer; color: var(--ink); }
 .jp-root .seeall b { font-weight: 800; font-size: 15px; }
 .jp-root .seeall span { display: block; font-size: 13px; color: var(--ink-2); }
@@ -362,7 +366,7 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
   .jp-root .scroll { padding: 0 6px 16px 0; }
   /* The panel has no left padding here: bleed only into the right gutter. */
   .jp-root .scroll .chips.row { margin: 0 -6px 0 0; padding: 0 6px 2px 0; }
-  .jp-root .ev-foot { padding: 12px 0 0; border: 0; }
+  .jp-root .ev-foot { padding: 12px 0 env(safe-area-inset-bottom, 0px); border: 0; }
   .jp-root .kin { max-width: 1080px; margin: 0 auto; padding: 28px 28px 48px; box-sizing: content-box; }
   .jp-root .cover { padding: 120px 40px 40px; }
   .jp-root .cover::before { width: 260px; height: 260px; right: 60px; top: -70px; }
