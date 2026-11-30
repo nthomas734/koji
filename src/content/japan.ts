@@ -92,7 +92,7 @@ export const TRIPS_COPY = {
 
 export const FAVORITES_CARD = {
   title: 'Our favorites',
-  line: 'Places Dez and I loved in eight cities, and why.',
+  line: 'Places Dez and I loved in seven cities, and why.',
   /** Three favorites shown on the main page card: city id, place name, and the start of the reason. */
   picks: [
     { city: 'nara', name: 'NORR Coffee' },
@@ -183,6 +183,7 @@ export const FAVORITES_PAGE = {
   back: '‹ Japan',
   backFoot: '‹ Back to Japan',
   marshall: 'Marshall’s picks',
+  days: 'Day trips from here',
   allTile: { b: 'All {places}', small: 'on a map' },
   see: {
     title: 'See everything we saved',
@@ -210,6 +211,17 @@ export interface FavCity {
   hue: Hue;
   places: FavPlace[];
   marshall: { name: string; query: string; note?: string }[];
+  /** Day trips from a city we stayed in: not favorites, not counted. */
+  days: DayTrip[];
+}
+export interface DayTrip {
+  name: string;
+  query: string;
+  /** Travel time from the base, US-style ("30 min from Ikebukuro"). */
+  time: string;
+  line: string;
+  /** A city section further down the page that the line links to. */
+  to?: string;
 }
 
 export const FAVORITE_CITIES: FavCity[] = 
@@ -230,7 +242,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "prac": "Multiple locations"
       },
       {
-        "name": "Hakata Menbo Akanoren Nishiazabu",
+        "name": "Hakata Menbo Akanoren Nishiazabu",
         "query": "Hakata Menbo Akanoren Nishiazabu Tokyo",
         "kind": "Ramen",
         "e": "🍜",
@@ -263,7 +275,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "e": "☕",
         "g": 1,
         "why": "Some of the best coffee I’ve had, and a cool experience: no menu, just a wall of beans. You say what you like and the barista picks one and brews it.",
-        "prac": "Original small shop, Omotesando; 4-15-3 Jingumae"
+        "prac": "Original small shop, Omotesando; 4-15-3 Jingumae"
       },
       {
         "name": "Epulor Coffee",
@@ -272,7 +284,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "e": "☕",
         "g": 1,
         "why": "A record bar with coffee in Nakameguro: really interesting coffee cocktails, and wine too.",
-        "prac": "Most listings say closed Mon, but hours vary by source, so check Instagram @epulor_cafebar"
+        "prac": "Most listings say closed Mon, but hours vary by source, so check Instagram @epulor_cafebar"
       },
       {
         "name": "New York Bar",
@@ -291,15 +303,6 @@ export const FAVORITE_CITIES: FavCity[] =
         "g": 8,
         "why": "Cool to see, a Bourdain favorite. Good for photos.",
         "prac": "Busy, touristy and the food’s not that great"
-      },
-      {
-        "name": "Kamakura day trip",
-        "query": "Kotoku-in Kamakura",
-        "kind": "Day trip",
-        "e": "⛩️",
-        "g": 4,
-        "why": "Great Buddha + Hasedera. Touristy but cool. Komachi-dori for street food, Enoshima for sunset.",
-        "prac": "~1 hr from Tokyo. Good for the first days when jet lag has you up super early; temples close ~4:30–5pm"
       },
       {
         "name": "Tokyo Dome",
@@ -336,6 +339,15 @@ export const FAVORITE_CITIES: FavCity[] =
         "g": 5,
         "why": "Great exhibits, and odd and different from a traditional art museum. Really cool modern stuff. High up, with good views.",
         "prac": "Top of Mori Tower, Roppongi Hills"
+      },
+      {
+        "name": "Edo-Tokyo Open Air Architectural Museum",
+        "query": "Edo-Tokyo Open Air Architectural Museum",
+        "kind": "Museum",
+        "e": "🏛️",
+        "g": 5,
+        "why": "Old houses, shops and a bathhouse from around Tokyo, moved here and rebuilt so you can walk through them.",
+        "prac": "In Koganei Park, about 25 minutes by train west of Shinjuku, then a short bus ride."
       }
     ],
     "marshall": [
@@ -398,25 +410,27 @@ export const FAVORITE_CITIES: FavCity[] =
         "query": "Tomo Museum Roppongi Tokyo",
         "note": "Ceramics, Roppongi"
       }
-    ]
-  },
-  {
-    "id": "hakone",
-    "name": "Hakone",
-    "kanji": "箱根",
-    "hue": "pink",
-    "places": [
-      {
-        "name": "Hakone Open-Air Museum",
-        "query": "Hakone Open-Air Museum",
-        "kind": "Museum",
-        "e": "🏛️",
-        "g": 5,
-        "why": "Sculpture spread across a hillside with the mountains behind it, plus a Picasso pavilion and a foot bath.",
-        "prac": "Chokoku-no-Mori Station on the mountain train from Hakone-Yumoto."
-      }
     ],
-    "marshall": []
+    "days": [
+      {
+        "name": "Kamakura and Enoshima",
+        "query": "Kamakura",
+        "time": "About 1 hr from Tokyo",
+        "line": "Great Buddha + Hasedera. Touristy but cool. Komachi-dori for street food, Enoshima for sunset. Good for the first days when jet lag has you up super early; temples close ~4:30–5pm."
+      },
+      {
+        "name": "Kawagoe",
+        "query": "Kawagoe Kurazukuri Street",
+        "time": "30 min from Ikebukuro",
+        "line": "An old merchant town with streets of clay‑walled warehouses."
+      },
+      {
+        "name": "Koganei",
+        "query": "Koganei Park",
+        "time": "25 min from Shinjuku, then a bus",
+        "line": "Koganei Park and the open-air museum of old Tokyo buildings. Good for cherry blossoms."
+      }
+    ]
   },
   {
     "id": "osaka",
@@ -465,7 +479,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "e": "🏟️",
         "g": 8,
         "why": "A one-of-a-kind experience: the tradition, the quiet intensity, a crowd that’s respectful but excited, and bouts that are just fun to watch.",
-        "prac": "Sumo runs six times a year for fifteen days: January, May and September in Tokyo, March in Osaka, July in Nagoya, November in Fukuoka. Check the dates before you book flights."
+        "prac": "Sumo runs six times a year for fifteen days: January, May and September in Tokyo, March in Osaka, July in Nagoya, November in Fukuoka. Check the dates before you book flights."
       }
     ],
     "marshall": [
@@ -495,6 +509,28 @@ export const FAVORITE_CITIES: FavCity[] =
         "name": "Ushitora",
         "query": "Ushitora Namba Osaka",
         "note": "Namba restaurant"
+      }
+    ],
+    "days": [
+      {
+        "name": "Nara",
+        "query": "Nara Park",
+        "time": "30–40 min from Namba",
+        "line": "See Nara below",
+        "to": "nara"
+      },
+      {
+        "name": "Kyoto",
+        "query": "Kyoto Station",
+        "time": "30 min from Osaka Station",
+        "line": "See Kyoto below",
+        "to": "kyoto"
+      },
+      {
+        "name": "Hiroshima",
+        "query": "Hiroshima Peace Memorial Park",
+        "time": "80 min from Shin-Osaka by shinkansen",
+        "line": "The Peace Memorial Park and museum, and the castle, a 15-minute walk away."
       }
     ]
   },
@@ -541,7 +577,22 @@ export const FAVORITE_CITIES: FavCity[] =
         "prac": "One walk with Fukuoka Art Museum and Fukuoka Castle ruins/Maizuru Park"
       }
     ],
-    "marshall": []
+    "marshall": [],
+    "days": [
+      {
+        "name": "Dazaifu",
+        "query": "Dazaifu Tenmangu",
+        "time": "About 30 min from Tenjin",
+        "line": "Dazaifu Tenmangu shrine and the street of shops leading up to it."
+      },
+      {
+        "name": "Nagasaki",
+        "query": "Nagasaki Station",
+        "time": "About 1.5 hr from Hakata",
+        "line": "See Nagasaki below",
+        "to": "nagasaki"
+      }
+    ]
   },
   {
     "id": "nagasaki",
@@ -584,7 +635,8 @@ export const FAVORITE_CITIES: FavCity[] =
         "prac": "To try. Free, ~10 min uphill from Glover Garden"
       }
     ],
-    "marshall": []
+    "marshall": [],
+    "days": []
   },
   {
     "id": "sapporo",
@@ -592,15 +644,6 @@ export const FAVORITE_CITIES: FavCity[] =
     "kanji": "札幌",
     "hue": "sky",
     "places": [
-      {
-        "name": "Otaru Canal",
-        "query": "Otaru Canal Otaru",
-        "kind": "Day trip",
-        "e": "📷",
-        "g": 6,
-        "why": "A slow walk along the canal; the Snow Light Path festival in early-mid Feb.",
-        "prac": "JR Rapid ~35 min from Sapporo. The festival runs about a week, 5–9pm"
-      },
       {
         "name": "Nijo Market",
         "query": "Nijo Market Sapporo",
@@ -620,7 +663,15 @@ export const FAVORITE_CITIES: FavCity[] =
         "prac": "Free museum"
       }
     ],
-    "marshall": []
+    "marshall": [],
+    "days": [
+      {
+        "name": "Otaru",
+        "query": "Otaru Canal Otaru",
+        "time": "30 min from Sapporo by JR rapid",
+        "line": "A slow walk along the canal; the Snow Light Path festival in early-mid Feb. The festival runs about a week, 5–9pm."
+      }
+    ]
   },
   {
     "id": "nara",
@@ -653,7 +704,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "e": "🍜",
         "g": 0,
         "why": "Maybe the best meal I had in Japan, and the best udon I’ve had, up there with Udon Taira in Fukuoka.",
-        "prac": "They sell their bonito flakes: pick some up to make udon at home."
+        "prac": "It had a Michelin Plate in the 2017 Nara guide. They sell their bonito flakes: pick some up to make udon at home."
       },
       {
         "name": "Nara National Museum",
@@ -674,7 +725,8 @@ export const FAVORITE_CITIES: FavCity[] =
         "prac": "Buy the crackers at the stands"
       }
     ],
-    "marshall": []
+    "marshall": [],
+    "days": []
   },
   {
     "id": "kyoto",
@@ -691,15 +743,56 @@ export const FAVORITE_CITIES: FavCity[] =
         "why": "Old wooden teahouse streets, Hanamikoji and the Shirakawa canal, best as the lanterns come on."
       },
       {
+        "name": "Sanjusangendo",
+        "query": "Sanjusangendo Kyoto",
+        "kind": "Temples and shrines",
+        "e": "⛩️",
+        "g": 4,
+        "why": "My favorite temple in Japan. A long wooden hall lined with 1,001 statues of Kannon."
+      },
+      {
+        "name": "Philosopher’s Path",
+        "query": "Philosopher's Path Kyoto",
+        "kind": "Walk",
+        "e": "🌸",
+        "g": 6,
+        "why": "A canal-side path lined with cherry trees. Go if it’s the right season."
+      },
+      {
+        "name": "Iwatayama Monkey Park",
+        "query": "Arashiyama Monkey Park Iwatayama",
+        "kind": "Parks and gardens",
+        "e": "🐒",
+        "g": 6,
+        "why": "Monkeys roam free at the top of a short, steep climb in Arashiyama, with a view over Kyoto."
+      },
+      {
         "name": "Ramen Sen-no-Kaze",
         "query": "Ramen Sen-no-Kaze Kyoto",
         "kind": "Ramen",
         "e": "🍜",
         "g": 0,
-        "why": "Good ramen. A small shop near Shijo-Kawaramachi; expect a line."
+        "why": "Good ramen. A small shop near Shijo‑Kawaramachi; expect a line."
+      },
+      {
+        "name": "GOOD morning RECORD BAR",
+        "query": "GOOD morning RECORD BAR Kyoto",
+        "kind": "Bar",
+        "e": "🍺",
+        "g": 3,
+        "why": "Good record bar."
+      },
+      {
+        "name": "SiCX Kyoto Distillery",
+        "query": "SiCX京都蒸留所 Gin Distillery & Cafe Bar",
+        "kind": "Gin distillery and bar",
+        "e": "🍸",
+        "g": 3,
+        "why": "Great gin, good enough that we brought some home as souvenirs, plus cocktails with small bites."
       }
     ],
-    "marshall": []
+    "marshall": [],
+    "days": []
   }
 ];
 
@@ -1441,7 +1534,27 @@ export const GUIDE_SECTIONS: GuideSection[] =
   }
 ];
 
-/** Favorites on the page, Marshall's included (the "52" on the tiles). */
+/** Chains open late or around the clock: their own light section at the end
+ *  of the favorites page, not on the places map. */
+export const LATE_NIGHT = {
+  id: 'late',
+  title: 'Late night and early morning',
+  tile: 'Late night',
+  line: 'Open when nothing else is.',
+  places: [
+    {
+      name: 'Ichiran', query: 'Ichiran ramen', kind: 'Ramen', e: '🍜', g: 0,
+      why: 'Touristy, but still good ramen. Open at all hours, with a lot of them 24 hours, and lots of locations. This was my 3am lunch.',
+    },
+    {
+      name: 'CoCo Ichibanya', query: 'CoCo Ichibanya', kind: 'Curry', e: '🍛', g: 0,
+      why: 'A chain curry shop, but super tasty and cheap, and open most of the time depending on the location. My favorite Japanese fast food chain.',
+    },
+  ] as FavPlace[],
+};
+
+/** Favorites on the page: the cities (Marshall's included) and the late-night
+ *  chains. Day trips are not counted. */
 export function favoriteCount(): number {
-  return FAVORITE_CITIES.reduce((n, c) => n + c.places.length + c.marshall.length, 0);
+  return FAVORITE_CITIES.reduce((n, c) => n + c.places.length + c.marshall.length, 0) + LATE_NIGHT.places.length;
 }

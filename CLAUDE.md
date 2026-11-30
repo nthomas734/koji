@@ -1087,6 +1087,25 @@ All four and the KML are noindex. Visible text never names the apps, uses
 first names only, and carries nothing from `koma_*`, verdicts, bookings or
 hotels.
 
+### Content rules
+
+- Favorites and trip notes are in Nathan's voice: use his words, never invent
+  his opinions. Any fact he did not state is checked against a current source
+  or dropped. US units first.
+- Two trips have happened (late winter 2025, spring 2026); 2027 is planned.
+  No wording may imply three trips taken or 2027 places visited. No Nagoya.
+- The itinerary is not what happened: the bamboo grove, Umeda Sky and the tea
+  ceremony were skipped; sumo was Nathan alone, in Osaka.
+- No app names in visible text, first names only, no work or schedule details
+  (the Ichiran line doesn't say why he was up at 3am), no hotels in the places
+  data, and never name the people behind "Tips someone shared with me".
+- Day trips sit in "Day trips from here" blocks and are not favorites.
+- Place totals show as "500+" via `placeTotal()`; group and city counts stay exact.
+- Layout bar: no orphan words, no cut-off labels; check 393px and 1300px. The
+  side-band titles on favorites and the study guide are sticky on desktop.
+- `ONE_MAP_URL` stays null until Nathan shares his Google My Maps map
+  ("Japan: everything we saved"); the KML routes are its source.
+
 - **Copy** lives in `src/content/japan.ts`, in Nathan's wording from the
   mockup. Counts are not typed there: places and favorites come from the data,
   nights/seasons/stays from `koji_trips` / `koji_stays` (each card uses its
@@ -1101,8 +1120,10 @@ hotels.
   `python3 scripts/japan-places.py [path]` from the decoded Takeout export
   (`~/Documents/Code/maps-export/japan-places.json` by default). Re-run it
   when the saved lists change; the script's header lists every rule (hotels
-  out, article notes dropped, favorites starred, twelve favorites and fifteen
-  past-trip itinerary places added by hand). The total shows as exact under
+  out, article notes dropped, favorites starred, twelve favorites and sixteen
+  unstarred places added by hand, misplaced saved pins moved via FIX). Day trips
+  and the late-night chains on the favorites page are not stars and not
+  counted per city; the late-night chains count toward the favorites total. The total shows as exact under
   500 and as `500+` (hundreds, rounded down) from then on, via `placeTotal`
   in `src/lib/japan.ts`; per-group and per-city counts stay exact.
 - **Styles** are `src/app/japan/japan.css`, the mockup's CSS scoped under

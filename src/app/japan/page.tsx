@@ -5,7 +5,7 @@ import { findPart, slicePart } from '@/lib/parts';
 import { STAY_PALETTE } from '@/lib/stayColors';
 import {
   BEFORE, COVER, FAVORITES_CARD, FAVORITE_CITIES, GROUP_EMOJI, GROUP_SHORT, ITINERARIES, JAPANESE, NOTE,
-  ONE_MAP_URL, PHRASEBOOK_URL, SAVED_CARD, SECTIONS, SHARE, TRIPS_COPY, YOUTUBE, favoriteCount, type Rich,
+  LATE_NIGHT, ONE_MAP_URL, PHRASEBOOK_URL, SAVED_CARD, SECTIONS, SHARE, TRIPS_COPY, YOUTUBE, favoriteCount, type Rich,
 } from '@/content/japan';
 import { fill, hueVars, placeTotal, type PlacesData } from '@/lib/japan';
 import placesJson from '../../../public/japan/places.json';
@@ -203,6 +203,9 @@ export default async function JapanPage() {
                       </span>
                     );
                   })}
+                  <span className="st" style={{ '--sc': hueVars('slate')['--c'] } as React.CSSProperties}>
+                    <b>{LATE_NIGHT.tile}</b><small>{LATE_NIGHT.places.length} places</small>
+                  </span>
                 </span>
                 <span className="more">{fill(FAVORITES_CARD.more, vals)}</span>
               </Link>
