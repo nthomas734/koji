@@ -42,7 +42,8 @@ let locks = 0;
 let savedY = 0;
 let savedStyle = '';
 
-function lockPage() {
+/** Also used by the full-screen map on /japan/places. */
+export function lockPage() {
   if (locks++ > 0) return;
   const b = document.body;
   savedY = window.scrollY;
@@ -55,7 +56,7 @@ function lockPage() {
   b.style.overflow = 'hidden';
 }
 
-function unlockPage() {
+export function unlockPage() {
   if (--locks > 0) return;
   locks = 0;
   const b = document.body;
