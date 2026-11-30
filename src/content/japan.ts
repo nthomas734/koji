@@ -547,7 +547,28 @@ export const FAVORITE_CITIES: FavCity[] =
       }
     ],
     "marshall": [],
-    "days": []
+    "days": [
+      {
+        "name": "Nara",
+        "query": "Nara Park",
+        "time": "35–45 min from Kyoto Station",
+        "line": "See Nara {dir}",
+        "to": "nara"
+      },
+      {
+        "name": "Osaka",
+        "query": "Osaka Station",
+        "time": "30 min from Kyoto Station",
+        "line": "See Osaka {dir}",
+        "to": "osaka"
+      },
+      {
+        "name": "Hiroshima",
+        "query": "Hiroshima Peace Memorial Park",
+        "time": "1 hr 40 min from Kyoto by shinkansen",
+        "line": "The Peace Memorial Park and museum, and the castle, a 15-minute walk away."
+      }
+    ]
   },
   {
     "id": "osaka",
