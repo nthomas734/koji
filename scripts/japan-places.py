@@ -18,7 +18,7 @@ What it changes on the way through (the same rules the approved mockup used):
   "Default list" is ignored when a place has another list.
 - Favorites are starred by name against the favorites page (FAVK), with exact
   matches for areas so a ramen shop in Dotonbori isn't starred.
-- Twelve favorites that are not in his saved lists are added (EXTRA), placed from
+- Sixteen favorites that are not in his saved lists are added (EXTRA), placed from
   OpenStreetMap / GSI by the exact names and Maps queries koji's own stops use.
 - Fifteen itinerary places from the two past trips, and Hasedera, are added
   unstarred (ITINERARY).
@@ -76,10 +76,12 @@ FAVK = ['glitch coffee', 'hakata menbo akanoren', 'gyozarou', 'koffee mameya', '
         'nijo market', 'sapporo beer museum', 'norr', 'kamaiki', 'nara national museum', 'todai',
         'nara park', 'gion', 'sen-no-kaze', 'sen no kaze', 'atomic bomb museum',
         'lao lee', 'edo-tokyo open air', 'sanjusangendo', "philosopher's path", 'monkey park iwatayama',
-        'good morning record bar', 'sicx']
+        'good morning record bar', 'sicx', 'yatt nakazakicho', 'hakone open-air museum', 'gora brewery']
 EXACT = {'dotonbori', 'gion', 'nijo market', 'nara park', 'ohori park', 'no coffee'}
 # Kamakura (Kotoku-in, Hasedera) and Otaru Canal moved to the day-trip blocks
-# and Hakone Open-Air Museum came off the page (2026-11-29): not starred.
+# (2026-11-29): not starred. Nakazakicho is a favorite with no saved
+# neighborhood row, so only Yatt is starred there. The Hakone Open-Air Museum
+# is back on the page, starred with the other Hakone favorites (2026-11-29).
 
 # Saved pins that sit in the wrong place in the export (its coordinates were
 # decoded from a cell id, and some come out off), by saved name. The record
@@ -277,6 +279,14 @@ EXTRA = [
     ('LAO LEE', 32.74094, 129.87550, 'LAO LEE Taiwan Suigyo Nagasaki Shinchi', 0, 'Dumplings', 'Nagasaki'),
     # Sanjusangendo: 三十三間堂 in OpenStreetMap.
     ('Sanjusangendo', 34.98817, 135.77178, 'Sanjusangendo Kyoto', 4, 'Temple or shrine', 'Kyoto'),
+    # Hakone (2026-11-29): the OpenStreetMap point by name (Nominatim), checked
+    # against Wikidata (Gora Park Q11487751, Lake Ashi Q187053, Hakone Shrine
+    # Q705310) and, for Coffee Camp, its own site (Gora 1320-261, by Gora
+    # Station). Lake Ashi is the lake's centre. Queries are the favorites page's.
+    ('Gora Park', 35.24864, 139.04525, 'Hakone Gora Park', 6, 'Park', 'Hakone'),
+    ('Coffee Camp', 35.25159, 139.04761, 'COFFEE CAMP Gora Hakone', 1, 'Coffee', 'Hakone'),
+    ('Lake Ashi', 35.21448, 139.00200, 'Lake Ashi Hakone', 6, 'Lake', 'Hakone'),
+    ('Hakone Shrine', 35.20397, 139.02558, 'Hakone Shrine', 4, 'Temple or shrine', 'Hakone'),
 ]
 
 # Places from the itineraries of the two trips already taken (Japan 2025 and
