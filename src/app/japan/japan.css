@@ -191,14 +191,21 @@
 .jp-root .hs summary::-webkit-details-marker { display: none; }
 .jp-root .hs summary::marker { content: ''; }
 .jp-root .hs p { margin: 6px 0 0; text-wrap: pretty; }
+/* The save steps: body text as the paragraph sets it, numbered. */
+.jp-root .hs-steps { margin: 6px 0 0; padding-left: 20px; text-wrap: pretty; }
+.jp-root .hs-steps li + li { margin-top: 2px; }
+.jp-root .hs-steps b { font-weight: 700; color: var(--ink); }
 /* The pages' own Home Screen icons, left-aligned under the steps. One row of
    four: the row is at most 340px and spreads its tiles across it, so on a
    narrow phone only the gaps shrink; names stay on one line at full size. */
 .jp-root .hs-apps { display: flex; justify-content: space-between; gap: 6px; max-width: 340px; margin: 14px 0 4px; padding: 0; list-style: none; }
 .jp-root .hs-apps li { flex: none; }
 .jp-root .hs-apps a { display: flex; flex-direction: column; align-items: center; gap: 7px; color: var(--ink-2); text-decoration: none; -webkit-tap-highlight-color: transparent; }
-.jp-root .hs-apps .ic { display: block; width: 56px; height: 56px; border-radius: 22.4%; overflow: hidden; line-height: 0; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
+.jp-root .hs-apps .ic { position: relative; display: block; width: 56px; height: 56px; border-radius: 22.4%; overflow: hidden; line-height: 0; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
+.jp-root .hs-apps .ic .gl, .jp-root .hs-apps .ic img { display: block; width: 100%; height: 100%; }
 .jp-root .hs-apps .ic svg { display: block; width: 100%; height: 100%; }
+/* "Opens" badge in the icon's bottom-right corner, inside its rounded clip. */
+.jp-root .hs-apps .ar { position: absolute; right: 3px; bottom: 3px; width: 17px; height: 17px; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 10px; font-weight: 700; line-height: 17px; text-align: center; }
 .jp-root .hs-apps .nm { font-size: 12px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
 
 /* places */

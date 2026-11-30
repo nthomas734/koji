@@ -144,7 +144,13 @@ export const JAPANESE = {
    *  against MacRumors' iOS 26 how-to, 2026-11-29). */
   homeScreen: {
     summary: 'Best saved to your iPhone’s Home Screen ›',
-    body: 'They’re pages from my own trip and language apps, so they’re made to be saved to your Home Screen, where they open full screen with no browser bars. They work in Safari too. To save one, tap ••• next to the address bar, then Share, then Add to Home Screen, then Add.',
+    body: 'They’re pages from my own trip and language apps, made to be saved to your Home Screen, where they open full screen with no browser bars. They work in Safari too.',
+    /** Numbered steps under the body; `b` is the bold lead-in, in ink. */
+    steps: [
+      { b: 'Tap an icon below', t: 'to open it.' },
+      { t: 'Tap ••• next to the address bar, then Share.' },
+      { t: 'Swipe the menu up, then tap Add to Home\u00a0Screen and Add.' },
+    ],
     /** The row of Home Screen icons under the steps, each opening its page in
      *  a new tab. Names match each page's own Home Screen name (icon-data.ts);
      *  the last is the learning app (JAPANESE.learn.url), shown with its own icon. */
