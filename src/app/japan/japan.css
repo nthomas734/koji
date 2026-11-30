@@ -187,6 +187,11 @@
 .jp-root .tile .more { margin-top: auto; padding-top: 6px; font-weight: 700; font-size: 13.5px; color: var(--s-jp-ink); }
 .jp-root .alt { margin: 10px 2px 0; }
 .jp-root .alt a { font-weight: 700; color: var(--ink-2); text-underline-offset: 3px; text-decoration-color: var(--border-mid); }
+.jp-root .hs { margin: 8px 2px 0; }
+.jp-root .hs summary { display: inline; list-style: none; cursor: pointer; font-weight: 600; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-mid); -webkit-tap-highlight-color: transparent; }
+.jp-root .hs summary::-webkit-details-marker { display: none; }
+.jp-root .hs summary::marker { content: ''; }
+.jp-root .hs p { margin: 6px 0 0; text-wrap: pretty; }
 
 /* places */
 .jp-root .favlead { display: flex; flex-direction: column; gap: 6px; text-decoration: none; background: var(--green-wash); border: 1px solid transparent; border-radius: var(--r); padding: 16px 16px 14px; margin-bottom: 12px; cursor: pointer; color: var(--ink); }
