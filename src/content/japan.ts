@@ -96,11 +96,11 @@ export const FAVORITES_CARD = {
   /** Three favorites shown on the main page card: section id, place name, and
    *  `short`, Nathan's reason cut to fit the card (the full why stays on the
    *  favorites page). `where` replaces the section name (sumo sits in
-   *  "Anywhere in Japan" but we saw it in Osaka). */
+   *  "Anywhere in Japan" and moves between four cities). */
   picks: [
     { city: 'nara', name: 'NORR Coffee', short: 'Super nice owner and great drip options. Cozy in winter.' },
     { city: 'osaka', name: 'Bar Seven', short: 'Friendly owners, an older couple, and great soul and Motown.' },
-    { city: 'anywhere', name: 'Sumo', where: 'Osaka', short: 'Watching it live: once in a lifetime.' },
+    { city: 'anywhere', name: 'Sumo', where: 'Four cities', short: 'Watching it live: once in a lifetime.' },
   ],
   more: 'See all {fav} favorites ›',
 };
