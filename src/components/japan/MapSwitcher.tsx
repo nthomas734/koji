@@ -7,7 +7,7 @@
 // new tab with a ↗; internal paths ("/…") open here. Closes on Escape, a tap
 // outside, or choosing a row.
 
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
 import type { OtherMap } from '@/content/maps';
 
@@ -22,6 +22,30 @@ export function MapSwitcher({ title, here, current, maps, hint }: {
   const wrap = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+
+  // Keep the card inside the screen: it opens under the title, slides left as
+  // far as it must to clear the right edge (never past 10px from the left),
+  // and is never taller than the room below it, scrolling inside instead. At
+  // 320px or at 200% zoom the title already sits past the middle.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const c = card.current, w = wrap.current;
+      if (!c || !w) return;
+      c.style.left = '0px';
+      c.style.maxHeight = '';
+      const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+      const r = c.getBoundingClientRect(), wr = w.getBoundingClientRect();
+      const right = Math.max(10, vw - r.width - 10);
+      const left = Math.min(wr.left, right);
+      c.style.left = `${Math.round(Math.max(10, left) - wr.left)}px`;
+      c.style.maxHeight = `${Math.max(120, Math.floor(vh - r.top - 10))}px`;
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -74,16 +98,16 @@ export function MapSwitcher({ title, here, current, maps, hint }: {
         </span>
       </button></h1>
       {open && (
-        <div className="msw-card">
+        <div className="msw-card" ref={card}>
           <div id="msw-menu" role="menu" aria-label="Maps" ref={menu} onKeyDown={onKey}>
             <div role="menuitem" tabIndex={-1} aria-current="page" className="msw-row on" onClick={close}
               onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); btn.current?.focus(); } }}>
-              {here}{' '}<span>{current}</span>
+              <span className="nm">{here}</span>{' '}<span className="ct">{current}</span>
             </div>
-            <div role="separator" className="msw-sep" />
+            {maps.length > 0 && <div role="separator" className="msw-sep" />}
             {maps.map(m => {
               const inside = m.href.startsWith('/');
-              const body = <>{m.name}{' '}<span>{m.count}{inside ? null : <i aria-hidden="true">↗</i>}</span></>;
+              const body = <><span className="nm">{m.name}</span>{' '}<span className="ct">{m.count.toLocaleString('en-US')}{inside ? null : <i aria-hidden="true">↗</i>}</span></>;
               return inside
                 ? <Link key={m.name} role="menuitem" tabIndex={-1} className="msw-row" href={m.href} onClick={close}>{body}</Link>
                 : <a key={m.name} role="menuitem" tabIndex={-1} className="msw-row" href={m.href} target="_blank" rel="noopener" onClick={close}>{body}</a>;

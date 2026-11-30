@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { FAVORITES_PAGE, PLACES_SKEW, SHARE, type FavPlace } from '@/content/japan';
-import { anywhereCountOf, getJapanData } from '@/lib/japan-data';
-import { fill, hueVars, mapsSearch, placeTotal, tieLast, type PlacesData } from '@/lib/japan';
+import { anywhereCountOf, cityCountOf, getJapanData, shownCitiesOf } from '@/lib/japan-data';
+import { count, fill, hasLongWord, hueVars, mapsSearch, placeTotal, tie, tieLast, type PlacesData } from '@/lib/japan';
 import { ShareButtons } from '@/components/japan/JapanBits';
 
 export const metadata: Metadata = {
@@ -29,8 +29,8 @@ function PlaceRow({ p, PLACES }: { p: FavPlace; PLACES: PlacesData }) {
     <li className="pl">
       <span className="bd" style={{ '--c': PLACES.groups[p.g][2] } as React.CSSProperties} aria-hidden="true">{p.e}</span>
       <span className="nm">
-        <a href={mapsSearch(p.query)} target="_blank" rel="noopener noreferrer">{p.name}</a>
-        <span className="kn">{p.kind}</span>
+        <a href={mapsSearch(p.query)} target="_blank" rel="noopener noreferrer">{tie(p.name, 24)}</a>
+        <span className="kn">{tie(p.kind)}</span>
       </span>
       <span className="why">{tieLast(p.why)}</span>
       {p.prac && <span className="prac">{tieLast(p.prac)}</span>}
@@ -59,7 +59,8 @@ function dirTo(SECTION_INDEX: Map<string, number>, from: string, to: string): st
 
 export default async function FavoritesPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const D = await getJapanData(searchParams);
-  const { FAVORITE_CITIES, FAVORITE_SECTIONS, ANYWHERE } = D;
+  const { FAVORITE_SECTIONS, ANYWHERE } = D;
+  const FAVORITE_CITIES = shownCitiesOf(D);
   const PLACES: PlacesData = D.places;
   const SECTION_INDEX = new Map(FAVORITE_SECTIONS.map((s, i) => [s.id, i]));
   const placeN = placeTotal(PLACES.places.length);
@@ -75,29 +76,29 @@ export default async function FavoritesPage({ searchParams }: { searchParams?: P
         </section>
         <p className="ctx">{PLACES_SKEW.favorites}</p>
         <SeeCard placeN={placeN} />
-        <nav className="stays tight ctiles" style={{ '--cols': 3, '--dcols': FAVORITE_CITIES.length + 1, '--t': 'var(--ink-3)' } as React.CSSProperties} aria-label="Cities">
+        <nav className="stays tight ctiles" style={{ '--cols': 3, '--dcols': FAVORITE_CITIES.length + (anyN ? 1 : 0), '--t': 'var(--ink-3)' } as React.CSSProperties} aria-label="Cities">
           {FAVORITE_CITIES.map(c => {
-            const n = c.places.length + c.marshall.length;
+            const n = cityCountOf(c);
             return (
-              <a key={c.id} className="st" href={`#${c.id}`} style={{ '--sc': hueVars(c.hue)['--c'] } as React.CSSProperties}>
-                <b>{c.name}</b><small>{n} place{n === 1 ? '' : 's'}</small>
+              <a key={c.id} className={hasLongWord(c.name, 9) ? 'st long' : 'st'} href={`#${c.id}`} style={{ '--sc': hueVars(c.hue)['--c'] } as React.CSSProperties}>
+                <b>{c.name}</b><small>{count(n, 'place')}</small>
               </a>
             );
           })}
-          <a className="st" href={`#${ANYWHERE.id}`} style={{ '--sc': hueVars(ANYWHERE.hue)['--c'] } as React.CSSProperties}>
-            <b>{ANYWHERE.tile}</b><small>{anyN} place{anyN === 1 ? '' : 's'}</small>
-          </a>
+          {anyN > 0 && <a className="st" href={`#${ANYWHERE.id}`} style={{ '--sc': hueVars(ANYWHERE.hue)['--c'] } as React.CSSProperties}>
+            <b>{ANYWHERE.tile}</b><small>{count(anyN, 'place')}</small>
+          </a>}
         </nav>
 
         {FAVORITE_CITIES.map(c => {
-          const n = c.places.length + c.marshall.length;
+          const n = cityCountOf(c);
           return (
             <section key={c.id} className="city" id={c.id} style={hueVars(c.hue) as React.CSSProperties}>
               <header className="ch">
                 <div className="chs">
                   <span className="kj" aria-hidden="true">{c.kanji}</span>
-                  <h2>{c.name}</h2>
-                  <span className="ct">{n} place{n === 1 ? '' : 's'}</span>
+                  <h2 className={hasLongWord(c.name) ? 'long' : undefined}>{c.name}</h2>
+                  <span className="ct">{count(n, 'place')}</span>
                 </div>
               </header>
               <div className="cb">
@@ -119,7 +120,7 @@ export default async function FavoritesPage({ searchParams }: { searchParams?: P
                 )}
                 {c.days.length > 0 && (
                   <div className="marsh days">
-                    <h3>{FAVORITES_PAGE.days}</h3>
+                    <h3>{tie(FAVORITES_PAGE.days)}</h3>
                     <ul className="dlist" style={{ '--n': Math.min(c.days.length, 3) } as React.CSSProperties}>
                       {c.days.map(d => (
                         <li key={d.name}>
@@ -140,27 +141,27 @@ export default async function FavoritesPage({ searchParams }: { searchParams?: P
           );
         })}
 
-        <section className="city anywhere" id={ANYWHERE.id} style={hueVars(ANYWHERE.hue) as React.CSSProperties}>
+        {anyN > 0 && <section className="city anywhere" id={ANYWHERE.id} style={hueVars(ANYWHERE.hue) as React.CSSProperties}>
           <header className="ch">
             <div className="chs">
               <span className="kj" aria-hidden="true">{ANYWHERE.kanji}</span>
-              <h2>{ANYWHERE.name}</h2>
-              <span className="ct">{anyN} place{anyN === 1 ? '' : 's'}</span>
+              <h2 className={hasLongWord(ANYWHERE.name) ? 'long' : undefined}>{ANYWHERE.name}</h2>
+              <span className="ct">{count(anyN, 'place')}</span>
             </div>
           </header>
           <div className="cb">
             <ul className="places">
               {ANYWHERE.places.map(p => <PlaceRow key={p.name} p={p} PLACES={PLACES} />)}
             </ul>
-            <div className="marsh days late">
+            {ANYWHERE.late.places.length > 0 && <div className="marsh days late">
               <h3>{ANYWHERE.late.title}</h3>
               <p className="ll">{ANYWHERE.late.line}</p>
               <ul className="places">
                 {ANYWHERE.late.places.map(p => <PlaceRow key={p.name} p={p} PLACES={PLACES} />)}
               </ul>
-            </div>
+            </div>}
           </div>
-        </section>
+        </section>}
 
         <footer className="foot">
           <Link className="back" href="/japan">{FAVORITES_PAGE.backFoot}</Link>

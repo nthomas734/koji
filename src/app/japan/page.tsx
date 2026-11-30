@@ -7,8 +7,8 @@ import {
   BEFORE, COVER, GROUP_EMOJI, GROUP_SHORT, JAPANESE, NOTE,
   ONE_MAP_URL, PHRASEBOOK_URL, SAVED_CARD, SECTIONS, SHARE, TRIPS_COPY, YOUTUBE, type Rich,
 } from '@/content/japan';
-import { anywhereCountOf, favoriteCountOf, getJapanData, type JapanData, type TripCardData } from '@/lib/japan-data';
-import { fill, hueVars, placeTotal, tieLast, type PlacesData } from '@/lib/japan';
+import { anywhereCountOf, cityCountOf, favoriteCountOf, getJapanData, picksOf, shownCitiesOf, type JapanData, type TripCardData } from '@/lib/japan-data';
+import { count, fill, hasLongWord, hueVars, num, numberWord, placeTotal, tie, tieLast, type PlacesData } from '@/lib/japan';
 import { NoteToggle, SectionStrip, ShareButtons, ToTop } from '@/components/japan/JapanBits';
 import { JAPAN_GLYPHS, JAPAN_TRIPS_180, LEARN_ICON_180, homeScreen } from './icon-data';
 
@@ -83,9 +83,9 @@ function StayTiles({ stays, desktopCols, href, label }: { stays: Stay[]; desktop
   return (
     <div className="stays" style={style} aria-label={label}>
       {stays.map((s, i) => (
-        <span key={s.id ?? i} className="st" data-over={over && i >= 5 ? '1' : undefined}
+        <span key={s.id ?? i} className={hasLongWord(s.place, 9) ? 'st long' : 'st'} data-over={over && i >= 5 ? '1' : undefined}
           style={{ '--sc': (STAY_PALETTE[s.color] ?? STAY_PALETTE.blue).ink } as React.CSSProperties}>
-          <b>{s.place}</b><small>{s.nights} night{s.nights === 1 ? '' : 's'}</small>
+          <b>{s.place}</b><small>{count(s.nights, 'night')}</small>
         </span>
       ))}
       {over && <Link className="st more" href={href}><b>+{stays.length - 5} more</b><small>full trip</small></Link>}
@@ -100,10 +100,10 @@ function TripCard({ c }: { c: Card }) {
   const cls = ['trip', c.size, c.first ? 'first' : '', LIGHT_THEMES.has(c.theme) ? 'light' : ''].filter(Boolean).join(' ');
   return (
     <article className={cls} style={{ '--t': `var(--trip-${c.theme})`, '--tf': `var(--trip-${c.theme}-fg)` } as React.CSSProperties}>
-      <div className="band"><b>{c.name}</b><span className="mono">{c.meta}</span></div>
+      <div className="band"><b>{c.name}</b>{c.meta && <span className="mono">{c.meta}</span>}</div>
       <div className="body">
-        <p className="why">{c.line}</p>
-        <StayTiles stays={c.stays} desktopCols={c.desktopCols} href={c.href} label={TRIPS_COPY.stayLabel} />
+        {c.line && <p className="why">{tieLast(c.line)}</p>}
+        {c.stays.length > 0 && <StayTiles stays={c.stays} desktopCols={c.desktopCols} href={c.href} label={TRIPS_COPY.stayLabel} />}
         <div className="tl"><Link className="cta" href={c.href}>{TRIPS_COPY.cta}</Link></div>
       </div>
     </article>
@@ -112,7 +112,8 @@ function TripCard({ c }: { c: Card }) {
 
 export default async function JapanPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const D = await getJapanData(searchParams);
-  const { FAVORITES_CARD, FAVORITE_CITIES, FAVORITE_SECTIONS, ANYWHERE } = D;
+  const { FAVORITES_CARD, ANYWHERE } = D;
+  const FAVORITE_CITIES = shownCitiesOf(D);
   const PLACES: PlacesData = D.places;
   const anywhereCount = () => anywhereCountOf(D);
   const cards = await loadCards(D);
@@ -120,15 +121,12 @@ export default async function JapanPage({ searchParams }: { searchParams?: Promi
   const quiet = cards.filter(c => c.size === 'quiet');
   const favN = favoriteCountOf(D);
   const placeN = placeTotal(PLACES.places.length);
-  const vals = { fav: favN, places: placeN };
+  const vals = { fav: num(favN), places: placeN };
+  const cities = `${numberWord(FAVORITE_CITIES.length)} ${FAVORITE_CITIES.length === 1 ? 'city' : 'cities'}`;
   const groupN = PLACES.groups.map((_, gi) => PLACES.places.filter(p => p[4] === gi).length);
   const groupOrder = groupN.map((n, gi) => ({ n, gi })).sort((a, b) => b.n - a.n || a.gi - b.gi);
 
-  const picks = FAVORITES_CARD.picks.map(p => {
-    const sec = FAVORITE_SECTIONS.find(c => c.id === p.city)!;
-    const place = sec.places.find(x => x.name === p.name)!;
-    return { city: ('where' in p && p.where) || sec.name, place, short: p.short ?? place.why };
-  });
+  const picks = picksOf(D);
 
   return (
     <div className="kp" id="top">
@@ -176,30 +174,30 @@ export default async function JapanPage({ searchParams }: { searchParams?: Promi
               <h2 className="mark" id="places" style={{ '--sc': 'var(--s-places)' } as React.CSSProperties}>{SECTIONS[1].title}</h2>
               <Link className="favlead" href="/japan/favorites">
                 <b>{FAVORITES_CARD.title}</b>
-                <span className="d">{FAVORITES_CARD.line}</span>
-                <span className="fx">
+                <span className="d">{tieLast(fill(FAVORITES_CARD.line, { cities }))}</span>
+                {picks.length > 0 && <span className="fx">
                   {picks.map(p => (
                     <span className="fr" key={p.place.name}>
                       <span className="bd" style={{ '--c': PLACES.groups[p.place.g][2] } as React.CSSProperties} aria-hidden="true">{p.place.e}</span>
                       <span className="ft">
-                        <span className="fn"><b>{p.place.name}</b><em>{p.city}</em></span>
+                        <span className="fn"><b>{tie(p.place.name)}</b><em>{p.city}</em></span>
                         <small>{tieLast(p.short)}</small>
                       </span>
                     </span>
                   ))}
-                </span>
+                </span>}
                 <span className="stays tight" style={{ '--cols': 3, '--t': 'var(--green)' } as React.CSSProperties}>
                   {FAVORITE_CITIES.map(c => {
-                    const n = c.places.length + c.marshall.length;
+                    const n = cityCountOf(c);
                     return (
-                      <span className="st" key={c.id} style={{ '--sc': hueVars(c.hue)['--c'] } as React.CSSProperties}>
-                        <b>{c.name}</b><small>{n} place{n === 1 ? '' : 's'}</small>
+                      <span className={hasLongWord(c.name, 9) ? 'st long' : 'st'} key={c.id} style={{ '--sc': hueVars(c.hue)['--c'] } as React.CSSProperties}>
+                        <b>{c.name}</b><small>{count(n, 'place')}</small>
                       </span>
                     );
                   })}
-                  <span className="st" style={{ '--sc': hueVars(ANYWHERE.hue)['--c'] } as React.CSSProperties}>
-                    <b>{ANYWHERE.tile}</b><small>{anywhereCount()} places</small>
-                  </span>
+                  {anywhereCount() > 0 && <span className="st" style={{ '--sc': hueVars(ANYWHERE.hue)['--c'] } as React.CSSProperties}>
+                    <b>{ANYWHERE.tile}</b><small>{count(anywhereCount(), 'place')}</small>
+                  </span>}
                 </span>
                 <span className="more">{fill(FAVORITES_CARD.more, vals)}</span>
               </Link>
@@ -217,7 +215,7 @@ export default async function JapanPage({ searchParams }: { searchParams?: Promi
                   <div className="kb">
                     {groupOrder.map(({ n, gi }) => (
                       <span key={gi} style={{ '--c': PLACES.groups[gi][2] } as React.CSSProperties}>
-                        <i aria-hidden="true">{GROUP_EMOJI[gi]}</i><b>{n}</b><small>{GROUP_SHORT[gi]}</small>
+                        <i aria-hidden="true">{GROUP_EMOJI[gi]}</i><b>{num(n)}</b><small>{GROUP_SHORT[gi]}</small>
                       </span>
                     ))}
                   </div>
@@ -246,16 +244,16 @@ export default async function JapanPage({ searchParams }: { searchParams?: Promi
               <h2 className="mark" id="jp" style={{ '--sc': 'var(--s-jp)' } as React.CSSProperties}>{SECTIONS[2].title}</h2>
               <Link className="jp-guide" href="/japan/study-guide">
                 <span className="kana" aria-hidden="true">あ</span>
-                <b>{JAPANESE.guide.title}</b>
+                <b>{tie(JAPANESE.guide.title)}</b>
                 <span>{JAPANESE.guide.line}</span>
                 <span className="more">{JAPANESE.guide.more}</span>
               </Link>
               <div className="tiles">
                 {PHRASEBOOK_URL
-                  ? <a className="tile guide" href={PHRASEBOOK_URL}><b>{JAPANESE.phrasebook.title}</b><span>{JAPANESE.phrasebook.line}</span><span className="more">{JAPANESE.phrasebook.more}</span></a>
-                  : <div className="tile guide tbc"><b>{JAPANESE.phrasebook.title}</b><span>{JAPANESE.phrasebook.line}</span><span className="tbc-tag">{JAPANESE.phrasebook.soon}</span></div>}
+                  ? <a className="tile guide" href={PHRASEBOOK_URL}><b>{tie(JAPANESE.phrasebook.title)}</b><span>{JAPANESE.phrasebook.line}</span><span className="more">{JAPANESE.phrasebook.more}</span></a>
+                  : <div className="tile guide tbc"><b>{tie(JAPANESE.phrasebook.title)}</b><span>{JAPANESE.phrasebook.line}</span><span className="tbc-tag">{JAPANESE.phrasebook.soon}</span></div>}
                 <a className="tile learn" href={JAPANESE.learn.url} target="_blank" rel="noopener noreferrer">
-                  <b>{JAPANESE.learn.title}</b><span>{JAPANESE.learn.line}</span><span className="more">{JAPANESE.learn.more}</span>
+                  <b>{tie(JAPANESE.learn.title)}</b><span>{JAPANESE.learn.line}</span><span className="more">{JAPANESE.learn.more}</span>
                 </a>
               </div>
               <p className="sub alt">{JAPANESE.alt.before}<a href={JAPANESE.alt.url} target="_blank" rel="noopener noreferrer">{JAPANESE.alt.link}</a>{JAPANESE.alt.after}</p>

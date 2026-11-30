@@ -24,10 +24,10 @@
 // - Every fit pads clear of the Near me button and the edges.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MlMap, GeoJSONSource, Marker, StyleSpecification, ExpressionSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { KIND_EMOJI, wash, type PlaceRow, type PlacesData } from '@/lib/japan';
+import { KIND_EMOJI, count, num, wash, type PlaceRow, type PlacesData } from '@/lib/japan';
 import type { PlacesPick } from '@/content/japan';
 import { lockPage, unlockPage } from '@/components/useSheetDismiss';
 
@@ -71,6 +71,8 @@ const GROUP_OVERRIDE: Record<string, string> = { Naoshima: 'Hiroshima' };
 const MERGE_OSAKA_KYOTO = false;
 const HOKKAIDO_LAT = 41; // north of this is Hokkaido
 const PAD_PHONE_ALL = { top: 50, bottom: 26, left: 20, right: 20 };
+// With no places at all, the map shows the whole country ([[w, s], [e, n]]).
+const JAPAN_BOX: [[number, number], [number, number]] = [[129.4, 31.0], [145.8, 45.5]];
 
 const START: St = { a: 'japan', pc: 'Tokyo', cut: 30, g: -1, k: null, q: '', sel: -1, me: null, meCity: null, local: false, started: false };
 /** A readable, stable id for a place in the address: "Kyoto Station" → "kyoto-station". */
@@ -93,6 +95,13 @@ function spotLabel(name: string, city: string) {
   let l = name.replace(/ (Station|Sta\.)$/, '');
   if (l === city) l = name.replace(/ Sta\.$/, ' Station'); // "Kyoto Station" stays, beside "All of Kyoto"
   if (/[A-Z]/.test(l) && l === l.toUpperCase()) l = l.toLowerCase().replace(/(^|[\s-])\p{L}/gu, c => c.toUpperCase());
+  // A long name keeps the part a traveller would say: no aside in brackets,
+  // no "and …" tail, no "Upper"/"Lower" left from a station name
+  // ("Hachimanyama Ropeway Upper Station" → "Hachimanyama Ropeway").
+  if (l.length > 22) {
+    const short = l.replace(/\s*\([^)]*\)$/, '').replace(/ and .+$/, '').replace(/ (Upper|Lower)$/, '');
+    if (short.length >= 4) l = short;
+  }
   return l;
 }
 const SPOT_SHOW = 6; // starting places shown before "All N places"
@@ -374,6 +383,29 @@ function layoutCities(map: MlMap, marks: Map<string, CityMark>) {
   }
 }
 
+type RowMode = 'walk' | 'all' | '';
+/** One row of the list. Memoized: selecting a row re-renders that row and the
+ *  one it left, not all of them (2,000 at the far end). */
+const PlaceItem = memo(function PlaceItem({ x, sel, mode, city, color, bg, onOpen }: {
+  x: Row; sel: boolean; mode: RowMode; city?: string; color?: string; bg?: string; onOpen: (i: number) => void;
+}) {
+  const r = x.r, m = Math.round(x.d / WALK_M_PER_MIN);
+  let pill = '';
+  if (mode === 'walk') pill = m < 1 ? 'right here' : m <= 90 ? `${m} min walk` : `${(x.d / 1609).toFixed(1)} mi`;
+  else if (mode === 'all') pill = r[7] === 'Elsewhere' ? 'elsewhere' : r[7];
+  return (
+    <li data-i={x.i} className={sel ? 'sel' : undefined}>
+      <button type="button" className="row" aria-haspopup="dialog" onClick={() => onOpen(x.i)}>
+        <span className="bd" style={{ '--c': color, background: bg } as React.CSSProperties} aria-hidden="true">{emo(r)}</span>
+        <span className="nm">{r[8] ? <span className="st" aria-label="One of our favorites">★ </span> : null}{r[0]}</span>
+        {pill && <span className="walk">{pill}</span>}
+        <span className="kd">{r[5]}{mode === 'walk' && r[7] !== city && r[7] !== 'Elsewhere' ? ` · ${r[7]}` : ''}</span>
+        {r[6] && <span className="nt">{r[6]}</span>}
+      </button>
+    </li>
+  );
+});
+
 export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }: { picks: PlacesPick[]; copy: Copy; src?: string }) {
   const [data, setData] = useState<PlacesData | null>(null);
   const [st, setSt] = useState<St>(START);
@@ -443,7 +475,7 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
   }, [byId]);
 
   const rowsFor = useCallback((s: Pick<St, 'a' | 'cut' | 'g' | 'k' | 'q'> & Partial<St>): Row[] => {
-    const A = anchorOf({ ...st, ...s } as St);
+    const A = anchorOf({ ...START, ...s } as St);
     const q = fold(s.q || '');
     return PL.map((r, i) => {
       const d = A.kind === 'all' ? 0 : dist(A.la!, A.lo!, r[1], r[2]);
@@ -454,7 +486,7 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
       const kind = (s.g === -1 || r[4] === s.g || (s.g === -2 && sightIdx.includes(r[4]))) && (!s.k || r[5] === s.k);
       return { r, i, d, area, txt, kind, self: A.kind === 'place' && d < 1 };
     });
-  }, [PL, anchorOf, st, sightIdx]);
+  }, [PL, anchorOf, sightIdx]);
 
   const pickState = useCallback((p: PlacesPick) => ({
     a: p.city ? 'c:' + p.city : (p.anchor ? byName(p.anchor) : null), cut: p.cut, g: p.group, k: p.kind ?? null, q: '',
@@ -471,7 +503,13 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
   }, [PL, pickDefs]);
 
   const A = anchorOf(st);
-  const rows = useMemo(() => rowsFor(st), [rowsFor, st]);
+  // The list follows the search a beat behind the typing (the box itself
+  // updates at once), and only the fields that change it recompute it, so
+  // hovering a row (which selects it) doesn't rebuild 2,000 rows.
+  const dq = useDeferredValue(st.q);
+  const query = useMemo(() => ({ a: st.a, cut: st.cut, g: st.g, k: st.k, q: dq, me: st.me, meCity: st.meCity }),
+    [st.a, st.cut, st.g, st.k, dq, st.me, st.meCity]);
+  const rows = useMemo(() => rowsFor(query), [rowsFor, query]);
   const area = useMemo(() => rows.filter(x => x.area && x.txt && !x.self), [rows]);
   const shown = useMemo(() => {
     const s = rows.filter(x => x.area && x.txt && x.kind && !x.self);
@@ -492,8 +530,8 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
       const where = st.cut === 30 ? `a 30 minute wander from ${from}` : `a ${st.cut} minute walk from ${from}`;
       heading = kindName ? `${kindName} within ${where}` : where.charAt(0).toUpperCase() + where.slice(1);
     }
-    if (st.q) heading += `, matching “${st.q}”`;
-    heading += `: ${shown.length} ${shown.length === 1 ? 'place' : 'places'}`;
+    if (dq) heading += `, matching “${dq}”`;
+    heading += `: ${count(shown.length, 'place')}`;
   }
   const walking = A.kind === 'place';
   const note = walking ? 'Walking times are rough: straight lines at an easy pace.'
@@ -619,7 +657,8 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
       libRef.current = lib;
       lib.setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).href);
       const phone0 = mapEl.current.clientWidth < 600;
-      const all = bbox(data.places.filter(p => !phone0 || p[1] < HOKKAIDO_LAT).map(p => [p[1], p[2]]));
+      const pts0 = data.places.filter(p => !phone0 || p[1] < HOKKAIDO_LAT).map(p => [p[1], p[2]] as [number, number]);
+      const all = pts0.length ? bbox(pts0) : JAPAN_BOX;
       const map = new lib.Map({
         container: mapEl.current,
         style: soften(style),
@@ -789,7 +828,7 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
 
   // Data on the map: the places in view, faint dots for the same kind outside
   // the walk, the starting point and its glow.
-  const fitKey = `${st.a}|${st.cut}|${st.g}|${st.k}|${st.q}|${fitNonce}|${data ? 1 : 0}`;
+  const fitKey = `${st.a}|${st.cut}|${st.g}|${st.k}|${dq}|${fitNonce}|${data ? 1 : 0}`;
   const lastFit = useRef('');
   const fineRadius = useRef(32);
   useEffect(() => {
@@ -857,7 +896,6 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
           pts.push([A.la - dLa, A.lo - dLo], [A.la + dLa, A.lo + dLo]);
         }
       }
-      if (!pts.length) pts.push([35.68, 139.76]);
       const instant = instantFit.current; instantFit.current = false; userMoved.current = false;
       let pad: typeof PAD = A.kind === 'all' ? padAll(map.getContainer().clientWidth) : PAD;
       // On a phone, All of Japan opens on Kyushu to Tokyo; Hokkaido is a pan away.
@@ -866,7 +904,7 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
         if (south.length) pts = south;
         pad = PAD_PHONE_ALL;
       }
-      map.fitBounds(bbox(pts), { padding: pad, maxZoom: 16, duration: !instant && map.loaded() ? 600 : 0 });
+      map.fitBounds(pts.length ? bbox(pts) : JAPAN_BOX, { padding: pad, maxZoom: 16, duration: !instant && map.loaded() ? 600 : 0 });
     }
   }, [ready, shown, rows, A.kind, A.la, A.lo, A.id, A.label, st.cut, fitKey, PG]);
 
@@ -880,12 +918,28 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
       type: 'FeatureCollection',
       features: r ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: [r[2], r[1]] }, properties: { fav: r[8] } }] : [],
     });
-    if (r) {
-      const el = document.createElement('div');
-      el.className = 'jp-tag';
-      el.textContent = r[0].length > 30 ? r[0].slice(0, 29) + '…' : r[0];
-      tagMarker.current = new lib.Marker({ element: el, anchor: 'bottom', offset: [0, r[8] ? -22 : -18] }).setLngLat([r[2], r[1]]).addTo(map);
-    }
+    if (!r) return;
+    const el = document.createElement('div');
+    el.className = 'jp-tag';
+    const chars = Array.from(r[0]); // by character, so an emoji is never cut in half
+    el.textContent = chars.length > 30 ? chars.slice(0, 29).join('') + '…' : r[0];
+    const lift = r[8] ? 22 : 18;
+    const mk = new lib.Marker({ element: el, anchor: 'bottom', offset: [0, -lift] }).setLngLat([r[2], r[1]]).addTo(map);
+    tagMarker.current = mk;
+    // Keep the name inside the map: slide it in from a side edge, and drop it
+    // under the pin when there's no room above.
+    const keepIn = () => {
+      const box = map.getContainer(), W = box.clientWidth;
+      const pt = map.project([r[2], r[1]]), w = el.offsetWidth, h = el.offsetHeight;
+      const left = pt.x - w / 2, E = 6;
+      const dx = left < E ? E - left : left + w > W - E ? W - E - left - w : 0;
+      const dy = pt.y - lift - h < E ? lift + h : -lift;
+      mk.setOffset([Math.round(dx), dy]);
+    };
+    keepIn();
+    map.on('move', keepIn);
+    map.on('resize', keepIn);
+    return () => { map.off('move', keepIn); map.off('resize', keepIn); };
   }, [ready, st.sel, PL]);
 
   function zoomOut() {
@@ -967,7 +1021,7 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
   const spotCells = top.some(p => onSpot(p.id)) ? top : [...top, ...here.filter(p => onSpot(p.id))];
   const cityValue = st.pc === 'Elsewhere' && A.kind !== 'city' ? 'towns' : A.kind === 'all' ? 'japan' : 'c:' + st.pc;
   const cityLabel = cityValue === 'towns' ? 'Smaller towns' : cityValue === 'japan' ? 'All of Japan' : st.pc;
-  const kindCounts = PG.map((_, gi) => area.filter(x => x.r[4] === gi).length);
+  const kindCounts = useMemo(() => { const c = PG.map(() => 0); for (const x of area) c[x.r[4]]++; return c; }, [PG, area]);
   const subCounts: Record<string, number> = {};
   if (st.g >= 0) area.forEach(x => { if (x.r[4] === st.g) subCounts[x.r[5]] = (subCounts[x.r[5]] || 0) + 1; });
   const subNames = Object.keys(subCounts).sort((a, b) => subCounts[b] - subCounts[a] || a.localeCompare(b));
@@ -1022,36 +1076,40 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
   // and "More" for that kind's whole list. Neighborhoods and stations aren't
   // in these groups; they stay on the map and as starting points.
   const byKind = A.id === 'me' || A.kind === 'city' || A.kind === 'all';
-  const nearGroups = byKind && st.g === -1 && !st.k && !st.q
+  const nearOn = byKind && st.g === -1 && !st.k && !dq;
+  const nearGroups = useMemo(() => nearOn
     ? NEAR_GROUPS.map(([title, keys]) => {
       const gis = keys.map(k => PG.findIndex(g => g[0] === k)).filter(i => i >= 0);
       const all = shown.filter(x => gis.includes(x.r[4]));
       const top = all.slice().sort((a, b) => (b.r[8] - a.r[8]) || (A.id === 'me' ? a.d - b.d : a.r[0].localeCompare(b.r[0]))).slice(0, 2);
       return { title, g: gis.length === 1 ? gis[0] : -2, gi: gis[0], n: all.length, top };
     }).filter(x => x.n > 0)
-    : null;
+    : null, [nearOn, shown, PG, A.id]);
 
   const cardRow = card >= 0 ? PL[card] : null;
   const cardX = cardRow ? rows[card] : null;
   const walkFrom = (i: number) => { setCard(-1); setAnchor('p:' + i, { cut: 15, g: -1, k: null, q: '' }); };
 
-  const rowEl = (x: Row) => {
-    const r = x.r, m = Math.round(x.d / WALK_M_PER_MIN);
-    let pill = '';
-    if (walking) pill = m < 1 ? 'right here' : m <= 90 ? `${m} min walk` : `${(x.d / 1609).toFixed(1)} mi`;
-    else if (A.kind === 'all') pill = r[7] === 'Elsewhere' ? 'elsewhere' : r[7];
-    return (
-      <li key={x.i} data-i={x.i} className={x.i === st.sel ? 'sel' : undefined}>
-        <button type="button" className="row" aria-haspopup="dialog" onClick={() => { setCard(x.i); setSt(s => ({ ...s, sel: x.i })); }}>
-          {badge(emo(r), r[4])}
-          <span className="nm">{r[8] ? <span className="st" aria-label="One of our favorites">★ </span> : null}{r[0]}</span>
-          {pill && <span className="walk">{pill}</span>}
-          <span className="kd">{r[5]}{walking && r[7] !== A.city && r[7] !== 'Elsewhere' ? ` · ${r[7]}` : ''}</span>
-          {r[6] && <span className="nt">{r[6]}</span>}
-        </button>
-      </li>
-    );
+  const openRow = useCallback((i: number) => { setCard(i); setSt(s => ({ ...s, sel: i })); }, []);
+  const rowMode: RowMode = walking ? 'walk' : A.kind === 'all' ? 'all' : '';
+  const rowEl = (x: Row) => (
+    <PlaceItem key={x.i} x={x} sel={x.i === st.sel} mode={rowMode} city={A.city} color={PG[x.r[4]]?.[2]} bg={WASH[x.r[4]]} onOpen={openRow} />
+  );
+  // Hovering a row selects it (desktop): at most once a frame.
+  const hoverTo = useRef(-1);
+  const hoverRaf = useRef(0);
+  const onListHover = (e: React.MouseEvent) => {
+    const li = (e.target as HTMLElement).closest<HTMLElement>('li[data-i]');
+    if (!li || !window.matchMedia('(hover: hover)').matches) return;
+    hoverTo.current = +li.dataset.i!;
+    if (hoverRaf.current) return;
+    hoverRaf.current = requestAnimationFrame(() => {
+      hoverRaf.current = 0;
+      const i = hoverTo.current;
+      setSt(s => (s.sel === i ? s : { ...s, sel: i }));
+    });
   };
+  useEffect(() => () => cancelAnimationFrame(hoverRaf.current), []);
 
   const chipCls = (on: boolean, extra = '') => [on ? 'on' : '', extra].filter(Boolean).join(' ') || undefined;
 
@@ -1067,6 +1125,7 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
         : cardRow[7] === 'Elsewhere' ? 'elsewhere in Japan' : cardRow[7];
       return (
         <div className="pcard" role="dialog" aria-label={cardRow[0]}>
+          <div className="pbody">
           <div className="top">
             {badge(emo(cardRow), cardRow[4])}
             <div className="tx">
@@ -1076,6 +1135,7 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
             <button type="button" className="x" aria-label="Close" onClick={() => setCard(-1)}>×</button>
           </div>
           {cardRow[6] && <p className="nt">{cardRow[6]}</p>}
+          </div>
           <div className="btns">
             <a className="btn pri" href={cardRow[3]} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
             <button type="button" className="btn" onClick={() => walkFrom(card)}>Walk from here</button>
@@ -1103,7 +1163,7 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
             {mapLower}
             <div className="fsbar">
               {st.g !== -1 && foldEmoji ? badge(foldEmoji, foldGi, true) : null}
-              <div className="what"><b>{foldTitle}</b> · {foldWalk}<small>{[foldFrom, `${shown.length} ${shown.length === 1 ? 'place' : 'places'}`].filter(Boolean).join(' · ')}</small></div>
+              <div className="what"><b>{foldTitle}</b> · {foldWalk}<small>{[foldFrom, count(shown.length, 'place')].filter(Boolean).join(' · ')}</small></div>
               <button type="button" className="chg" onClick={() => { setFs(false); setOpen(true); if (scroller.current) scroller.current.scrollTop = 0; }}>Change</button>
             </div>
           </div>
@@ -1136,7 +1196,7 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
           <div className="ctl">
           {!st.started && <>
           <p className="ctx">{copy.ctx}</p>
-          <div className="ideas">
+          {picks.length > 0 && <div className="ideas">
             <>
               <h3>{copy.ideas}</h3>
               <div className="picks">
@@ -1151,7 +1211,7 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
                         setSt(o => ({ ...o, a: s.a!, pc: a?.city ?? o.pc, cut: s.cut, g: s.g, k: s.k, q: '', started: true, sel: -1 }));
                         requestAnimationFrame(() => { const sc = scroller.current, lh = lhRef.current; if (sc && lh) sc.scrollTop = lh.offsetTop - sc.offsetTop - 6; });
                       }}>
-                      {badge(p.emoji, gi)}<b>{p.title}</b><small>{city ? `${city} · ` : ''}{n} places</small>
+                      {badge(p.emoji, gi)}<b>{p.title}</b><small>{city ? `${city} · ` : ''}{count(n, 'place')}</small>
                     </button>
                   );
                 })}
@@ -1162,7 +1222,7 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
                 </button>
               )}
             </>
-          </div>
+          </div>}
           </>}
 
           <h3>{copy.startFrom}</h3>
@@ -1178,9 +1238,9 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
               }}>
                 <option value="japan">All of Japan</option>
                 {CITIES.slice().sort((a, b) => (cityCounts[b.city!] ?? 0) - (cityCounts[a.city!] ?? 0) || a.label.localeCompare(b.label)).map(c => (
-                  <option key={c.id} value={c.id}>{c.label} ({cityCounts[c.city!] ?? 0})</option>
+                  <option key={c.id} value={c.id}>{c.label} ({num(cityCounts[c.city!] ?? 0)})</option>
                 ))}
-                {cityCounts.Elsewhere ? <option value="towns">Smaller towns ({cityCounts.Elsewhere})</option> : null}
+                {cityCounts.Elsewhere ? <option value="towns">Smaller towns ({num(cityCounts.Elsewhere)})</option> : null}
               </select>
             </label>
           </div>
@@ -1190,7 +1250,7 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
               {spotCells.map(p => (
                 <button key={p.id} type="button" className={onSpot(p.id) ? 'on' : undefined} onClick={() => setAnchor(p.id)}>{p.label}</button>
               ))}
-              {here.length > SPOT_SHOW && !allSpots && <button type="button" className="more" onClick={() => setAllSpots(true)}>All {here.length} places ›</button>}
+              {here.length > SPOT_SHOW && !allSpots && <button type="button" className="more" onClick={() => setAllSpots(true)}>All {num(here.length)} places ›</button>}
             </div>
           )}
 
@@ -1210,11 +1270,11 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
 
           <h3>{copy.whatKind}</h3>
           <div className="chips kinds">
-            <button type="button" className={chipCls(st.g === -1)} onClick={() => go({ g: -1, k: null, started: true })}>Everything <em>{area.length}</em></button>
-            {st.g === -2 && <button type="button" className="on">{badge('⛩️', foldGi)}Sights <em>{area.filter(x => sightIdx.includes(x.r[4])).length}</em></button>}
+            <button type="button" className={chipCls(st.g === -1)} onClick={() => go({ g: -1, k: null, started: true })}>Everything <em>{num(area.length)}</em></button>
+            {st.g === -2 && <button type="button" className="on">{badge('⛩️', foldGi)}Sights <em>{num(area.filter(x => sightIdx.includes(x.r[4])).length)}</em></button>}
             {PG.map((g, gi) => kindCounts[gi] ? (
               <button key={gi} type="button" className={chipCls(st.g === gi)} onClick={() => go({ g: gi, k: null, started: true })}>
-                {badge(GROUP_EMOJI[gi], gi)}{g[1]} <em>{kindCounts[gi]}</em>
+                {badge(GROUP_EMOJI[gi], gi)}{g[1]} <em>{num(kindCounts[gi])}</em>
               </button>
             ) : null)}
           </div>
@@ -1223,7 +1283,7 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
               <button type="button" className={chipCls(!st.k)} onClick={() => go({ k: null })}>Any</button>
               {subNames.map(k => (
                 <button key={k} type="button" className={chipCls(st.k === k)} onClick={() => go({ k })}>
-                  {KIND_EMOJI[k] ? `${KIND_EMOJI[k]} ` : ''}{k} <em>{subCounts[k]}</em>
+                  {KIND_EMOJI[k] ? `${KIND_EMOJI[k]} ` : ''}{k} <em>{num(subCounts[k])}</em>
                 </button>
               ))}
             </div>
@@ -1233,15 +1293,12 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
           {st.started && <button className="restart" type="button" onClick={() => { setMsg(''); setZoomed(false); setOpen(false); setSt(START); if (scroller.current) scroller.current.scrollTop = 0; }}>{copy.startOver}</button>}
           </div>
 
-          <p className="lh" ref={lhRef}>{data ? <><span className="long">{heading}</span><span className="short">{shown.length} {shown.length === 1 ? 'place' : 'places'}</span></> : ' '}</p>
+          <p className="lh" ref={lhRef}>{data ? <><span className="long">{heading}</span><span className="short">{count(shown.length, 'place')}</span></> : ' '}</p>
           <p className="lh-note">{data ? note : ''}</p>
-          <ul className="plist" ref={listRef} onMouseOver={e => {
-            const li = (e.target as HTMLElement).closest<HTMLElement>('li[data-i]');
-            if (li && +li.dataset.i! !== st.sel && window.matchMedia('(hover: hover)').matches) setSt(s => ({ ...s, sel: +li.dataset.i! }));
-          }}>
+          <ul className="plist" ref={listRef} onMouseOver={onListHover}>
             {nearGroups ? (nearGroups.length ? nearGroups.map(ng => (
               <li key={ng.title} className="grp">
-                <h4>{ng.title} <button type="button" className="more" onClick={() => go({ g: ng.g, k: null })}>More ({ng.n}) ›</button></h4>
+                <h4>{ng.title} {ng.n > ng.top.length && <button type="button" className="more" onClick={() => go({ g: ng.g, k: null })}>More ({num(ng.n)}) ›</button>}</h4>
                 <ul className="plist">{ng.top.map(rowEl)}</ul>
               </li>
             )) : <li className="empty">Nothing to eat, drink or see within this walk. Try a longer one.</li>)

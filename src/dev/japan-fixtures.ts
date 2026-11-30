@@ -252,6 +252,8 @@ export function japanFixture(set: DataSet, real: JapanData): JapanData {
       picks: [
         { city: 'omihachiman', name: 'Kanazawa Higashi Chaya District Traditional Gold Leaf Workshop Hakuichi', short: 'You gild your own chopstick case in about forty minutes, then eat a soft serve wrapped in a whole sheet of gold leaf. 🍦✨' },
         { city: 'omihachiman', name: 'Q', short: 'Six seats.' },
+        // A pick whose place was renamed since ("Q" was "Bar Q"): skipped, with a warning at build.
+        { city: 'omihachiman', name: 'Bar Q', short: 'Six seats.' },
         { city: 'anywhere', name: 'Sumo', where: 'Tokyo, Osaka, Nagoya and Fukuoka', short: 'Once in a lifetime.' },
       ] as typeof real.FAVORITES_CARD.picks,
     },

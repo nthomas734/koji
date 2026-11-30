@@ -78,3 +78,29 @@ export function favoriteCountOf(d: JapanData): number {
 export function anywhereCountOf(d: JapanData): number {
   return d.ANYWHERE.places.length + d.ANYWHERE.late.places.length;
 }
+
+/** Places in a favorites city: its own and Marshall's picks. */
+export function cityCountOf(c: FavCity): number {
+  return c.places.length + c.marshall.length;
+}
+/** The cities the pages show: a city with nothing in it is left out, tile and
+ *  section both, so a stranger never meets an empty "0 places" city. */
+export function shownCitiesOf(d: JapanData): FavCity[] {
+  return d.FAVORITE_CITIES.filter(c => cityCountOf(c) > 0);
+}
+
+/** The favorites card's picks that still match a place. A pick whose city or
+ *  name no longer matches (a rename) is skipped and logged at build time, so a
+ *  typo never takes the page or the deploy down. */
+export function picksOf(d: JapanData) {
+  return d.FAVORITES_CARD.picks.flatMap(p => {
+    const sec = d.FAVORITE_SECTIONS.find(c => c.id === p.city);
+    const place = sec?.places.find(x => x.name === p.name);
+    if (!sec || !place) {
+      console.warn(`japan: favorites card pick not found, skipped: ${p.city} / ${p.name}`);
+      return [];
+    }
+    return [{ city: ('where' in p && p.where) || sec.name, place, short: p.short ?? place.why }];
+  });
+}
+
