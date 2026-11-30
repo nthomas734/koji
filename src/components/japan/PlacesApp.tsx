@@ -59,7 +59,7 @@ const padAll = (w: number) => (w >= 600 ? { top: 72, bottom: 32, left: 36, right
 // b: the first fit leaves out Hokkaido (still a pan away) with tighter
 //    padding, and cities under TIGHT_MIN_N places wait for a zoom step in.
 // c: both.
-const REGION_ZOOM = 6.5;
+const REGION_ZOOM = 5.5; // phone country view opens near 3 (4.5 with b); a fit to Kanto lands near 5.9
 const TIGHT_MIN_N = 5;
 const HOKKAIDO_LAT = 41; // north of this is Hokkaido
 const PAD_TIGHT = { top: 50, bottom: 26, left: 20, right: 20 };
