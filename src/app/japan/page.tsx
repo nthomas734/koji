@@ -10,6 +10,7 @@ import {
 import { fill, hueVars, placeTotal, tieLast, type PlacesData } from '@/lib/japan';
 import placesJson from '../../../public/japan/places.json';
 import { NoteToggle, SectionStrip, ShareButtons, ToTop } from '@/components/japan/JapanBits';
+import { JAPAN_GLYPHS, JAPAN_TRIPS_180, LEARN_ICON_180, homeScreen } from './icon-data';
 
 export const revalidate = 60;
 
@@ -18,6 +19,7 @@ export const metadata: Metadata = {
   description: COVER.description,
   openGraph: { title: 'Japan', description: COVER.description, type: 'website' },
   robots: { index: false, follow: false },
+  ...homeScreen('Japan Trips', '/japan-trips.webmanifest?v=1', JAPAN_TRIPS_180),
 };
 
 const PLACES = placesJson as unknown as PlacesData;
@@ -189,7 +191,7 @@ export default async function JapanPage() {
                       <span className="bd" style={{ '--c': PLACES.groups[p.place.g][2] } as React.CSSProperties} aria-hidden="true">{p.place.e}</span>
                       <span className="ft">
                         <span className="fn"><b>{p.place.name}</b><em>{p.city}</em></span>
-                        <small>{tieLast(p.short)}</small>
+                        <small>{tieLast(p.short, { hyphenBreak: true })}</small>
                       </span>
                     </span>
                   ))}
@@ -268,6 +270,18 @@ export default async function JapanPage() {
               <details className="sub hs">
                 <summary>{JAPANESE.homeScreen.summary}</summary>
                 <p>{tieLast(JAPANESE.homeScreen.body)}</p>
+                <ul className="hs-apps">
+                  {JAPANESE.homeScreen.apps.map(a => a.href && (
+                    <li key={a.name}>
+                      <a href={a.href} target="_blank" rel="noopener">
+                        {a.glyph === 'learn'
+                          ? <span className="ic" aria-hidden="true">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={LEARN_ICON_180} alt="" width={56} height={56} /></span>
+                          : <span className="ic" aria-hidden="true" dangerouslySetInnerHTML={{ __html: `<svg viewBox="0 0 100 100" focusable="false">${JAPAN_GLYPHS[a.glyph]}</svg>` }} />}
+                        <span className="nm">{a.name}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
               </details>
             </section>
             <section className="s-before">

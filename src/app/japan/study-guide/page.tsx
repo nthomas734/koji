@@ -4,12 +4,14 @@ import Link from 'next/link';
 import { GUIDE_PAGE, GUIDE_SECTIONS, GUIDE_STRIP, SHARE, type GuideRow } from '@/content/japan';
 import { hueVars } from '@/lib/japan';
 import { SectionStrip, ShareButtons, Speaker } from '@/components/japan/JapanBits';
+import { STUDY_GUIDE_180, homeScreen } from '../icon-data';
 
 export const metadata: Metadata = {
   title: 'Japanese study guide',
   description: 'The phrases for a trip, with how to say each one and when to use it.',
   openGraph: { title: 'Japanese study guide', description: 'The phrases for a trip, with how to say each one and when to use it.', type: 'website' },
   robots: { index: false, follow: false },
+  ...homeScreen('Study Guide', '/japan-study-guide.webmanifest?v=1', STUDY_GUIDE_180),
 };
 
 /** `___` drawn as a quiet blank. */

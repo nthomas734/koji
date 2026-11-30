@@ -1103,6 +1103,15 @@ approved mockup (`~/Documents/Code/mockups/koji-japan-share-page-mockups.html`):
 - `/japan/places/<group>.kml`: nine static KML files, one per group, for a
   Google My Maps import. They read only `public/japan/places.json`, never koma.
 
+Home Screen: `/japan`, `/japan/places` and `/japan/study-guide` each install
+as their own app ("Japan Trips", "Japan Map", "Study Guide"): page metadata
+via `homeScreen()` in `src/app/japan/icon-data.ts` sets a route manifest
+(`public/japan-*.webmanifest`, start_url and scope = the page), an inline
+180px touch icon and the apple-mobile-web-app-title. `/japan/favorites` and
+the rest of koji keep koji's own. Glyphs live in kura-icons.js (kura-ecosystem
+skill). The note under the Japanese cards shows a row of four icons (Japan
+Map, Study Guide, Phrasebook, Learn Japanese), each opening in a new tab.
+
 All four and the KML are noindex. Visible text never names the apps, uses
 first names only, and carries nothing from `koma_*`, verdicts, bookings or
 hotels.

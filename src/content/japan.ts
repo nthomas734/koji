@@ -100,7 +100,7 @@ export const FAVORITES_CARD = {
   picks: [
     { city: 'nara', name: 'NORR Coffee', short: 'Super nice owner and great drip options. Cozy in winter.' },
     { city: 'osaka', name: 'Bar Seven', short: 'Friendly owners, an older couple, and great soul and Motown.' },
-    { city: 'anywhere', name: 'Sumo', where: 'Osaka', short: 'Watching it live: the tradition and the quiet intensity.' },
+    { city: 'anywhere', name: 'Sumo', where: 'Osaka', short: 'Watching it live: a once-in-a-lifetime experience.' },
   ],
   more: 'See all {fav} favorites ›',
 };
@@ -118,6 +118,9 @@ export const SAVED_CARD = {
   toCome: 'link to come',
 };
 
+/** The learning app, for the "Japanese for travelers" card and its Home Screen tile. */
+const LEARN_URL = 'https://yomi-peach.vercel.app';
+
 export const JAPANESE = {
   guide: {
     title: 'Japanese study guide',
@@ -134,14 +137,23 @@ export const JAPANESE = {
     title: 'Japanese for travelers',
     line: 'A learning app for the phrases you’ll actually use. Short lessons, then practice.',
     more: 'Start learning ›',
-    url: 'https://yomi-peach.vercel.app',
+    url: LEARN_URL,
   },
   alt: { before: 'To learn the language more fully, ', link: 'AirLearn', after: ' is a good alternative.', url: 'https://apps.apple.com/us/app/airlearn-language-learning/id6479639235' },
   /** The quiet <details> line under the cards. Steps are iOS 26's (checked
    *  against MacRumors' iOS 26 how-to, 2026-11-29). */
   homeScreen: {
     summary: 'Best saved to your iPhone’s Home Screen ›',
-    body: 'They all work in Safari, but they’re made to be saved as apps: they open full screen, with no browser bars. In Safari, tap ••• next to the address bar, then Share, then Add to Home Screen. Leave “Open as Web App” on and tap Add.',
+    body: 'They all work in Safari, but they’re made to be saved as apps: they open full screen, with no browser bars. In Safari, tap ••• next to the address bar, then Share, then Add to Home Screen, then Add.',
+    /** The row of Home Screen icons under the steps, each opening its page in
+     *  a new tab. Names match each page's own Home Screen name (icon-data.ts);
+     *  the last is the learning app (JAPANESE.learn.url), shown with its own icon. */
+    apps: [
+      { name: 'Japan Map', href: '/japan/places', glyph: 'map' },
+      { name: 'Study Guide', href: '/japan/study-guide', glyph: 'guide' },
+      { name: 'Phrasebook', href: PHRASEBOOK_URL, glyph: 'phrasebook' },
+      { name: 'Learn Japanese', href: LEARN_URL, glyph: 'learn' },
+    ] as const,
   },
 };
 
