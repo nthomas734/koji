@@ -35,8 +35,8 @@ export const COVER = {
 
 /** Section tiles on phones, the strip on desktop. `{fav}` and `{places}` are filled from the data. */
 export const SECTIONS = [
-  { id: 'trips', strip: 'Trips', title: 'Our trips', line: 'Every day, hotel\u00a0and\u00a0train', hue: 'trips' },
-  { id: 'places', strip: 'Places', title: 'Places we like', line: '{fav} favorites, {places}\u00a0on\u00a0a\u00a0map', hue: 'places' },
+  { id: 'trips', strip: 'Trips', title: 'Our trips', line: 'Every day, hotel and train', hue: 'trips' },
+  { id: 'places', strip: 'Places', title: 'Places we like', line: '{fav} favorites, {places} on a map', hue: 'places' },
   { id: 'jp', strip: 'Japanese', title: 'Japanese', line: 'Phrases that help most', hue: 'jp' },
   { id: 'before', strip: 'Before you go', title: 'Before you go', line: 'What to set up before you fly', hue: 'before' },
 ] as const;
@@ -92,7 +92,8 @@ export const TRIPS_COPY = {
 
 export const FAVORITES_CARD = {
   title: 'Our favorites',
-  line: 'Places Dez and I loved in eight cities, and why.',
+  /** `{cities}` is filled from the data: "eight cities" today. */
+  line: 'Places Dez and I loved in {cities}, and why.',
   /** Three favorites shown on the main page card: section id, place name, and
    *  `short`, Nathan's reason cut to fit the card (the full why stays on the
    *  favorites page). `where` replaces the section name (sumo sits in

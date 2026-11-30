@@ -54,7 +54,23 @@ export function fill(s: string, vals: Record<string, string | number>): string {
  *  to the hundred with a plus ("500+"), so adding a place needs no copy edit.
  *  Per-group and per-city counts stay exact and don't use this. */
 export function placeTotal(n: number): string {
-  return n >= 500 ? `${Math.floor(n / 100) * 100}+` : String(n);
+  return n >= 500 ? `${num(Math.floor(n / 100) * 100)}+` : num(n);
+}
+
+/** A count as visible text, with thousands separators ("1,284"). */
+export function num(n: number): string {
+  return n.toLocaleString('en-US');
+}
+
+/** "1 place", "0 places", "1,284 places". */
+export function count(n: number, noun: string, plural = noun + 's'): string {
+  return `${num(n)} ${n === 1 ? noun : plural}`;
+}
+
+const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+/** A small count spelled out in copy ("eight"), digits from 13 on. */
+export function numberWord(n: number): string {
+  return NUMBER_WORDS[n] ?? num(n);
 }
 
 /** Keeps the last two words on one line (a no-wrap span, so a hyphenated
@@ -66,3 +82,22 @@ export function tieLast(s: string): ReactNode {
   if (!m || s.split(/\s+/).length < 4) return s;
   return createElement(Fragment, null, m[1] + ' ', createElement('span', { style: { whiteSpace: 'nowrap' } }, m[2]));
 }
+
+/** True when a title holds a word too long for a side band at full size
+ *  ("Aizuwakamatsu"): the band sets it a size down instead of cutting it. */
+export function hasLongWord(s: string, max = 10): boolean {
+  return s.split(/\s+/).some(w => w.length > max);
+}
+
+/** For short headings and labels, where `text-wrap: balance` still leaves one
+ *  word alone ("Japanese for / travelers": balance evens the lines, it doesn't
+ *  avoid orphans): the last two words go in a `.tie` span, kept on one line
+ *  from 300px up (japan.css). Narrower than that (200% zoom) the words wrap
+ *  freely, so a tie never pushes text out of its box. Skipped when the two
+ *  words are too long to sit together (`max` characters). */
+export function tie(s: string, max = 18): ReactNode {
+  const m = /^(.*\S)\s+(\S+\s+\S+)\s*$/.exec(s);
+  if (!m || m[2].length > max) return s;
+  return createElement(Fragment, null, m[1] + ' ', createElement('span', { className: 'tie' }, m[2]));
+}
+

@@ -1139,7 +1139,18 @@ hotels.
 - Layout bar: no orphan words, no cut-off labels; check 393px and 1300px. The
   side-band titles on favorites and the study guide are sticky on desktop.
   Paragraphs use `text-wrap: pretty`; where Chrome still leaves one word,
-  `tieLast()` (`src/lib/japan.ts`) keeps the last two words together. The
+  `tieLast()` (`src/lib/japan.ts`) keeps the last two words together. Short
+  headings, tile titles, place names and the study guide's phrase, English and
+  "use" lines go through `tie()` instead (balance alone still leaves "Japanese
+  for / travelers"): a `.tie` span that holds only from 300px up, so at 200%
+  zoom it never pushes text out of its box. Counts go through `num()`/`count()`
+  ("1,284 places", "1 place"). Empty data is hidden, not shown as "0": a
+  favorites city with nothing in it (`shownCitiesOf`), an empty guide section,
+  the picks box with no picks, a trip card's empty meta/line/stays; a
+  favorites-card pick that no longer matches a place is skipped with a build
+  warning (`picksOf`). The favorites card's "eight cities" is filled from the
+  shown cities. A dev-only `?data=worst|empty|one|huge` toggle
+  (`src/dev/japan-fixtures.ts`) is the regression test for all of this. The
   `/japan/places` panel never scrolls sideways (`overflow-x: hidden`, sideways
   chip rows `overscroll-behavior-x: contain`) so a swipe can't trigger Back.
 - `ONE_MAP_URL` is the viewer link of Nathan's shared Google My Maps map

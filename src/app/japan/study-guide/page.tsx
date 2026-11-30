@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { Fragment } from 'react';
 import Link from 'next/link';
-import { GUIDE_PAGE, GUIDE_SECTIONS, GUIDE_STRIP, SHARE, type GuideRow } from '@/content/japan';
-import { hueVars } from '@/lib/japan';
+import { GUIDE_PAGE, GUIDE_STRIP, SHARE, type GuideRow, type GuideSection } from '@/content/japan';
+import { getJapanData } from '@/lib/japan-data';
+import { count, hasLongWord, hueVars, tie } from '@/lib/japan';
 import { SectionStrip, ShareButtons, Speaker } from '@/components/japan/JapanBits';
 import { STUDY_GUIDE_180, homeScreen } from '../icon-data';
 
@@ -14,10 +15,11 @@ export const metadata: Metadata = {
   ...homeScreen('Study Guide', '/japan-study-guide.webmanifest?v=1', STUDY_GUIDE_180),
 };
 
-/** `___` drawn as a quiet blank. */
-function Blanks({ s }: { s: string }) {
+/** `___` drawn as a quiet blank. With `whole`, hyphenated words stay on one
+ *  line ("nan-ji"), so a syllable is never read across two lines. */
+function Blanks({ s, whole = false }: { s: string; whole?: boolean }) {
   const parts = s.split(/(_{2,})/);
-  return <>{parts.map((p, i) => (/^_{2,}$/.test(p) ? <span key={i} className="bl">{p}</span> : p))}</>;
+  return <>{parts.map((p, i) => (/^_{2,}$/.test(p) ? <span key={i} className="bl">{p}</span> : whole ? <NoBreakHyphens key={i} s={p} /> : p))}</>;
 }
 
 function SpeakBtn({ say }: { say: string }) {
@@ -34,10 +36,10 @@ function Rows({ rows }: { rows: GuideRow[] }) {
       {rows.map((r, i) => (
         <li key={i}>
           <div className="tx">
-            <span className="ph"><Blanks s={r.ph} /></span>
-            {r.pr && <span className="pr">{r.pr}</span>}
-            <span className="en"><span>{r.en}</span><span className="nat" lang="ja"><Blanks s={r.ja} /></span></span>
-            {r.use && <span className="use">{r.use}</span>}
+            <span className="ph"><Tied s={r.ph} draw={t => <Blanks s={t} whole />} /></span>
+            {r.pr && <span className="pr"><NoBreakHyphens s={r.pr} /></span>}
+            <span className="en"><span>{tie(r.en, 20)}</span><span className="nat" lang="ja"><Blanks s={r.ja} /></span></span>
+            {r.use && <span className="use">{tie(r.use, 22)}</span>}
           </div>
           <SpeakBtn say={r.ja} />
         </li>
@@ -53,7 +55,26 @@ function NoBreakHyphens({ s }: { s: string }) {
   return <>{s.split(/(\S*-\S*)/).map((p, i) => (p.includes('-') ? <span key={i} className="nobr">{p}</span> : p))}</>;
 }
 
-export default function StudyGuidePage() {
+/** The last two words of a heading or phrase in a `.tie` span (one line from
+ *  300px up, see tie() in lib/japan), each part drawn by `draw`. */
+function Tied({ s, max = 16, draw }: { s: string; max?: number; draw: (t: string) => React.ReactNode }) {
+  const m = /^(.*\S)\s+(\S+\s+\S+)\s*$/.exec(s);
+  if (!m || m[2].length > max) return <>{draw(s)}</>;
+  return <>{draw(m[1])} <span className="tie">{draw(m[2])}</span></>;
+}
+
+/** What a section holds, for its count: phrases, or the particles. */
+function sectionCount(s: GuideSection): string {
+  const n = s.particles?.length ?? s.rows?.length ?? 0;
+  // The noun stays the one written in the content ("phrases", "example", "particles").
+  const noun = s.count.replace(/^[\d,]+\s*/, '').replace(/s$/, '') || 'phrase';
+  return count(n, noun);
+}
+const hasContent = (s: GuideSection) => !!(s.rows?.length || s.particles?.length || s.hear?.length);
+
+export default async function StudyGuidePage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  // A section with nothing in it is left out, strip and all.
+  const GUIDE_SECTIONS = (await getJapanData(searchParams)).GUIDE_SECTIONS.filter(hasContent);
   return (
     <div className="kp guide">
       <Speaker />
@@ -61,7 +82,7 @@ export default function StudyGuidePage() {
         <Link className="back" href="/japan">‹ Japan</Link>
         <section className="cover small">
           <div className="nat" lang="ja">{GUIDE_PAGE.kanji}</div>
-          <h1>{GUIDE_PAGE.title}</h1>
+          <h1>{tie(GUIDE_PAGE.title)}</h1>
           <p>{GUIDE_PAGE.line}</p>
         </section>
         <SectionStrip className="line cities" label="Sections"
@@ -69,7 +90,7 @@ export default function StudyGuidePage() {
 
         {GUIDE_SECTIONS.map(s => (
           <section key={s.id} className="city gs" id={s.id} style={hueVars(s.hue) as React.CSSProperties}>
-            <header className="ch"><div className="chs"><h2><NoBreakHyphens s={s.title} /></h2><span className="ct">{s.count}</span></div></header>
+            <header className="ch"><div className="chs"><h2 className={hasLongWord(s.title) ? 'long' : undefined}><Tied s={s.title} draw={t => <NoBreakHyphens s={t} />} /></h2><span className="ct">{sectionCount(s)}</span></div></header>
             <div className="cb">
               {s.id === 'sent' && <>
                 <p className="lead">{GUIDE_PAGE.order.lead}</p>
@@ -104,7 +125,7 @@ export default function StudyGuidePage() {
                       <span className="pk" lang="ja">{p.kana}</span>
                       <span className="pm">{p.reading}</span>
                       <span className="pu">{p.use}</span>
-                      <span className="px"><span className="ph2"><Blanks s={p.ex} /></span><span className="nat" lang="ja"><Blanks s={p.exJa} /></span></span>
+                      <span className="px"><span className="ph2"><Blanks s={p.ex} whole /></span><span className="nat" lang="ja"><Blanks s={p.exJa} /></span></span>
                       <SpeakBtn say={p.exJa} />
                     </li>
                   ))}

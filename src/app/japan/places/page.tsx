@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ONE_MAP_URL, PLACES_PAGE, PLACES_SKEW } from '@/content/japan';
-import { fill, placeTotal, type PlacesData } from '@/lib/japan';
-import placesJson from '../../../../public/japan/places.json';
+import { fill, placeTotal } from '@/lib/japan';
+import { getJapanData } from '@/lib/japan-data';
 import { PlacesApp } from '@/components/japan/PlacesApp';
 import { MapSwitcher } from '@/components/japan/MapSwitcher';
-import { OTHER_MAPS } from '@/content/maps';
 import { JAPAN_MAP_180, homeScreen } from '../icon-data';
 
 export const metadata: Metadata = {
@@ -18,9 +17,9 @@ export const metadata: Metadata = {
 
 // Only the count is read here; the page fetches /japan/places.json itself,
 // so the 90 KB of places stays out of the HTML and the JS bundle.
-const COUNT = placeTotal((placesJson as unknown as PlacesData).places.length);
-
-export default function PlacesPage() {
+export default async function PlacesPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const { places, placesUrl, OTHER_MAPS } = await getJapanData(searchParams);
+  const COUNT = placeTotal(places.places.length);
   const P = PLACES_PAGE;
   return (
     <div className="kp everything">
@@ -31,6 +30,7 @@ export default function PlacesPage() {
           <p>{fill(P.line, { places: COUNT })}</p>
         </header>
         <PlacesApp
+          src={placesUrl}
           picks={P.picks}
           copy={{
             ideas: P.ideas, startOver: P.startOver, startFrom: P.startFrom, howFar: P.howFar, whatKind: P.whatKind,

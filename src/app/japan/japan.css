@@ -74,12 +74,12 @@
 .jp-root .cover::before { content: ""; position: absolute; width: 150px; height: 150px; border-radius: 50%; background: var(--sun); right: 22px; top: -40px; }
 .jp-root .cover::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 7px; background: var(--indigo); }
 .jp-root .cover .nat { position: relative; font-family: var(--jp); font-size: 18px; }
-.jp-root .cover h1 { position: relative; font-family: var(--serif); font-weight: 400; font-size: 54px; line-height: 0.95; letter-spacing: -0.035em; margin: 2px 0 12px; }
+.jp-root .cover h1 { position: relative; font-family: var(--serif); font-weight: 400; font-size: clamp(32px, 16vw, 54px); line-height: 0.95; letter-spacing: -0.035em; margin: 2px 0 12px; text-wrap: balance; }
 .jp-root .cover p { position: relative; margin: 0; font-size: 15.5px; color: var(--ink-2); max-width: 46ch; }
 .jp-root .cover .from { margin-top: 10px; font-family: var(--serif); font-style: italic; font-weight: 300; font-size: 16px; color: var(--indigo); }
 .jp-root .cover.small { padding-top: 58px; }
 .jp-root .cover.small::before { width: 112px; height: 112px; top: -34px; }
-.jp-root .cover.small h1 { font-size: 42px; }
+.jp-root .cover.small h1 { font-size: clamp(28px, 14.5vw, 42px); }
 
 /* section strip */
 .jp-root .line { display: flex; overflow-x: auto; scrollbar-width: none; margin: 14px -16px 0; padding: 8px 16px; position: sticky; top: 0; background: var(--bg); z-index: 3; }
@@ -96,13 +96,18 @@
 .jp-root .trips { display: grid; gap: 12px; }
 .jp-root .trip { border-radius: var(--r); overflow: hidden; background: var(--surface); border: 1.5px solid var(--border); min-width: 0; }
 .jp-root .trip .band { background: var(--t); color: var(--tf); padding: 10px 14px 9px; display: block; }
-.jp-root .trip .band b { display: block; font-family: var(--serif); font-weight: 400; font-size: 20px; line-height: 1.15; color: var(--white); letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jp-root .trip .band .mono { display: block; margin-top: 3px; color: var(--tf); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The trip's name is how the cards are told apart, so it wraps (balanced)
+   rather than being cut; the meta line under it may take two lines. */
+.jp-root .trip .band b { display: block; font-family: var(--serif); font-weight: 400; font-size: 20px; line-height: 1.15; color: var(--white); letter-spacing: -0.015em; overflow-wrap: break-word; text-wrap: balance; }
+.jp-root .trip .band .mono { display: block; margin-top: 3px; color: var(--tf); overflow-wrap: break-word; text-wrap: pretty; }
 .jp-root .secs { display: none; }
 .jp-root .jump { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
 .jp-root .jump a { display: grid; gap: 1px; min-width: 0; text-decoration: none; padding: 8px 10px 8px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--c); color: var(--ink); cursor: pointer; }
-.jp-root .jump a b { font-family: var(--serif); font-weight: 400; font-size: 16px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jp-root .jump a span { font-family: var(--mono); font-size: 11px; line-height: 1.35; color: var(--ink-3); }
+.jp-root .jump a b { font-family: var(--serif); font-weight: 400; font-size: 16px; line-height: 1.15; overflow-wrap: break-word; text-wrap: balance; }
+.jp-root .jump a span { font-family: var(--mono); font-size: 11px; line-height: 1.35; color: var(--ink-3); text-wrap: balance; }
+/* At 200% zoom a phone is under 300px wide: one tile per row, so the titles
+   stay whole. */
+@media (max-width: 299px) { .jp-root .jump { grid-template-columns: minmax(0, 1fr); } }
 .jp-root .jump a { align-content: start; }
 .jp-root .duo { display: flex; flex-direction: column; }
 .jp-root .duo .col { display: contents; }
@@ -115,7 +120,12 @@
 .jp-root .stays { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 4px; align-content: start; }
 .jp-root .trip .body .stays { margin: 8px 0 10px; }
 .jp-root .stays .st { min-width: 0; text-decoration: none; color: var(--ink); display: grid; gap: 1px; padding: 7px 9px 7px; border-radius: 10px; background: color-mix(in srgb, var(--t) 7%, var(--surface)); border-top: 3px solid var(--sc); }
-.jp-root .stays .st b { font-family: var(--serif); font-weight: 400; font-size: 14px; line-height: 1.15; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A long place name ("Kotohira (Konpira-san)") takes a second line rather
+   than an ellipsis; a single word too long for the tile breaks inside it. */
+.jp-root .stays .st b { font-family: var(--serif); font-weight: 400; font-size: 14px; line-height: 1.15; color: var(--ink); overflow-wrap: break-word; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; hyphens: auto; }
+/* One word longer than nine letters ("Aizuwakamatsu") is set a size down so it
+   fits whole on a phone; past that it hyphenates. */
+.jp-root .stays .st.long b { font-size: 12.5px !important; letter-spacing: -0.01em; }
 .jp-root .stays .part { grid-column: 1 / -1; font-size: 12.5px; color: var(--ink-3); padding-top: 2px; }
 .jp-root .trip .stays .st:not(.more) { background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--sc); }
 .jp-root .stays .st[data-over] { display: none; }
@@ -173,7 +183,7 @@
 .jp-root .jp-guide .more { font-weight: 700; font-size: 14px; color: var(--s-jp-ink); margin-top: 2px; }
 .jp-root .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
 .jp-root .tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 13px 14px 14px; min-width: 0; display: flex; flex-direction: column; gap: 4px; text-decoration: none; }
-.jp-root .tile b { font-family: var(--serif); font-weight: 500; font-size: 19px; line-height: 1.15; }
+.jp-root .tile b { font-family: var(--serif); font-weight: 500; font-size: 19px; line-height: 1.15; text-wrap: balance; }
 .jp-root .tile span { font-size: 13.5px; color: var(--ink-2); }
 .jp-root .tile .tbc-tag { margin: auto 0 0; align-self: flex-start; }
 .jp-root .tile.guide { background: var(--paper); position: relative; overflow: hidden; padding-top: 46px; }
@@ -219,13 +229,16 @@
 .jp-root .favlead .fn { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
 .jp-root .favlead .fn b { font-weight: 800; font-size: 15px; color: var(--ink); }
 .jp-root .favlead .fn em { font-style: normal; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: var(--ink-3); }
-.jp-root .favlead .ft small { font-size: 13.5px; line-height: 1.4; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.jp-root .favlead .ft small { font-size: 13.5px; line-height: 1.4; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .jp-root .favlead .stays { margin: 4px 0 2px; }
 .jp-root .favlead { container: fl / inline-size; }
 /* Phones: a little more room so the longest tile names (Anywhere, Nagasaki) fit. */
 @container fl (max-width: 400px) { .jp-root .favlead .stays.tight .st { padding-left: 5px; padding-right: 4px; } .jp-root .favlead .stays .st b { font-size: 13.5px; } }
 @container fl (max-width: 300px) { .jp-root .favlead .stays, .jp-root .favlead .fx { margin-left: -8px; margin-right: -8px; } .jp-root .favlead .stays .st { padding-left: 5px; padding-right: 5px; } .jp-root .favlead .stays .st b { font-size: 13px; } .jp-root .favlead .stays .st small { font-size: 10.5px; letter-spacing: 0; } }
 @container fl (min-width: 560px) { .jp-root .favlead .stays { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
+/* Nine across in a mid-width card leaves about 62px a tile: a size down so
+   "Anywhere" fits whole. */
+@container fl (min-width: 560px) and (max-width: 720px) { .jp-root .favlead .stays .st { padding-left: 5px; padding-right: 4px; } .jp-root .favlead .stays .st b { font-size: 12.5px; letter-spacing: -0.01em; } }
 .jp-root .stays.tight .st { padding-left: 6px; padding-right: 6px; }
 .jp-root .stays.tight .st small { letter-spacing: 0.01em; }
 .jp-root .favlead .d { font-size: 14.5px; color: var(--ink-2); }
@@ -301,22 +314,26 @@
 .jp-root .evp { display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--bg); }
 .jp-root .ev-h { flex: none; padding: 10px 16px 8px; display: flex; align-items: center; gap: 10px; }
 .jp-root .ev-h .back { margin: 0; }
-.jp-root .ev-h h1 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 21px; line-height: 1.1; letter-spacing: -0.01em; }
+.jp-root .ev-h h1 { margin: 0; min-width: 0; font-family: var(--serif); font-weight: 500; font-size: clamp(17px, 5.5vw, 21px); line-height: 1.1; letter-spacing: -0.01em; }
 .jp-root .ev-h p { display: none; }
 /* The title is the map switcher (MapSwitcher): title + round chevron in one
    button; the card drops under the title, over the map. The city markers
    carry z-indexes in the hundreds, so the map is its own stacking context. */
 .jp-root .mapw { isolation: isolate; }
 .jp-root .msw { position: relative; min-width: 0; z-index: 30; }
-.jp-root .msw-btn { font: inherit; color: inherit; letter-spacing: inherit; background: none; border: 0; padding: 0; margin: 0; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
+.jp-root .msw-btn { font: inherit; color: inherit; letter-spacing: inherit; background: none; border: 0; padding: 0; margin: 0; display: inline-flex; align-items: center; gap: 6px; min-width: 0; cursor: pointer; text-align: left; text-wrap: balance; -webkit-tap-highlight-color: transparent; }
 .jp-root .msw-chev { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); display: grid; place-items: center; color: var(--ink-2); box-sizing: border-box; transition: transform .15s ease; }
 .jp-root .msw-btn[aria-expanded="true"] .msw-chev { transform: rotate(180deg); }
-.jp-root .msw-card { position: absolute; left: 0; top: calc(100% + 8px); width: 236px; box-sizing: border-box; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 14px 34px var(--frame-shadow); padding: 6px; font-family: var(--sans); }
-.jp-root .msw-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; font-size: 14px; font-weight: 700; line-height: 1.2; color: var(--ink); text-decoration: none; cursor: pointer; white-space: nowrap; outline: none; }
-.jp-root .msw-row span { font-weight: 600; font-size: 12px; color: var(--ink-3); display: inline-flex; align-items: center; gap: 4px; }
+/* As wide as its longest row, between 236 and 320px and never wider than the
+   screen; past that a name wraps. MapSwitcher slides it left to stay on
+   screen and caps its height to the room below; it scrolls inside. */
+.jp-root .msw-card { position: absolute; left: 0; top: calc(100% + 8px); width: max-content; min-width: min(236px, calc(100vw - 20px)); max-width: min(320px, calc(100vw - 20px)); max-height: calc(100dvh - 120px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 14px 34px var(--frame-shadow); padding: 6px; font-family: var(--sans); }
+.jp-root .msw-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; font-size: 14px; font-weight: 700; line-height: 1.2; color: var(--ink); text-decoration: none; cursor: pointer; outline: none; }
+.jp-root .msw-row .nm { min-width: 0; overflow-wrap: break-word; text-wrap: balance; }
+.jp-root .msw-row .ct { flex: none; white-space: nowrap; font-weight: 600; font-size: 12px; color: var(--ink-3); display: inline-flex; align-items: center; gap: 4px; }
 .jp-root .msw-row i { font-style: normal; font-size: 10px; transform: translateY(-1px); }
 .jp-root .msw-row.on { background: var(--bg); cursor: default; }
-.jp-root .msw-row.on span { color: var(--green-ink); font-weight: 800; }
+.jp-root .msw-row.on .ct { color: var(--green-ink); font-weight: 800; }
 .jp-root a.msw-row:hover, .jp-root .msw-row:focus-visible { background: var(--bg); }
 .jp-root .msw-row:focus-visible { box-shadow: inset 0 0 0 2px var(--border-mid); }
 .jp-root .msw-sep { height: 1px; background: var(--border); margin: 4px 8px; }
@@ -394,7 +411,8 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 .jp-root .from2 select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; -webkit-appearance: none; appearance: none; }
 .jp-root .from2 .citysel:focus-within { outline: 2px solid var(--indigo-h); outline-offset: 2px; }
 .jp-root .spots { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
-.jp-root .spots button { min-width: 0; font: inherit; font-weight: 600; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+/* A long name takes two lines (then an ellipsis) rather than one cut line. */
+.jp-root .spots button { min-width: 0; font: inherit; font-weight: 600; font-size: 14px; line-height: 1.25; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px; text-align: left; overflow-wrap: break-word; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; cursor: pointer; }
 .jp-root .spots button.on { background: var(--ink); border-color: var(--ink); color: var(--white); }
 .jp-root .spots button.more { color: var(--green-ink); font-weight: 700; background: transparent; border-style: dashed; border-color: var(--border-mid); }
 .jp-root .lh { margin: 16px 0 2px; font-family: var(--serif); font-weight: 500; font-size: 19px; line-height: 1.25; color: var(--ink); text-wrap: balance; }
@@ -407,7 +425,7 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 .jp-root .plist .nm { font-weight: 700; font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
 .jp-root .plist .nm .st { color: var(--fav); }
 .jp-root .plist .kd { grid-column: 2; font-size: 12.5px; color: var(--ink-3); }
-.jp-root .plist .nt { grid-column: 2 / -1; font-size: 13px; color: var(--ink-2); }
+.jp-root .plist .nt { grid-column: 2 / -1; font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
 .jp-root .plist .walk { grid-column: 3; grid-row: 1; font-size: 12px; font-weight: 700; color: var(--green-ink); background: var(--green-wash); border-radius: 12px; padding: 3px 8px; white-space: nowrap; }
 .jp-root .plist li.sel a, .jp-root .plist li.sel .row { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .jp-root .plist .empty { font-size: 14px; color: var(--ink-3); padding: 10px 2px; }
@@ -423,7 +441,7 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
   .jp-root .evp { height: 100vh; height: 100dvh; max-width: 1228px; margin: 0 auto; padding: 0 24px 20px; box-sizing: border-box; }
   .jp-root .ev-h { padding: 22px 0 6px; flex-wrap: wrap; }
   .jp-root .ev-h h1 { font-size: 34px; }
-  .jp-root .msw-card { width: 240px; }
+  .jp-root .msw-card { min-width: 240px; }
   .jp-root .msw-chev { width: 26px; height: 26px; }
   .jp-root .ev-h p { display: block; flex-basis: 100%; margin: 0; font-size: 14.5px; color: var(--ink-2); }
   .jp-root .ev-app { display: grid; grid-template-columns: 420px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 16px; margin-top: 10px; }
@@ -492,11 +510,13 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 }
 
 /* ===== favorites ===== */
-.jp-root .back { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 14.5px; color: var(--ink-2); text-decoration: none; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 6px 13px 6px 10px; margin-bottom: 12px; cursor: pointer; }
+.jp-root .back { display: inline-flex; flex: none; white-space: nowrap; align-items: center; gap: 4px; font-weight: 700; font-size: 14.5px; color: var(--ink-2); text-decoration: none; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 6px 13px 6px 10px; margin-bottom: 12px; cursor: pointer; }
 .jp-root .fav .foot .back { margin-bottom: 0; }
 .jp-root .city { margin-top: 26px; }
 .jp-root .ch { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; background: var(--c); color: var(--white); border-radius: var(--r) var(--r) 0 0; padding: 14px 16px 12px; }
-.jp-root .ch h2 { margin: 0 !important; font-size: 26px !important; color: var(--white); }
+.jp-root .ch h2 { margin: 0 !important; font-size: 26px !important; color: var(--white); overflow-wrap: break-word; min-width: 0; max-width: 100%; }
+/* A band title with a word too long for it ("Aizuwakamatsu") is set a size down (hasLongWord). */
+.jp-root .ch h2.long { font-size: 20px !important; }
 .jp-root .ch .ct { font-family: var(--mono); font-size: 12.5px; }
 .jp-root .ch .kj { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-family: var(--jp); font-size: 44px; line-height: 1; opacity: 0.22; pointer-events: none; white-space: nowrap; }
 /* Phones: keep the name and count clear of the kanji watermark on the right
@@ -513,7 +533,7 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 .jp-root .pl .nm { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
 .jp-root .pl .nm a { font-weight: 800; font-size: 16px; line-height: 1.3; color: var(--ci); text-decoration: none; overflow-wrap: anywhere; }
 .jp-root .pl .nm a::after { content: "\00a0›"; font-weight: 700; color: color-mix(in srgb, var(--ci) 55%, transparent); }
-.jp-root .pl .kn { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: var(--ink-3); white-space: nowrap; }
+.jp-root .pl .kn { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: var(--ink-3); min-width: 0; overflow-wrap: break-word; }
 .jp-root .pl .why { display: block; font-size: 14.5px; line-height: 1.5; color: var(--ink); margin-top: 3px; overflow-wrap: anywhere; text-wrap: pretty; }
 .jp-root .pl .why.tbd { display: table; font-size: 13px; font-weight: 700; color: var(--soon); border: 1px dashed var(--border-mid); border-radius: 20px; padding: 1px 9px; margin-top: 5px; }
 .jp-root .pl .prac { display: block; font-size: 13px; line-height: 1.45; color: var(--ink-3); margin-top: 6px; padding-left: 9px; border-left: 2px solid color-mix(in srgb, var(--c) 35%, transparent); overflow-wrap: anywhere; }
@@ -570,6 +590,7 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
   .jp-root .fav .city .chs { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 16px; }
   .jp-root .fav .ch .kj { position: static; transform: none; font-size: 34px; opacity: 0.32; margin-bottom: 4px; }
   .jp-root .fav .ch h2 { font-size: 24px !important; line-height: 1.1; text-wrap: balance; }
+  .jp-root .fav .ch h2.long { font-size: 19px !important; }
   .jp-root .fav .ch .ct { font-size: 12px; }
   .jp-root .fav .cb { padding: 6px 22px 12px; }
   .jp-root .fav .pl { grid-template-columns: 28px minmax(0, 1fr); column-gap: 10px; padding: 9px 0; }
@@ -601,9 +622,9 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 .jp-root .rows li:first-child { border-top: 0; }
 .jp-root .rows .ph { font-family: var(--serif); font-weight: 500; font-size: 21px; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; text-wrap: balance; }
 .jp-root .rows .pr { font-family: var(--mono); font-size: 13px; line-height: 1.4; color: var(--ci); overflow-wrap: anywhere; }
-.jp-root .rows .en { display: flex; flex-wrap: wrap; column-gap: 8px; font-size: 14.5px; line-height: 1.4; color: var(--ink-2); }
+.jp-root .rows .en { display: flex; flex-wrap: wrap; column-gap: 8px; font-size: 14.5px; line-height: 1.4; color: var(--ink-2); text-wrap: pretty; }
 .jp-root .rows .nat { font-family: var(--jp); color: var(--ink-3); }
-.jp-root .rows .use { font-size: 13.5px; line-height: 1.45; color: var(--ink-3); }
+.jp-root .rows .use { font-size: 13.5px; line-height: 1.45; color: var(--ink-3); text-wrap: pretty; }
 .jp-root .bl { letter-spacing: 0.05em; color: var(--ink-3); }
 .jp-root .hear { margin: 8px -16px -12px; padding: 12px 16px 6px; background: var(--cw); border-radius: 0 0 var(--r) var(--r); }
 .jp-root .hear h3 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 18px; color: var(--ci); }
@@ -630,7 +651,10 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 .jp-root .gs .ct { white-space: nowrap; }
 .jp-root .city .chs { display: contents; }
 .jp-root .nobr { white-space: nowrap; }
-.jp-root .gs .ch h2 { display: block; }
+/* tie() / Tied: the last two words of a short heading on one line, so it never
+   ends on one word alone; under 300px (200% zoom) they may wrap. */
+@media (min-width: 300px) { .jp-root .tie { white-space: nowrap; } }
+.jp-root .gs .ch h2 { display: block; text-wrap: balance; }
 
 @container kp (min-width: 900px) {
   .jp-root .gs .rows { columns: 2; column-gap: 32px; }
@@ -643,7 +667,8 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
   .jp-root .city.gs { grid-template-columns: 188px minmax(0, 1fr); }
   .jp-root .gs .ch { min-height: 0; display: block; overflow: clip; padding: 16px 16px 16px; }
   .jp-root .gs .chs { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 68px; }
-  .jp-root .gs .ch h2 { font-size: 21px !important; line-height: 1.15; }
+  .jp-root .gs .ch h2 { font-size: 20px !important; line-height: 1.15; }
+  .jp-root .gs .ch h2.long { font-size: 18px !important; }
   .jp-root .gs .ch .ct { font-size: 12px; opacity: 0.9; }
   /* A step down from the phone scale: the phrase and its sound on one line,
      tighter rows, so a long section shows about twice as many rows. */
@@ -667,7 +692,9 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 }
 
 /* ── /japan/places: the MapLibre map ─────────────────────────────────────── */
-.jp-root .mapw .ml { position: absolute; inset: 0; }
+/* Its own layer (z-index 0), so the markers inside it (city circles up to
+   1000, the selected name at 2000) stay under the buttons and place card. */
+.jp-root .mapw .ml { position: absolute; inset: 0; z-index: 0; }
 .jp-root .mapw .ml canvas { outline: none; }
 .jp-root .mapw .near-me, .jp-root .mapw .zoomout, .jp-root .mapw .msg { z-index: 2; }
 /* Top-left corner: the full-screen button (phones), "‹ List" in full
@@ -702,7 +729,9 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 /* The start's name sits in the map's corner, not beside the dot, so it never covers a pin. */
 .jp-root .mapw .startlab { position: absolute; left: 10px; bottom: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 64px); font-size: 12px; font-weight: 800; color: var(--ink); background: var(--surface); border-radius: 12px; padding: 4px 10px 4px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 6px var(--frame-shadow); }
 .jp-root .mapw .startlab::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
-.jp-root .jp-tag { font-size: 12px; font-weight: 800; color: var(--ink); background: var(--surface); border-radius: 10px; padding: 3px 8px; white-space: nowrap; box-shadow: 0 1px 6px var(--frame-shadow); pointer-events: none; }
+/* The selected place's name: over the city circles and their names (their
+   markers carry z-indexes up to 1000), and kept inside the map by PlacesApp. */
+.jp-root .jp-tag { z-index: 2000; font-size: 12px; font-weight: 800; color: var(--ink); background: var(--surface); border-radius: 10px; padding: 3px 8px; white-space: nowrap; box-shadow: 0 1px 6px var(--frame-shadow); pointer-events: none; }
 .jp-root .ev-foot .allmap.live { color: var(--green-ink); }
 
 /* Jump targets clear the sticky strip */
@@ -752,7 +781,13 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 }
 
 /* B: the place card over the bottom of the map. */
-.jp-root .mapw .pcard { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 3; background: var(--white, #fff); color: var(--ink); border-radius: 18px; padding: 13px 14px 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); max-height: calc(100% - 64px); overflow-y: auto; box-sizing: border-box; }
+/* The two buttons always show: the name and note scroll above them when the
+   map is short (F), by touch too, though the map itself takes every touch. */
+.jp-root .mapw .pcard { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 3; background: var(--white, #fff); color: var(--ink); border-radius: 18px; padding: 13px 14px 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); max-height: calc(100% - 64px); box-sizing: border-box; display: flex; flex-direction: column; touch-action: pan-y; }
+.jp-root .pcard .pbody { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding-bottom: 10px;
+  /* The bottom padding fades: blank when everything fits, a fading line
+     (more below) when the note scrolls. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 12px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 12px), transparent); }
 .jp-root .pcard .top { display: flex; gap: 10px; align-items: flex-start; }
 .jp-root .pcard .bd { flex: none; }
 .jp-root .pcard .tx { flex: 1; min-width: 0; }
@@ -760,9 +795,10 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 .jp-root .pcard h3 .st { color: var(--fav); }
 .jp-root .pcard .meta { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
 .jp-root .pcard .x { flex: none; margin: -6px -6px 0 0; width: 36px; height: 36px; font: inherit; font-size: 22px; line-height: 1; color: var(--ink-3); background: none; border: 0; cursor: pointer; }
-.jp-root .pcard .nt { font-size: 13.5px; line-height: 1.4; margin: 8px 0 0; color: var(--ink-2); }
-.jp-root .pcard .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-.jp-root .pcard .btn { display: block; box-sizing: border-box; font: inherit; border-radius: 12px; padding: 10px 8px; text-align: center; font-weight: 700; font-size: 13.5px; border: 1px solid var(--border-mid); background: var(--surface); color: var(--ink); text-decoration: none; cursor: pointer; }
+.jp-root .pcard .nt { font-size: 13.5px; line-height: 1.4; margin: 8px 0 0; color: var(--ink-2); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.jp-root .pcard .btns { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 2px; }
+.jp-root .pcard .btn { display: block; min-width: 0; box-sizing: border-box; font: inherit; border-radius: 12px; padding: 10px 8px; text-align: center; font-weight: 700; font-size: 13.5px; white-space: normal; overflow-wrap: break-word; border: 1px solid var(--border-mid); background: var(--surface); color: var(--ink); text-decoration: none; cursor: pointer; }
+@media (max-width: 359px) { .jp-root .pcard .btn { padding: 10px 4px; font-size: 13px; } }
 .jp-root .pcard .btn.pri { background: var(--ink); color: var(--white, #fff); border-color: var(--ink); }
 
 /* C: Near me, by kind. */
@@ -771,4 +807,42 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 .jp-root .plist .grp .more { font: inherit; font-family: var(--sans, inherit); font-size: 12.5px; font-weight: 700; color: var(--green-ink); background: none; border: 0; padding: 4px 0 4px 8px; cursor: pointer; white-space: nowrap; }
 @container kp (min-width: 900px) {
   .jp-root .mapw .pcard { left: auto; right: 14px; bottom: 14px; width: 400px; }
+}
+
+/* Narrow screens. Under 360px the places card's nine counts and the Japanese
+   tiles are a size down so their labels fit whole. Under 300px (a phone at
+   200% zoom) two-across grids go one or two across, so nothing is cut. */
+@media (max-width: 359px) {
+  /* "Kurashiki", "Kanazawa" whole in a 320px trip card's stay tiles. */
+  .jp-root .stays .st { padding-left: 6px; padding-right: 5px; }
+  .jp-root .stays .st b { font-size: 13.5px; letter-spacing: -0.01em; }
+  .jp-root .allp .kb { column-gap: 4px; }
+  .jp-root .allp .kb span { grid-template-columns: 24px minmax(0, 1fr); column-gap: 5px; }
+  .jp-root .allp .kb i { width: 24px; height: 24px; font-size: 13px; }
+  .jp-root .allp .kb small { font-size: 11px; }
+  .jp-root .tile { padding-left: 12px; padding-right: 12px; }
+  .jp-root .tile b { font-size: 17.5px; }
+}
+@media (max-width: 359px) {
+  /* "Coffee around Shibuya" needs three lines in a 320px tile. */
+  .jp-root .picks b { -webkit-line-clamp: 3; }
+}
+@media (max-width: 339px) {
+  .jp-root .picks button { column-gap: 6px; padding: 11px 8px; }
+  .jp-root .picks b { font-size: 14px; }
+}
+@media (max-width: 299px) {
+  .jp-root .stays, .jp-root .favlead .stays { grid-template-columns: minmax(0, 1fr); }
+  .jp-root .stays .st[data-over] { display: grid; }
+  .jp-root .stays .st.more { display: none; }
+  .jp-root .picks, .jp-root .from2, .jp-root .spots, .jp-root .tiles { grid-template-columns: minmax(0, 1fr); }
+  .jp-root .walks { grid-template-columns: minmax(0, 1fr); }
+  .jp-root .allp .kb { grid-template-columns: minmax(0, 1fr); }
+  .jp-root .pcard .top > .bd { display: none; }
+  .jp-root .pcard h3 { font-size: 15px; overflow-wrap: break-word; }
+  .jp-root .pcard .btns { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .jp-root .pcard .btn { padding: 8px 6px; }
+  .jp-root .rows .ph { font-size: 17px; }
+  .jp-root .rows li { column-gap: 8px; }
+  .jp-root .speak { width: 32px; height: 32px; }
 }
