@@ -100,7 +100,7 @@ export const FAVORITES_CARD = {
   picks: [
     { city: 'nara', name: 'NORR Coffee', short: 'Super nice owner and great drip options. Cozy in winter.' },
     { city: 'osaka', name: 'Bar Seven', short: 'Friendly owners, an older couple, and great soul and Motown.' },
-    { city: 'anywhere', name: 'Sumo', where: 'Osaka', short: 'One of a kind: the tradition and the quiet intensity.' },
+    { city: 'anywhere', name: 'Sumo', where: 'Osaka', short: 'Watching it live: the tradition and the quiet intensity.' },
   ],
   more: 'See all {fav} favorites ›',
 };
