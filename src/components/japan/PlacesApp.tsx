@@ -8,12 +8,15 @@
 // only here, after the list has rendered.
 //
 // Map rules (from the owner's review of the mockup's All of Japan view):
-// - Clusters are MapLibre's own, with a radius wide enough that neighbouring
-//   cities merge instead of touching. The count sits inside the circle; the
-//   city name is a symbol beside it with collision on, so a name that would
-//   overlap a circle, a pin or another name is dropped, never drawn on top.
-//   Each cluster also places a transparent box the size of its circle, which
-//   is what keeps names (ours and the basemap's) off it.
+// - The country view (below COUNTRY_ZOOM) draws one circle per city from
+//   data.cities: the count is that city's places in the list, the spot is the
+//   city's median. On a small map, neighbouring cities (Osaka, Kyoto, Nara)
+//   would sit on top of each other, so the circles are nudged apart in screen
+//   space, with a thin line back to the real spot when one moved far. The
+//   name sits beside its circle wherever it fits; a name that would overlap a
+//   circle or another name is hidden, never drawn on top, and the circle stays.
+//   Places outside any city ("Elsewhere") show as small dots of their own.
+// - From city zoom in, MapLibre's own clusters take over.
 // - Pins and clusters share one scale (radius 13 to 22, favorites 16).
 // - Every fit pads clear of the Near me button and the edges.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -42,7 +45,11 @@ const COUNTRY_ZOOM = 7.5;  // below this, a cluster is a city: tapping it starts
 // circles when there's space; a phone's 260px map can't spare that, and
 // there the names fit as is.
 const PAD = { top: 70, bottom: 50, left: 36, right: 36 };
-const padAll = (w: number) => (w >= 600 ? { top: 72, bottom: 32, left: 36, right: 100 } : { top: 70, bottom: 26, left: 30, right: 30 });
+const padAll = (w: number) => (w >= 600 ? { top: 72, bottom: 32, left: 36, right: 100 } : { top: 60, bottom: 44, left: 30, right: 30 });
+
+const START: St = { a: 'japan', pc: 'Tokyo', cut: 30, g: -1, k: null, q: '', sel: -1, me: null, meCity: null, local: false, started: false };
+/** A readable, stable id for a place in the address: "Kyoto Station" → "kyoto-station". */
+const slugify = (s: string) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
 type AnchorKind = 'all' | 'city' | 'place';
 interface Anchor { id: string; label: string; kind: AnchorKind; city?: string; la?: number; lo?: number; sub?: string }
@@ -143,9 +150,135 @@ function bbox(pts: [number, number][]): [[number, number], [number, number]] {
   return [[w, s], [e, n]];
 }
 
+// ── city circles for the country view ────────────────────────────────────────
+// One DOM marker per city: a white circle with a ring in its main group's
+// colour, a halo, the count inside and the name beside it. layoutCities runs
+// on every map move below COUNTRY_ZOOM: it nudges overlapping circles apart in
+// screen space (the smaller city moves more), draws a thin line back to the
+// real spot when a circle moved further than its own radius, and places each
+// name right, left, above or below its circle wherever it overlaps no circle,
+// no other name and stays inside the map; otherwise the name is hidden.
+interface CityMark {
+  city: string; la: number; lo: number; n: number; r: number;
+  mk: Marker; el: HTMLDivElement; disc: HTMLButtonElement; cnt: HTMLSpanElement; lab: HTMLSpanElement; lead: HTMLElement; lw: number;
+}
+// A phone's map is about 370x260, where Kyoto, Osaka and Nara sit a few
+// pixels apart; smaller circles there keep the nudges short.
+const cityRadius = (n: number, w: number) => (w < 600 ? Math.min(18, 7.5 + Math.sqrt(n) * 1.2) : Math.min(22, 11 + Math.sqrt(n) * 1.3));
+
+function syncCities(map: MlMap, lib: typeof import('maplibre-gl'), data: PlacesData, shown: Row[], marks: Map<string, CityMark>, onTap: (c: string) => void) {
+  const count = new Map<string, number[]>();
+  for (const x of shown) {
+    if (x.r[7] === 'Elsewhere') continue;
+    const g = count.get(x.r[7]) ?? data.groups.map(() => 0);
+    g[x.r[4]]++;
+    count.set(x.r[7], g);
+  }
+  data.cities.forEach(([city, [la, lo]]) => {
+    if (city === 'Elsewhere') return;
+    const g = count.get(city);
+    const n = g ? g.reduce((a, b) => a + b, 0) : 0;
+    let m = marks.get(city);
+    if (!m) {
+      const el = document.createElement('div');
+      el.className = 'jp-city';
+      const lead = document.createElement('i'); lead.className = 'lead';
+      const disc = document.createElement('button'); disc.type = 'button'; disc.className = 'disc';
+      const cnt = document.createElement('span'); disc.appendChild(cnt);
+      const lab = document.createElement('span'); lab.className = 'nm'; lab.textContent = city; lab.setAttribute('aria-hidden', 'true');
+      disc.addEventListener('click', e => { e.stopPropagation(); onTap(city); });
+      el.append(lead, disc, lab);
+      m = { city, la, lo, n: 0, r: 0, mk: new lib.Marker({ element: el, anchor: 'center' }).setLngLat([lo, la]).addTo(map), el, disc, cnt, lab, lead, lw: 0 };
+      marks.set(city, m);
+    }
+    m.n = n; m.la = la; m.lo = lo;
+    m.mk.setLngLat([lo, la]);
+    if (g) {
+      let gi = 0; g.forEach((v, i) => { if (v > g[gi]) gi = i; });
+      const c = data.groups[gi][2];
+      m.disc.style.setProperty('--c', c);
+      m.disc.style.setProperty('--h', wash(c));
+    }
+    m.cnt.textContent = String(n);
+    m.disc.setAttribute('aria-label', `${city}, ${n} ${n === 1 ? 'place' : 'places'}`);
+    // Bigger cities underneath, so a small one nudged onto it stays tappable.
+    m.el.style.zIndex = String(1000 - Math.min(n, 999));
+  });
+}
+
+function layoutCities(map: MlMap, marks: Map<string, CityMark>) {
+  const show = map.getZoom() < COUNTRY_ZOOM;
+  const all = [...marks.values()];
+  for (const m of all) m.el.style.display = show && m.n > 0 ? '' : 'none';
+  if (!show) return;
+  const box = map.getContainer(), W = box.clientWidth, H = box.clientHeight;
+  const vis = all.filter(m => m.n > 0).sort((a, b) => b.n - a.n);
+  for (const m of vis) {
+    const r = cityRadius(m.n, W);
+    if (r !== m.r) { m.r = r; m.disc.style.width = m.disc.style.height = `${r * 2}px`; m.disc.classList.toggle('sm', r < 11); }
+  }
+  const P = vis.map(m => { const p = map.project([m.lo, m.la]); return { m, x0: p.x, y0: p.y, x: p.x, y: p.y }; });
+  const GAP = W < 600 ? 3 : 4, EDGE = 4;
+  for (let it = 0; it < 120; it++) {
+    const pull = it < 90 ? 0.04 : 0;
+    for (const p of P) { p.x += (p.x0 - p.x) * pull; p.y += (p.y0 - p.y) * pull; }
+    for (let i = 0; i < P.length; i++) {
+      for (let j = i + 1; j < P.length; j++) {
+        const a = P[i], b = P[j];
+        let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+        const min = a.m.r + b.m.r + GAP;
+        if (d >= min) continue;
+        if (d < 0.01) { dx = 0.7; dy = 0.7; d = 1; }
+        const wa = (b.m.r * b.m.r) / (a.m.r * a.m.r + b.m.r * b.m.r); // the smaller one moves more
+        const push = min - d;
+        a.x -= dx / d * push * wa; a.y -= dy / d * push * wa;
+        b.x += dx / d * push * (1 - wa); b.y += dy / d * push * (1 - wa);
+      }
+    }
+    for (const p of P) {
+      // Only hold circles inside the map when their spot is inside it.
+      if (p.x0 > 0 && p.x0 < W) p.x = Math.max(p.m.r + EDGE, Math.min(W - p.m.r - EDGE, p.x));
+      if (p.y0 > 0 && p.y0 < H) p.y = Math.max(p.m.r + EDGE, Math.min(H - p.m.r - EDGE, p.y));
+    }
+  }
+  // Keep names off the Near me button too.
+  const nb = box.parentElement?.querySelector<HTMLElement>('.near-me');
+  const bb = box.getBoundingClientRect();
+  const rects: [number, number, number, number][] = [];
+  if (nb) { const r = nb.getBoundingClientRect(); rects.push([r.left - bb.left, r.top - bb.top, r.right - bb.left, r.bottom - bb.top]); }
+  const hitsCircle = (x1: number, y1: number, x2: number, y2: number) => P.some(q => {
+    const cx = Math.max(x1, Math.min(q.x, x2)), cy = Math.max(y1, Math.min(q.y, y2));
+    return Math.hypot(q.x - cx, q.y - cy) < q.m.r + 3;
+  });
+  const hitsRect = (x1: number, y1: number, x2: number, y2: number) => rects.some(([a, b, c, d]) => x1 < c && x2 > a && y1 < d && y2 > b);
+  for (const p of P) {
+    const m = p.m, dx = p.x - p.x0, dy = p.y - p.y0, len = Math.hypot(dx, dy);
+    m.mk.setOffset([dx, dy]);
+    if (len > m.r + 4) {
+      m.lead.style.display = '';
+      m.lead.style.width = `${len}px`;
+      m.lead.style.transform = `rotate(${Math.atan2(-dy, -dx)}rad)`;
+    } else m.lead.style.display = 'none';
+    if (!m.lw) { m.lab.style.visibility = 'hidden'; m.lab.style.display = ''; m.lw = m.lab.offsetWidth; }
+    const w = m.lw, h = 18, r = m.r;
+    const o = r * 0.75; // the diagonal spots, just off the circle
+    const spots: [number, number][] = [
+      [p.x + r + 4, p.y - h / 2], [p.x - r - 4 - w, p.y - h / 2], [p.x - w / 2, p.y - r - 4 - h], [p.x - w / 2, p.y + r + 4],
+      [p.x + o + 4, p.y - o - 2 - h], [p.x + o + 4, p.y + o + 2], [p.x - o - 4 - w, p.y - o - 2 - h], [p.x - o - 4 - w, p.y + o + 2],
+    ];
+    const fit = spots.find(([x, y]) => x >= 2 && y >= 2 && x + w <= W - 2 && y + h <= H - 2 && !hitsCircle(x, y, x + w, y + h) && !hitsRect(x, y, x + w, y + h));
+    if (fit) {
+      rects.push([fit[0], fit[1], fit[0] + w, fit[1] + h]);
+      m.lab.style.display = '';
+      m.lab.style.visibility = '';
+      m.lab.style.transform = `translate(${fit[0] - p.x}px, ${fit[1] - p.y}px)`;
+    } else m.lab.style.display = 'none';
+  }
+}
+
 export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy: Copy }) {
   const [data, setData] = useState<PlacesData | null>(null);
-  const [st, setSt] = useState<St>({ a: 'japan', pc: 'Tokyo', cut: 30, g: -1, k: null, q: '', sel: -1, me: null, meCity: null, local: false, started: false });
+  const [st, setSt] = useState<St>(START);
   const [msg, setMsg] = useState('');
   const [zoomed, setZoomed] = useState(false);
   const [mh, setMh] = useState(260);
@@ -165,7 +298,10 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
     const out: Anchor[] = [];
     PL.forEach((r, i) => {
       if (r[5] === 'Neighborhood' || r[5] === 'Station') {
-        out.push({ id: 'p:' + i, label: r[0].replace(/ St$/, '').replace(/ Sta\.$/, ' Station'), sub: r[5] === 'Station' ? 'station' : 'area', kind: 'place', city: r[7], la: r[1], lo: r[2] });
+        const label = r[0].replace(/ St$/, '').replace(/ Sta\.$/, ' Station');
+        // No "station" tag after a name that already says Station.
+        const sub = /\bstation$/i.test(label) ? '' : r[5] === 'Station' ? 'station' : 'area';
+        out.push({ id: 'p:' + i, label, sub, kind: 'place', city: r[7], la: r[1], lo: r[2] });
       }
     });
     return out.sort((a, b) => a.label.localeCompare(b.label));
@@ -255,10 +391,11 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
   const listRef = useRef<HTMLUListElement>(null);
   const lhRef = useRef<HTMLParagraphElement>(null);
 
-  function nearMe() {
+  function nearMe(done?: () => void) {
     setMsg('');
-    if (!navigator.geolocation) { setMsg('This browser can’t share your location.'); return; }
+    if (!navigator.geolocation) { setMsg('This browser can’t share your location.'); done?.(); return; }
     navigator.geolocation.getCurrentPosition(pos => {
+      done?.();
       const la = pos.coords.latitude, lo = pos.coords.longitude;
       let best: { d: number; c: string } | null = null;
       for (const r of PL) { const d = dist(la, lo, r[1], r[2]); if (!best || d < best.d) best = { d, c: r[7] }; }
@@ -266,8 +403,80 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
       const city = best.c;
       setZoomed(false);
       setSt(s => ({ ...s, me: [la, lo], meCity: city, pc: city, cut: s.cut || 15, a: 'me', started: true, local: true, sel: -1 }));
-    }, () => setMsg('Location is off, so pick a place to start from instead.'), { timeout: 10000 });
+    }, () => { done?.(); setMsg('Location is off, so pick a place to start from instead.'); }, { timeout: 10000 });
   }
+
+  // ── where you were, in the address ────────────────────────────────────────
+  // The choice is mirrored into the query string with replaceState, so a tab
+  // iOS reloads (coming back from Google Maps) opens on the same list:
+  //   ?from=c:Kyoto | p:<place slug> | me | japan  &walk=15|30|0
+  //   &kind=<group key> &sub=<kind> &q=<search> &towns=1
+  // Places go by a slug of their name, never an array index, and "me" never
+  // stores where you are (the page asks for your location again). The plain
+  // /japan/places, before any choice, is the ideas view.
+  const slugs = useMemo(() => {
+    const seen = new Map<string, number>();
+    return PL.map(r => { const b = slugify(r[0]) || 'place'; const n = (seen.get(b) ?? 0) + 1; seen.set(b, n); return n > 1 ? `${b}-${n}` : b; });
+  }, [PL]);
+  const restored = useRef(false);
+  const holdUrl = useRef(true); // don't write the address until it has been read
+  useEffect(() => {
+    if (!data || restored.current) return;
+    restored.current = true;
+    const p = new URLSearchParams(window.location.search);
+    const from = p.get('from');
+    if (!from) { holdUrl.current = false; return; }
+    let g = PG.findIndex(x => x[0] === p.get('kind'));
+    const sub = p.get('sub');
+    if (sub && g < 0) { const r = PL.find(x => x[5] === sub); if (r) g = r[4]; }
+    const k = sub && g >= 0 && PL.some(x => x[4] === g && x[5] === sub) ? sub : null;
+    const w = p.get('walk'), cut = (w === '0' ? 0 : w === '30' ? 30 : 15) as 0 | 15 | 30;
+    const base = { g, k, q: p.get('q') ?? '', started: true, sel: -1 };
+    if (from === 'me') {
+      setSt(s => ({ ...s, ...base, cut: cut || 15 }));
+      nearMe(() => { holdUrl.current = false; });
+      return;
+    }
+    holdUrl.current = false;
+    if (from.startsWith('c:') && byId(from)) { const a = byId(from)!; setSt(s => ({ ...s, ...base, a: from, pc: a.city!, cut: 0, local: false })); return; }
+    if (from.startsWith('p:')) {
+      const i = slugs.indexOf(from.slice(2)), a = i >= 0 ? byId('p:' + i) : undefined;
+      if (a) { setSt(s => ({ ...s, ...base, a: a.id, pc: a.city!, cut, local: false })); return; }
+    }
+    setSt(s => ({ ...s, ...base, a: 'japan', pc: p.get('towns') === '1' ? 'Elsewhere' : s.pc }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
+  useEffect(() => {
+    if (!data || holdUrl.current) return;
+    const p: string[] = [];
+    if (st.started) {
+      const from = st.a.startsWith('p:') ? 'p:' + slugs[+st.a.slice(2)] : st.a;
+      p.push('from=' + encodeURIComponent(from).replace('%3A', ':'));
+      if (st.a === 'me' || st.a.startsWith('p:')) p.push('walk=' + st.cut);
+      if (st.g >= 0 && PG[st.g]) p.push('kind=' + encodeURIComponent(PG[st.g][0]));
+      if (st.k) p.push('sub=' + encodeURIComponent(st.k));
+      if (st.q) p.push('q=' + encodeURIComponent(st.q));
+      if (st.pc === 'Elsewhere' && !st.a.startsWith('p:')) p.push('towns=1');
+    }
+    const next = window.location.pathname + (p.length ? '?' + p.join('&') : '') + window.location.hash;
+    if (next !== window.location.pathname + window.location.search + window.location.hash) window.history.replaceState(window.history.state, '', next);
+  }, [st, data, slugs, PG]);
+
+  // The chosen city's chip, scrolled into view in its sideways row (the row
+  // only: the sheet itself doesn't move).
+  const cityRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = cityRow.current, on = row?.querySelector<HTMLElement>('button.on');
+    if (!row || !on) return;
+    const rr = row.getBoundingClientRect(), br = on.getBoundingClientRect();
+    const padL = 16, padR = 36; // clear of the fade at the row's right end
+    let left = row.scrollLeft;
+    if (br.left < rr.left + padL) left += br.left - rr.left - padL;
+    else if (br.right > rr.right - padR) left += br.right - rr.right + padR;
+    else return;
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    row.scrollTo({ left: Math.max(0, left), behavior: smooth ? 'smooth' : 'auto' });
+  }, [st.a, st.pc, data]);
 
   // ── the map ───────────────────────────────────────────────────────────────
   const mapEl = useRef<HTMLDivElement>(null);
@@ -279,9 +488,9 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
   const instantFit = useRef(false);
   const startMarker = useRef<Marker | null>(null);
   const tagMarker = useRef<Marker | null>(null);
-  const clickRef = useRef<{ cluster: (f: GeoJSON.Feature, src: string) => void; pin: (i: number) => void }>({ cluster: () => {}, pin: () => {} });
-
-  const cityNames = useMemo(() => (data?.cities ?? []).map(c => c[0]), [data]);
+  const clickRef = useRef<{ cluster: (f: GeoJSON.Feature, src: string) => void; pin: (i: number) => void; city: (c: string) => void }>({ cluster: () => {}, pin: () => {}, city: () => {} });
+  const layoutRef = useRef<() => void>(() => {});
+  const cityMk = useRef<Map<string, CityMark>>(new Map());
 
   useEffect(() => {
     if (!data || !mapEl.current || mapRef.current) return;
@@ -329,10 +538,8 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
 
       map.once('style.load', () => { // not 'load', which waits for every basemap tile
         const groups = data.groups;
-        const cities = data.cities.map(c => c[0]);
         const clusterProperties: Record<string, unknown> = { fav: ['+', ['get', 'fav']] };
         groups.forEach((_, gi) => { clusterProperties['g' + gi] = ['+', ['case', ['==', ['get', 'g'], gi], 1, 0]]; });
-        cities.forEach((c, ci) => { clusterProperties['c' + ci] = ['+', ['case', ['==', ['get', 'city'], c], 1, 0]]; });
         const argmax = (keys: string[], vals: unknown[], none: unknown): ExpressionSpecification => {
           const out: unknown[] = ['case'];
           keys.forEach((k, i) => {
@@ -344,19 +551,17 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
         const gKeys = groups.map((_, i) => 'g' + i);
         const ringColor = argmax(gKeys, groups.map(g => g[2]), '#55637F');
         const haloColor = argmax(gKeys, groups.map(g => wash(g[2])), '#E8ECF3');
-        const cityName = argmax(cities.map((_, i) => 'c' + i), cities, '');
         const rad: ExpressionSpecification = ['min', 22, ['+', 14, ['/', ['get', 'point_count'], 2]]];
 
-        // Two clusterings of the same places: a wide one for the country view,
-        // where neighbouring cities must merge rather than touch, and a tighter
-        // one from city zoom in, so a city isn't one big circle.
+        // From city zoom in, MapLibre's clusters; below it, the city circles
+        // (DOM markers, see layoutCities) and the "Elsewhere" dots.
         const empty = { type: 'FeatureCollection' as const, features: [] };
-        map.addSource('plc', { type: 'geojson', data: empty, cluster: true, clusterRadius: 58, clusterMaxZoom: 8, clusterProperties: clusterProperties as never });
+        map.addSource('elsew', { type: 'geojson', data: empty });
         map.addSource('pl', { type: 'geojson', data: empty, cluster: true, clusterRadius: 32, clusterMaxZoom: 15, clusterProperties: clusterProperties as never });
         map.addSource('faint', { type: 'geojson', data: empty });
         map.addSource('start', { type: 'geojson', data: empty });
         map.addSource('selp', { type: 'geojson', data: empty });
-        const SRC = [['plc', { maxzoom: COUNTRY_ZOOM }], ['pl', { minzoom: COUNTRY_ZOOM }]] as const;
+        const SRC = [['pl', { minzoom: COUNTRY_ZOOM }]] as const;
         const isClu: ExpressionSpecification = ['has', 'point_count'];
 
         map.addLayer({ id: 'glow', type: 'circle', source: 'start', paint: { 'circle-color': '#8CC9A0', 'circle-opacity': 0.42, 'circle-blur': 0.55, 'circle-radius': 0 } });
@@ -365,18 +570,9 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
           map.addLayer({ id: `clu-halo-${src}`, type: 'circle', source: src, ...z, filter: isClu, paint: { 'circle-radius': ['+', rad, 4], 'circle-color': haloColor, 'circle-opacity': 0.8 } });
           map.addLayer({ id: `clu-${src}`, type: 'circle', source: src, ...z, filter: isClu, paint: { 'circle-radius': rad, 'circle-color': '#FFFFFF', 'circle-stroke-width': 2.5, 'circle-stroke-color': ringColor } });
         }
-        map.addLayer({
-          id: 'clu-name', type: 'symbol', source: 'plc', filter: isClu, maxzoom: COUNTRY_ZOOM,
-          layout: {
-            'text-field': cityName, 'text-font': ['Noto Sans Regular'], 'text-size': 13.5,
-            'text-variable-anchor': ['left', 'right', 'top', 'bottom'],
-            'text-radial-offset': ['/', ['+', rad, 9], 13.5],
-            'text-justify': 'auto', 'text-allow-overlap': false, 'text-ignore-placement': false, 'text-padding': 3,
-            // the bigger city wins a contested spot
-            'symbol-sort-key': ['-', 0, ['get', 'point_count']],
-          },
-          paint: { 'text-color': '#3A3730', 'text-halo-color': LAND, 'text-halo-width': 2 },
-        });
+        map.addLayer({ id: 'elsew-dot', type: 'circle', source: 'elsew', maxzoom: COUNTRY_ZOOM, paint: { 'circle-radius': 5, 'circle-color': ['get', 'color'], 'circle-stroke-width': 1.5, 'circle-stroke-color': '#FFFFFF' } });
+        // A bigger, invisible target, so a fingertip can hit a 5px dot.
+        map.addLayer({ id: 'elsew-hit', type: 'circle', source: 'elsew', maxzoom: COUNTRY_ZOOM, paint: { 'circle-radius': 13, 'circle-color': '#000000', 'circle-opacity': 0 } });
         for (const [src, z] of SRC) {
           map.addLayer({
             id: `pins-${src}`, type: 'symbol', source: src, ...z, filter: ['!', isClu],
@@ -413,13 +609,18 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
             map.on('mouseleave', id, () => { map.getCanvas().style.cursor = ''; });
           }
         }
+        map.on('click', 'elsew-hit', e => { const f = e.features?.[0]; if (f) clickRef.current.pin(Number(f.properties?.i)); });
+        map.on('mouseenter', 'elsew-hit', () => { map.getCanvas().style.cursor = 'pointer'; });
+        map.on('mouseleave', 'elsew-hit', () => { map.getCanvas().style.cursor = ''; });
+        map.on('move', () => layoutRef.current());
+        map.on('resize', () => layoutRef.current());
         setReady(true);
       });
     })().catch(() => setMsg('The map couldn’t load. The list below still works.'));
     return () => { gone = true; };
   }, [data]);
 
-  useEffect(() => () => { mapRef.current?.remove(); mapRef.current = null; }, []);
+  useEffect(() => () => { cityMk.current.forEach(m => m.mk.remove()); cityMk.current.clear(); mapRef.current?.remove(); mapRef.current = null; }, []);
 
   // Keep the canvas sized to its box (the sheet handle changes it on phones).
   useEffect(() => {
@@ -444,16 +645,11 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
       if (li && sc) sc.scrollTo({ top: li.offsetTop - sc.offsetTop - 60, behavior: 'smooth' });
     });
   };
+  clickRef.current.city = (c: string) => setAnchor('c:' + c);
   clickRef.current.cluster = (f: GeoJSON.Feature, srcId: string) => {
     const map = mapRef.current;
     if (!map) return;
     const p = f.properties as Record<string, number>;
-    if (st.a === 'japan' && map.getZoom() < COUNTRY_ZOOM && !zoomed) {
-      // A whole city: start from it, as the mockup's city circles did.
-      let best = -1, bi = -1;
-      cityNames.forEach((_, ci) => { if ((p['c' + ci] ?? 0) > best) { best = p['c' + ci] ?? 0; bi = ci; } });
-      if (bi >= 0 && best > 0) { setAnchor('c:' + cityNames[bi]); return; }
-    }
     const src = map.getSource(srcId) as GeoJSONSource;
     src.getClusterExpansionZoom(p.cluster_id).then(z => {
       map.easeTo({ center: (f.geometry as GeoJSON.Point).coordinates as [number, number], zoom: Math.min(z + 0.3, 17), duration: 500 });
@@ -482,7 +678,14 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
       fineRadius.current = radius;
       void (map.getSource('pl') as GeoJSONSource).setClusterOptions({ cluster: true, clusterRadius: radius, clusterMaxZoom: 15 });
     }
-    for (const id of ['plc', 'pl']) (map.getSource(id) as GeoJSONSource).setData({ type: 'FeatureCollection', features: feats });
+    (map.getSource('pl') as GeoJSONSource).setData({ type: 'FeatureCollection', features: feats });
+    (map.getSource('elsew') as GeoJSONSource).setData({
+      type: 'FeatureCollection',
+      features: shown.filter(x => x.r[7] === 'Elsewhere').map(x => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [x.r[2], x.r[1]] }, properties: { i: x.i, color: PG[x.r[4]][2] } })),
+    });
+    syncCities(map, lib, data!, shown, cityMk.current, c => clickRef.current.city(c));
+    layoutRef.current = () => layoutCities(map, cityMk.current);
+    layoutRef.current();
     const faint = A.kind === 'place' ? rows.filter(x => !x.area && x.kind && x.txt) : [];
     (map.getSource('faint') as GeoJSONSource).setData({
       type: 'FeatureCollection',
@@ -582,7 +785,7 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
     <div className="ev-app">
       <div className="mapw" ref={mapBox} style={{ '--mh': `${mh}px` } as React.CSSProperties} aria-label="Map of the places">
         <div className="ml" ref={mapEl} />
-        <button className="near-me" type="button" onClick={nearMe}>Near me</button>
+        <button className="near-me" type="button" onClick={() => nearMe()}>Near me</button>
         {zoomed && <button className="zoomout" type="button" onClick={zoomOut}>‹ Zoom out</button>}
         {A.kind === 'place' && <span className="startlab" aria-hidden="true">{A.id === 'me' ? 'You’re here' : `Starting from ${A.label}`}</span>}
         <p className={msg ? 'msg on' : 'msg'} role="status">{msg}</p>
@@ -624,13 +827,13 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
                 </button>
               )}
             </> : (
-              <button className="ideas-back" type="button" onClick={() => { setSt(s => ({ ...s, started: false })); if (scroller.current) scroller.current.scrollTop = 0; }}>{copy.ideasBack}</button>
+              <button className="ideas-back" type="button" onClick={() => { setMsg(''); setZoomed(false); setSt(START); if (scroller.current) scroller.current.scrollTop = 0; }}>{copy.ideasBack}</button>
             )}
           </div>
 
           <h3>{copy.startFrom}</h3>
-          <div className={rowEnd ? 'chips row cities end' : 'chips row cities'} onScroll={e => { const t = e.currentTarget; setRowEnd(t.scrollLeft + t.clientWidth >= t.scrollWidth - 4); }}>
-            <button type="button" className={chipCls(st.a === 'me', 'me')} onClick={nearMe}>Near me</button>
+          <div ref={cityRow} className={rowEnd ? 'chips row cities end' : 'chips row cities'} onScroll={e => { const t = e.currentTarget; setRowEnd(t.scrollLeft + t.clientWidth >= t.scrollWidth - 4); }}>
+            <button type="button" className={chipCls(st.a === 'me', 'me')} onClick={() => nearMe()}>Near me</button>
             <button type="button" className={chipCls(st.a === 'japan')} onClick={() => setAnchor('japan')}>All of Japan</button>
             {CITIES.map(c => (
               <button key={c.id} type="button" className={chipCls(st.a === c.id || (st.a.startsWith('p:') && st.pc === c.city))} onClick={() => setAnchor(c.id)}>{c.label}</button>
@@ -641,7 +844,7 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
             <div className="chips anchors" style={{ marginTop: 8 }}>
               {here.map(p => (
                 <button key={p.id} type="button" className={chipCls(st.a === p.id)} onClick={() => setAnchor(p.id)}>
-                  {p.label} <small>{st.pc === 'Elsewhere' ? 'town' : p.sub}</small>
+                  {p.label}{p.sub ? <> <small>{st.pc === 'Elsewhere' ? 'town' : p.sub}</small></> : null}
                 </button>
               ))}
             </div>

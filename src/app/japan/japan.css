@@ -424,6 +424,11 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 .jp-root .ch h2 { margin: 0 !important; font-size: 26px !important; color: var(--white); }
 .jp-root .ch .ct { font-family: var(--mono); font-size: 12.5px; }
 .jp-root .ch .kj { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-family: var(--jp); font-size: 44px; line-height: 1; opacity: 0.22; pointer-events: none; white-space: nowrap; }
+/* Phones: keep the name and count clear of the kanji watermark on the right
+   (two kanji at 44px), so a long name like "Anywhere in Japan" pushes its
+   count onto the next line instead of under the watermark. Short city names
+   never reach it, so they look as before. Desktop resets the padding below. */
+.jp-root .fav .ch { padding-right: 112px; }
 .jp-root .cb { background: var(--surface); border: 1px solid var(--border); border-top: 0; border-radius: 0 0 var(--r) var(--r); padding: 4px 16px 12px; }
 .jp-root .places { list-style: none; margin: 0; padding: 0; }
 .jp-root .pl { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 12px; padding: 13px 0; border-top: 1px solid var(--border); break-inside: avoid; }
@@ -613,3 +618,14 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 @container kp (min-width: 900px) and (max-width: 1149px) {
   .jp-root .allp .kb { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* /japan/places country view: one circle per city (DOM markers laid out by
+   layoutCities in PlacesApp). The marker is a 0x0 point at the circle's centre;
+   the circle, its name and the line back to the city's real spot hang off it. */
+.jp-root .jp-city { width: 0; height: 0; }
+.jp-root .jp-city .disc { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); box-sizing: border-box; padding: 0; margin: 0; border-radius: 50%; background: #FFFFFF; border: 2.5px solid var(--c, #55637F); box-shadow: 0 0 0 4px color-mix(in srgb, var(--h, #E8ECF3) 80%, transparent); font: 700 12.5px/1 "Noto Sans", var(--sans, system-ui), sans-serif; color: #1C1A16; display: grid; place-items: center; cursor: pointer; z-index: 1; }
+.jp-root .jp-city .disc.sm { font-size: 11px; border-width: 2px; }
+.jp-root .jp-city .disc:focus-visible { outline: 2px solid #1C1A16; outline-offset: 5px; }
+.jp-root .jp-city .nm { position: absolute; left: 0; top: 0; height: 18px; line-height: 18px; white-space: nowrap; font-size: 13.5px; font-weight: 500; color: #3A3730; text-shadow: 0 0 2px #F5EDDD, 0 0 2px #F5EDDD, 0 0 3px #F5EDDD; pointer-events: none; z-index: 2; }
+.jp-root .jp-city .lead { position: absolute; left: 0; top: 0; height: 1.5px; margin-top: -0.75px; background: rgba(58, 55, 48, 0.45); transform-origin: 0 50%; pointer-events: none; }
+.jp-root .jp-city .lead::after { content: ""; position: absolute; right: -2.5px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #3A3730; }
