@@ -436,6 +436,20 @@
 .jp-root .mlist li { padding: 3px 0; }
 .jp-root .mlist a { color: var(--ink); font-weight: 700; text-decoration: none; }
 .jp-root .mlist span { color: var(--ink-3); }
+.jp-root .marsh + .days { margin-top: 10px; }
+.jp-root .dlist { list-style: none; margin: 0; padding: 0; font-size: 13.5px; line-height: 1.45; }
+.jp-root .dlist li { padding: 5px 0; }
+.jp-root .dlist li + li { border-top: 1px solid color-mix(in srgb, var(--c) 14%, transparent); }
+.jp-root .dlist .dn { display: block; }
+.jp-root .dlist .dn a { color: var(--ink); font-weight: 700; text-decoration: none; }
+.jp-root .dlist .dn a::after { content: "\00a0›"; color: var(--ink-4); }
+.jp-root .dlist .dt { display: block; font-family: var(--mono); font-size: 11.5px; line-height: 1.5; color: var(--ci); }
+.jp-root .dlist .dl { display: block; color: var(--ink-3); text-wrap: pretty; }
+.jp-root .dlist .dl.to { color: var(--ci); font-weight: 700; text-decoration: none; }
+.jp-root .late { margin-top: 30px; padding-top: 18px; border-top: 1.5px solid var(--border-mid); --c: var(--slate); --ci: var(--slate-ink); }
+.jp-root .late h2 { margin: 0 !important; font-size: 24px; }
+.jp-root .late > p { margin: 4px 0 6px; font-size: 14.5px; color: var(--ink-2); }
+.jp-root .late .places { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 2px 16px; }
 .jp-root .ctiles { margin: 14px 0 0; }
 .jp-root .ctiles .st { cursor: pointer; }
 .jp-root .ctiles .st b { font-size: 15px; }
@@ -456,6 +470,10 @@
   .jp-root .places > .pl { border-top: 0; border-bottom: 1px solid var(--border); }
     .jp-root .mlist { columns: 3; column-gap: 24px; }
   .jp-root .mlist li { break-inside: avoid; }
+  .jp-root .dlist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 24px; }
+  .jp-root .dlist li + li { border-top: 0; }
+  .jp-root .late .places { padding: 4px 22px; }
+  .jp-root .late .places > .pl { border-bottom: 0; }
   /* Favorites: a narrower band whose kanji, city and count sit at the top and
      stay in view while the city scrolls (overflow: clip keeps sticky working),
      and a step-down type scale so more places fit a screen. */
@@ -473,7 +491,7 @@
   .jp-root .fav .pl .why { font-size: 13.5px; line-height: 1.45; margin-top: 2px; }
   .jp-root .fav .pl .prac { font-size: 12px; line-height: 1.4; margin-top: 4px; }
   .jp-root .fav .marsh { margin: 6px -6px 4px; padding: 9px 12px 7px; }
-  .jp-root .fav .mlist { font-size: 13px; }
+  .jp-root .fav .mlist, .jp-root .fav .dlist { font-size: 13px; }
 }
 /* Wide screens: the favorites and the study guide take more of the width
    instead of a narrow, oversized column; favorites go three across. */

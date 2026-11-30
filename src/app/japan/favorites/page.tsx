@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { FAVORITE_CITIES, FAVORITES_PAGE, HOW_WE_TRAVEL, SHARE } from '@/content/japan';
+import { FAVORITE_CITIES, FAVORITES_PAGE, HOW_WE_TRAVEL, LATE_NIGHT, SHARE, type FavPlace } from '@/content/japan';
 import { fill, hueVars, mapsSearch, placeTotal, type PlacesData } from '@/lib/japan';
 import placesJson from '../../../../public/japan/places.json';
 import { ShareButtons } from '@/components/japan/JapanBits';
@@ -26,6 +26,20 @@ function SeeArt() {
   );
 }
 
+function PlaceRow({ p }: { p: FavPlace }) {
+  return (
+    <li className="pl">
+      <span className="bd" style={{ '--c': PLACES.groups[p.g][2] } as React.CSSProperties} aria-hidden="true">{p.e}</span>
+      <span className="nm">
+        <a href={mapsSearch(p.query)} target="_blank" rel="noopener noreferrer">{p.name}</a>
+        <span className="kn">{p.kind}</span>
+      </span>
+      <span className="why">{p.why}</span>
+      {p.prac && <span className="prac">{p.prac}</span>}
+    </li>
+  );
+}
+
 export default function FavoritesPage() {
   const placeN = placeTotal(PLACES.places.length);
   return (
@@ -47,6 +61,9 @@ export default function FavoritesPage() {
               </a>
             );
           })}
+          <a className="st" href={`#${LATE_NIGHT.id}`} style={{ '--sc': hueVars('slate')['--c'] } as React.CSSProperties}>
+            <b>{LATE_NIGHT.tile}</b><small>{LATE_NIGHT.places.length} places</small>
+          </a>
           <Link className="st more" href="/japan/places">
             <b>{fill(FAVORITES_PAGE.allTile.b, { places: placeN })}</b><small>{FAVORITES_PAGE.allTile.small}</small>
           </Link>
@@ -65,17 +82,7 @@ export default function FavoritesPage() {
               </header>
               <div className="cb">
                 <ul className="places">
-                  {c.places.map(p => (
-                    <li key={p.name} className="pl">
-                      <span className="bd" style={{ '--c': PLACES.groups[p.g][2] } as React.CSSProperties} aria-hidden="true">{p.e}</span>
-                      <span className="nm">
-                        <a href={mapsSearch(p.query)} target="_blank" rel="noopener noreferrer">{p.name}</a>
-                        <span className="kn">{p.kind}</span>
-                      </span>
-                      <span className="why">{p.why}</span>
-                      {p.prac && <span className="prac">{p.prac}</span>}
-                    </li>
-                  ))}
+                  {c.places.map(p => <PlaceRow key={p.name} p={p} />)}
                 </ul>
                 {c.marshall.length > 0 && (
                   <div className="marsh">
@@ -90,10 +97,36 @@ export default function FavoritesPage() {
                     </ul>
                   </div>
                 )}
+                {c.days.length > 0 && (
+                  <div className="marsh days">
+                    <h3>{FAVORITES_PAGE.days}</h3>
+                    <ul className="dlist">
+                      {c.days.map(d => (
+                        <li key={d.name}>
+                          <span className="dn">
+                            <a href={mapsSearch(d.query)} target="_blank" rel="noopener noreferrer">{d.name}</a>
+                            <span className="dt">{d.time}</span>
+                          </span>
+                          {d.to
+                            ? <a className="dl to" href={`#${d.to}`}>{d.line}&nbsp;›</a>
+                            : <span className="dl">{d.line}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             </section>
           );
         })}
+
+        <section className="late" id={LATE_NIGHT.id}>
+          <h2>{LATE_NIGHT.title}</h2>
+          <p>{LATE_NIGHT.line}</p>
+          <ul className="places">
+            {LATE_NIGHT.places.map(p => <PlaceRow key={p.name} p={p} />)}
+          </ul>
+        </section>
 
         <Link className="allp seecard" href="/japan/places">
           <SeeArt />

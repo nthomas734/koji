@@ -20,8 +20,9 @@ What it changes on the way through (the same rules the approved mockup used):
   matches for areas so a ramen shop in Dotonbori isn't starred.
 - Twelve favorites that are not in his saved lists are added (EXTRA), placed from
   OpenStreetMap / GSI by the exact names and Maps queries koji's own stops use.
-- Fifteen itinerary places from the two past trips are added unstarred
-  (ITINERARY).
+- Fifteen itinerary places from the two past trips, and Hasedera, are added
+  unstarred (ITINERARY).
+- Two saved pins that the export puts in the wrong place are moved (FIX).
 
 Output is compact arrays, not objects: about 90 KB, 25 KB gzipped.
   places: [name, lat, lng, google maps url, group index, kind, note, city, fav]
@@ -61,13 +62,25 @@ PRI = ['Neighborhoods', 'Train Stations', 'Coffee', 'Tea + Boba', 'Bars', 'Sake'
 # and Shirogane Shokudo came off the page (2026-11-29), so they are not here;
 # nor is Kuromon Ichiba Market (off the page 2026-11-29, stays on the map).
 FAVK = ['glitch coffee', 'hakata menbo akanoren', 'gyozarou', 'koffee mameya', 'epulor', 'new york bar',
-        'omoide yokocho', 'kotoku', 'hasedera', 'tokyo dome', 'shinjuku gyoen', 'tokyo national museum',
+        'omoide yokocho', 'tokyo dome', 'shinjuku gyoen', 'tokyo national museum',
         'mori art museum', 'bar seven', 'sushi hiro', 'shinsekai', 'udon taira', 'no coffee',
-        '王餃子', 'wang gyoza', 'ohori park', 'nagasaki peace park', 'nabekanmuri', 'otaru canal',
+        '王餃子', 'wang gyoza', 'ohori park', 'nagasaki peace park', 'nabekanmuri',
         'nijo market', 'sapporo beer museum', 'norr', 'kamaiki', 'nara national museum', 'todai',
-        'nara park', 'gion', 'sen-no-kaze', 'sen no kaze', 'hakone open-air museum', 'atomic bomb museum',
-        'lao lee']
-EXACT = {'dotonbori', 'gion', 'nijo market', 'otaru canal', 'nara park', 'ohori park', 'no coffee'}
+        'nara park', 'gion', 'sen-no-kaze', 'sen no kaze', 'atomic bomb museum',
+        'lao lee', 'edo-tokyo open air', 'sanjusangendo', "philosopher's path", 'monkey park iwatayama',
+        'good morning record bar', 'sicx']
+EXACT = {'dotonbori', 'gion', 'nijo market', 'nara park', 'ohori park', 'no coffee'}
+# Kamakura (Kotoku-in, Hasedera) and Otaru Canal moved to the day-trip blocks
+# and Hakone Open-Air Museum came off the page (2026-11-29): not starred.
+
+# Saved pins that sit in the wrong place in the export, by saved name: the
+# point is the place in OpenStreetMap by its Japanese name (江戸東京たてもの園;
+# Sicx on Shichijo-dori). The export had the museum in Komagome and the
+# distillery up in the hills northeast of Kyoto.
+FIX = {
+    'Edo-Tokyo Open Air Architectural Museum': (35.71637, 139.51274),
+    'SiCX京都蒸留所 Gin Distillery & Cafe Bar': (34.98941, 135.76852),
+}
 
 def search(q):
     from urllib.parse import quote_plus
@@ -83,7 +96,6 @@ EXTRA = [
     ('Tokyo Dome', 35.70557, 139.75197, 'Tokyo Dome', 8, 'Stadium', 'Tokyo'),
     ('Shinjuku Gyoen National Garden', 35.68507, 139.70955, 'Shinjuku Gyoen National Garden', 6, 'Park', 'Tokyo'),
     ('New York Bar', 35.68514, 139.69096, 'New York Bar Park Hyatt Tokyo', 3, 'Bar', 'Tokyo'),
-    ('Hasedera', 35.31227, 139.53331, 'Hasedera Kamakura', 4, 'Temple or shrine', 'Kamakura'),
     ('Todai-ji', 34.68849, 135.84043, 'Todai-ji Nara', 4, 'Temple or shrine', 'Nara'),
     ('Nara National Museum', 34.68310, 135.83831, 'Nara National Museum', 5, 'Museum', 'Nara'),
     ('Shinsekai', 34.65209, 135.50619, 'Shinsekai Osaka', 8, 'Neighborhood', 'Osaka'),
@@ -92,6 +104,8 @@ EXTRA = [
     ('Tsukiji Outer Market', 35.66539, 139.77047, 'Tsukiji Outer Market Tokyo', 7, 'Market', 'Tokyo'),
     # LAO LEE: its street address (Shinchi-machi 12-7) in GSI's address search.
     ('LAO LEE', 32.74094, 129.87550, 'LAO LEE Taiwan Suigyo Nagasaki Shinchi', 0, 'Dumplings', 'Nagasaki'),
+    # Sanjusangendo: 三十三間堂 in OpenStreetMap.
+    ('Sanjusangendo', 34.98817, 135.77178, 'Sanjusangendo Kyoto', 4, 'Temple or shrine', 'Kyoto'),
 ]
 
 # Places from the itineraries of the two trips already taken (Japan 2025 and
@@ -118,6 +132,8 @@ ITINERARY = [
     ('Maizuru Park', 33.58584, 130.38417, 'Maizuru Park Fukuoka', 6, 'Park', 'Fukuoka'),
     ('Dutch Slope', 32.73829, 129.87316, 'Dutch Slope Nagasaki', 6, 'Photo spot', 'Nagasaki'),
     ('Shinchi Chinatown', 32.74145, 129.87533, 'Nagasaki Shinchi Chinatown', 8, 'Neighborhood', 'Nagasaki'),
+    # Hasedera was a starred favorite until Kamakura became a day trip (2026-11-29).
+    ('Hasedera', 35.31227, 139.53331, 'Hasedera Kamakura', 4, 'Temple or shrine', 'Kamakura'),
 ]
 
 def main():
@@ -146,7 +162,8 @@ def main():
                 dropped_notes.append((p['name'], 'article text')); note = ''
         nl = p['name'].lower()
         fav = nl in EXACT or any(k in nl for k in FAVK if k not in EXACT)
-        out.append([p['name'], round(p['lat'], 5), round(p['lng'], 5), p['url'], g, lab, note, p['city'], 1 if fav else 0])
+        la, lo = FIX.get(p['name'], (p['lat'], p['lng']))
+        out.append([p['name'], round(la, 5), round(lo, 5), p['url'], g, lab, note, p['city'], 1 if fav else 0])
 
     have = {r[0].lower() for r in out}
     for name, la, lo, q, g, kind, city in EXTRA:
