@@ -267,7 +267,7 @@ export default async function JapanPage() {
                 </a>
               </div>
               <p className="sub alt">{JAPANESE.alt.before}<a href={JAPANESE.alt.url} target="_blank" rel="noopener noreferrer">{JAPANESE.alt.link}</a>{JAPANESE.alt.after}</p>
-              <details className="sub hs">
+              <details className="sub hs" open>
                 <summary>{JAPANESE.homeScreen.summary}</summary>
                 <p>{tieLast(JAPANESE.homeScreen.body)}</p>
                 <ul className="hs-apps">
