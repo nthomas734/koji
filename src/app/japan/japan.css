@@ -284,7 +284,7 @@
 .jp-root .mapw { flex: none; height: var(--mh, 260px); margin: 0 10px; position: relative; border-radius: 20px; overflow: hidden; background: var(--land); box-shadow: inset 0 0 0 1px var(--border); touch-action: none; }
 .jp-root .mapw .near-me { position: absolute; right: 10px; top: 10px; font: inherit; font-weight: 700; font-size: 13px; color: var(--ink); background: var(--surface); border: 0; border-radius: 18px; padding: 7px 12px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; box-shadow: 0 2px 8px var(--frame-shadow); }
 .jp-root .mapw .near-me::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--me); box-shadow: 0 0 0 3px color-mix(in srgb, var(--me) 25%, transparent); }
-.jp-root .mapw .zoomout { position: absolute; left: 10px; top: 10px; font: inherit; font-weight: 700; font-size: 13px; color: var(--ink); background: var(--surface); border: 0; border-radius: 18px; padding: 7px 12px; cursor: pointer; box-shadow: 0 2px 8px var(--frame-shadow); }
+.jp-root .mapw .zoomout { font: inherit; font-weight: 700; font-size: 13px; color: var(--ink); background: var(--surface); border: 0; border-radius: 18px; padding: 7px 12px; cursor: pointer; box-shadow: 0 2px 8px var(--frame-shadow); }
 .jp-root .mapw .msg { position: absolute; left: 10px; right: 10px; bottom: 10px; font-size: 13px; color: var(--ink); background: var(--surface); border-radius: 12px; padding: 8px 11px; display: none; box-shadow: 0 2px 8px var(--frame-shadow); }
 .jp-root .mapw .msg.on { display: block; }
 .jp-root .sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -606,6 +606,30 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 .jp-root .mapw .ml { position: absolute; inset: 0; }
 .jp-root .mapw .ml canvas { outline: none; }
 .jp-root .mapw .near-me, .jp-root .mapw .zoomout, .jp-root .mapw .msg { z-index: 2; }
+/* Top-left corner: the full-screen button (phones), "‹ List" in full
+   screen, and "‹ Zoom out" after either. */
+.jp-root .mapw .tl { position: absolute; left: 10px; top: 10px; z-index: 2; display: flex; align-items: center; gap: 8px; }
+.jp-root .mapw .fs-open { position: relative; width: 36px; height: 36px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--white, #fff); color: var(--ink); cursor: pointer; box-shadow: 0 2px 8px var(--frame-shadow); -webkit-tap-highlight-color: transparent; }
+.jp-root .mapw .fs-open::after { content: ""; position: absolute; inset: -4px; } /* 44px to tap */
+.jp-root .mapw .fs-list { font: inherit; font-weight: 700; font-size: 14px; color: var(--ink); background: var(--white, #fff); border: 0; border-radius: 99px; padding: 9px 14px; cursor: pointer; box-shadow: 0 2px 8px var(--frame-shadow); min-height: 40px; }
+/* D: the map over the whole screen (phones only; the button is hidden on desktop). */
+.jp-root .mapw.fs { position: fixed; inset: 0; z-index: 60; height: auto; margin: 0; border-radius: 0; box-shadow: none; }
+.jp-root .mapw.fs .tl { top: calc(env(safe-area-inset-top, 0px) + 10px); left: calc(env(safe-area-inset-left, 0px) + 12px); }
+.jp-root .mapw.fs .near-me { top: calc(env(safe-area-inset-top, 0px) + 10px); right: calc(env(safe-area-inset-right, 0px) + 12px); min-height: 40px; padding: 9px 14px; font-size: 14px; }
+.jp-root .mapw.fs .maplibregl-ctrl-bottom-right { top: calc(env(safe-area-inset-top, 0px) + 58px); bottom: auto; }
+.jp-root .mapw .fsbot { position: absolute; z-index: 3; left: calc(env(safe-area-inset-left, 0px) + 12px); right: calc(env(safe-area-inset-right, 0px) + 12px); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); display: flex; flex-direction: column; align-items: stretch; gap: 8px; pointer-events: none; }
+.jp-root .mapw .fsbot > * { pointer-events: auto; }
+.jp-root .mapw .fsbot .startlab { position: static; align-self: flex-start; }
+.jp-root .mapw .fsbot .msg, .jp-root .mapw .fsbot .pcard { position: static; }
+.jp-root .mapw .fsbar { display: flex; align-items: center; gap: 10px; background: var(--white, #fff); color: var(--ink); border-radius: 16px; padding: 10px 12px; box-shadow: 0 4px 16px var(--frame-shadow); font-size: 14px; }
+.jp-root .mapw .fsbar .what { flex: 1; min-width: 0; }
+.jp-root .mapw .fsbar small { display: block; font-size: 12.5px; color: var(--ink-3); }
+.jp-root .mapw .fsbar .chg { flex: none; font: inherit; font-weight: 700; font-size: 13.5px; color: var(--green-ink); background: none; border: 0; padding: 10px 4px; cursor: pointer; }
+@container kp (min-width: 900px) { .jp-root .mapw .fs-open { display: none; } }
+/* A size container is the containing block for position: fixed, so the page
+   stops being one while the map is full screen (phones only, where no
+   container rule applies anyway). */
+.jp-root .kp.everything:has(.mapw.fs) { container-type: normal; }
 .jp-root .maplibregl-ctrl-attrib { font-size: 10px; background: color-mix(in srgb, var(--surface) 80%, transparent); }
 .jp-root .maplibregl-ctrl-attrib a { color: var(--ink-3); }
 .jp-root .maplibregl-ctrl-bottom-right { z-index: 1; }

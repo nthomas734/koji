@@ -26,6 +26,7 @@ import type { Map as MlMap, GeoJSONSource, Marker, StyleSpecification, Expressio
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { KIND_EMOJI, wash, type PlaceRow, type PlacesData } from '@/lib/japan';
 import type { PlacesPick } from '@/content/japan';
+import { lockPage, unlockPage } from '@/components/useSheetDismiss';
 
 type Copy = {
   ideas: string; ideasBack: string; startFrom: string; howFar: string; whatKind: string;
@@ -818,6 +819,28 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
   // "Change" opens them in place and the next choice folds them again.
   // ── B: a tapped pin or row opens a card over the map.
   const [card, setCard] = useState(-1);
+
+  // ── D: on phones, the map can open over the whole screen. Not kept in the
+  // address; the page behind is locked (as useSheetDismiss locks it) and
+  // comes back where it was.
+  const [fs, setFs] = useState(false);
+  useEffect(() => {
+    if (!fs) return;
+    lockPage();
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setFs(false); };
+    const wide = window.matchMedia('(min-width: 900px)');
+    const onWide = () => { if (wide.matches) setFs(false); };
+    window.addEventListener('keydown', esc);
+    wide.addEventListener('change', onWide);
+    return () => { window.removeEventListener('keydown', esc); wide.removeEventListener('change', onWide); unlockPage(); };
+  }, [fs]);
+  const fsSeen = useRef(false);
+  useEffect(() => {
+    if (!fs && !fsSeen.current) return;
+    fsSeen.current = true;
+    const id = requestAnimationFrame(() => mapRef.current?.resize());
+    return () => cancelAnimationFrame(id);
+  }, [fs]);
   useEffect(() => { setOpen(false); setCard(-1); }, [st.a, st.cut, st.g, st.k]);
   useEffect(() => { setCard(-1); }, [st.q]);
   const folded = st.started && !open;
@@ -872,37 +895,59 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
 
   const chipCls = (on: boolean, extra = '') => [on ? 'on' : '', extra].filter(Boolean).join(' ') || undefined;
 
+  // What sits along the bottom of the map: the start label, the message and
+  // the place card. In full screen they stack above the summary bar.
+  const mapLower = <>
+    {A.kind === 'place' && !cardRow && <span className="startlab" aria-hidden="true">{A.id === 'me' ? 'You’re here' : `Starting from ${A.label}`}</span>}
+    <p className={msg ? 'msg on' : 'msg'} role="status">{msg}</p>
+    {cardRow && (() => {
+      const m = cardX ? Math.round(cardX.d / WALK_M_PER_MIN) : 0;
+      const where = walking && cardX
+        ? (m < 1 ? `right by ${A.id === 'me' ? 'you' : A.label}` : m <= 90 ? `${m} min walk from ${A.id === 'me' ? 'you' : A.label}` : `${(cardX.d / 1609).toFixed(1)} mi from ${A.id === 'me' ? 'you' : A.label}`)
+        : cardRow[7] === 'Elsewhere' ? 'elsewhere in Japan' : cardRow[7];
+      return (
+        <div className="pcard" role="dialog" aria-label={cardRow[0]}>
+          <div className="top">
+            {badge(emo(cardRow), cardRow[4])}
+            <div className="tx">
+              <h3>{cardRow[8] ? <span className="st" aria-label="One of our favorites">★ </span> : null}{cardRow[0]}</h3>
+              <div className="meta">{cardRow[5]} · {where}</div>
+            </div>
+            <button type="button" className="x" aria-label="Close" onClick={() => setCard(-1)}>×</button>
+          </div>
+          {cardRow[6] && <p className="nt">{cardRow[6]}</p>}
+          <div className="btns">
+            <a className="btn pri" href={cardRow[3]} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+            <button type="button" className="btn" onClick={() => walkFrom(card)}>Walk from here</button>
+          </div>
+        </div>
+      );
+    })()}
+  </>;
+
   return (
     <div className="ev-app">
-      <div className="mapw" ref={mapBox} style={{ '--mh': `${mh}px` } as React.CSSProperties} aria-label="Map of the places">
+      <div className={fs ? 'mapw fs' : 'mapw'} ref={mapBox} style={{ '--mh': `${mh}px` } as React.CSSProperties} aria-label="Map of the places">
         <div className="ml" ref={mapEl} />
+        <div className="tl">
+          {fs
+            ? <button className="fs-list" type="button" onClick={() => setFs(false)}>‹ List</button>
+            : <button className="fs-open" type="button" aria-label="Full-screen map" onClick={() => setFs(true)}>
+                <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5" /></svg>
+              </button>}
+          {zoomed && <button className="zoomout" type="button" onClick={zoomOut}>‹ Zoom out</button>}
+        </div>
         <button className="near-me" type="button" onClick={() => nearMe()}>Near me</button>
-        {zoomed && <button className="zoomout" type="button" onClick={zoomOut}>‹ Zoom out</button>}
-        {A.kind === 'place' && !cardRow && <span className="startlab" aria-hidden="true">{A.id === 'me' ? 'You’re here' : `Starting from ${A.label}`}</span>}
-        <p className={msg ? 'msg on' : 'msg'} role="status">{msg}</p>
-        {cardRow && (() => {
-          const m = cardX ? Math.round(cardX.d / WALK_M_PER_MIN) : 0;
-          const where = walking && cardX
-            ? (m < 1 ? `right by ${A.id === 'me' ? 'you' : A.label}` : m <= 90 ? `${m} min walk from ${A.id === 'me' ? 'you' : A.label}` : `${(cardX.d / 1609).toFixed(1)} mi from ${A.id === 'me' ? 'you' : A.label}`)
-            : cardRow[7] === 'Elsewhere' ? 'elsewhere in Japan' : cardRow[7];
-          return (
-            <div className="pcard" role="dialog" aria-label={cardRow[0]}>
-              <div className="top">
-                {badge(emo(cardRow), cardRow[4])}
-                <div className="tx">
-                  <h3>{cardRow[8] ? <span className="st" aria-label="One of our favorites">★ </span> : null}{cardRow[0]}</h3>
-                  <div className="meta">{cardRow[5]} · {where}</div>
-                </div>
-                <button type="button" className="x" aria-label="Close" onClick={() => setCard(-1)}>×</button>
-              </div>
-              {cardRow[6] && <p className="nt">{cardRow[6]}</p>}
-              <div className="btns">
-                <a className="btn pri" href={cardRow[3]} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
-                <button type="button" className="btn" onClick={() => walkFrom(card)}>Walk from here</button>
-              </div>
+        {fs ? (
+          <div className="fsbot">
+            {mapLower}
+            <div className="fsbar">
+              {st.g !== -1 && foldEmoji ? badge(foldEmoji, foldGi, true) : null}
+              <div className="what"><b>{foldTitle}</b> · {foldWalk}<small>{[foldFrom, `${shown.length} ${shown.length === 1 ? 'place' : 'places'}`].filter(Boolean).join(' · ')}</small></div>
+              <button type="button" className="chg" onClick={() => { setFs(false); setOpen(true); if (scroller.current) scroller.current.scrollTop = 0; }}>Change</button>
             </div>
-          );
-        })()}
+          </div>
+        ) : mapLower}
       </div>
       <div className="sheet">
         <button className="grab" type="button" aria-label="Show more of the list or more of the map"
