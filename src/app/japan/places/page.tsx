@@ -4,6 +4,8 @@ import { ONE_MAP_URL, PLACES_PAGE, PLACES_SKEW } from '@/content/japan';
 import { fill, placeTotal, type PlacesData } from '@/lib/japan';
 import placesJson from '../../../../public/japan/places.json';
 import { PlacesApp } from '@/components/japan/PlacesApp';
+import { MapSwitcher } from '@/components/japan/MapSwitcher';
+import { OTHER_MAPS } from '@/content/maps';
 import { JAPAN_MAP_180, homeScreen } from '../icon-data';
 
 export const metadata: Metadata = {
@@ -25,7 +27,7 @@ export default function PlacesPage() {
       <div className="evp">
         <header className="ev-h">
           <Link className="back" href="/japan/favorites">{P.back}</Link>
-          <h1>{P.title}</h1>
+          <MapSwitcher title={P.title} maps={OTHER_MAPS} {...P.switcher} />
           <p>{fill(P.line, { places: COUNT })}</p>
         </header>
         <PlacesApp

@@ -980,6 +980,8 @@ export const PLACES_PAGE = {
   search: 'Search names and notes',
   allMap: 'Open all of this in Google Maps',
   toCome: 'link to come',
+  /** The map switcher under the title (MapSwitcher; the other maps are in src/content/maps.ts). */
+  switcher: { here: 'Japan', current: '✓ here', hint: 'Others open in Google Maps' },
   /** Kept only when they return at least five places, so a pick never opens onto an empty map. */
   picks: [
     { title: 'Shinjuku after dark', anchor: 'Omoide Yokocho', cut: 15, group: -1, emoji: '🏮', tint: 3 },
