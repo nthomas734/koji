@@ -160,11 +160,11 @@ export const JAPANESE = {
 export const BEFORE = {
   items: [
     { title: 'Arrival forms', url: 'https://services.digital.go.jp/en/visit-japan-web/', line: 'Fill in Visit Japan Web before you land.' },
-    { title: 'Suica', url: 'https://www.jreast.co.jp/en/multi/pass/suica.html', line: 'Add one to Apple Wallet before you come. It works on the trains and pays at most places.' },
+    { title: 'Suica', url: 'https://www.jreast.co.jp/en/multi/pass/suica.html', line: 'A digital transit card you add to Apple Wallet before you come. Tap your phone on trains and buses, and it pays at most places.' },
     { title: 'An eSIM', url: 'https://cellulardata.ubigi.com/', line: 'Generally better than an international plan. Ubigi is one of plenty.' },
     { title: 'Google Maps', url: 'https://apps.apple.com/us/app/google-maps/id585027354', line: 'Works great in Japan and makes the trains easy. Download the maps for your cities so they work offline.' },
     { title: 'Google Translate', url: 'https://apps.apple.com/us/app/google-translate/id414706506', line: 'Download Japanese so it works without signal. The camera translates photos, which is great for menus and signs that are only in Japanese.' },
-    { title: 'Tabelog', url: 'https://apps.apple.com/us/app/tabelog-food-guide-in-japan/id6752922875', line: 'Restaurant reviews and reservations. Above 3.4 stars means very good.' },
+    { title: 'Tabelog', url: 'https://apps.apple.com/us/app/tabelog-food-guide-in-japan/id6752922875', line: 'The restaurant reviews and reservations locals use. Ratings run low: above 3.4 stars means very good.' },
   ],
   further: {
     title: 'Tips someone shared with me',
