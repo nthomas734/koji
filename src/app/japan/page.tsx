@@ -265,6 +265,10 @@ export default async function JapanPage() {
                 </a>
               </div>
               <p className="sub alt">{JAPANESE.alt.before}<a href={JAPANESE.alt.url} target="_blank" rel="noopener noreferrer">{JAPANESE.alt.link}</a>{JAPANESE.alt.after}</p>
+              <details className="sub hs">
+                <summary>{JAPANESE.homeScreen.summary}</summary>
+                <p>{tieLast(JAPANESE.homeScreen.body)}</p>
+              </details>
             </section>
             <section className="s-before">
               <h2 className="mark" id="before" style={{ '--sc': 'var(--s-before)' } as React.CSSProperties}>{SECTIONS[3].title}</h2>

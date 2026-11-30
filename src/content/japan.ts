@@ -79,7 +79,7 @@ export interface ItineraryCard {
 export const ITINERARIES: ItineraryCard[] = [
   { slug: 'japan-2025', size: 'big', name: 'Two weeks: the Golden Route', line: 'Tokyo, Hakone, Kyoto and Osaka: the classic first trip. The best one to start from.' },
   { slug: 'japan-2026', part: 'family-week', size: 'big', name: 'Ten days: Tokyo and Osaka bases', line: 'Planned for four of us, two seeing Japan for the first time. Two bases, with day trips from each, including Nara and Hiroshima.' },
-  { slug: 'japan-2026', size: 'quiet', name: 'Five weeks: the long version', line: 'The ten days above, plus Sapporo, Fukuoka and long stays in Tokyo and Osaka.', desktopCols: 4 },
+  { slug: 'japan-2026', size: 'quiet', name: 'Five weeks: the full trip', line: 'The whole trip the ten days came from: those ten days, plus the weeks I traveled on my own, with long stays in Tokyo and Osaka, then Sapporo and Fukuoka.', desktopCols: 4 },
   { slug: 'japan-2027', size: 'quiet', name: 'Two weeks: smaller towns', line: 'Two weeks in winter, with smaller towns: Hakone, Kurashiki, Onomichi and Kanazawa, plus Tokyo and Fukuoka.' },
 ];
 export const TRIPS_COPY = {
@@ -94,12 +94,13 @@ export const FAVORITES_CARD = {
   title: 'Our favorites',
   line: 'Places Dez and I loved in eight cities, and why.',
   /** Three favorites shown on the main page card: section id, place name, and
-   *  the start of the reason. `where` replaces the section name (sumo sits in
+   *  `short`, Nathan's reason cut to fit the card (the full why stays on the
+   *  favorites page). `where` replaces the section name (sumo sits in
    *  "Anywhere in Japan" but we saw it in Osaka). */
   picks: [
-    { city: 'nara', name: 'NORR Coffee' },
-    { city: 'osaka', name: 'Bar Seven' },
-    { city: 'anywhere', name: 'Sumo', where: 'Osaka', short: 'A one-of-a-kind experience: the tradition, the quiet intensity, a crowd that’s respectful but excited.' },
+    { city: 'nara', name: 'NORR Coffee', short: 'Super nice owner and great drip options. Cozy in winter.' },
+    { city: 'osaka', name: 'Bar Seven', short: 'Friendly owners, an older couple, and great soul and Motown.' },
+    { city: 'anywhere', name: 'Sumo', where: 'Osaka', short: 'One of a kind: the tradition and the quiet intensity.' },
   ],
   more: 'See all {fav} favorites ›',
 };
@@ -135,7 +136,13 @@ export const JAPANESE = {
     more: 'Start learning ›',
     url: 'https://yomi-peach.vercel.app',
   },
-  alt: { before: 'To learn the language more fully, ', link: 'AirLearn', after: ' is an alternative.', url: 'https://apps.apple.com/us/app/airlearn-language-learning/id6479639235' },
+  alt: { before: 'To learn the language more fully, ', link: 'AirLearn', after: ' is a good alternative.', url: 'https://apps.apple.com/us/app/airlearn-language-learning/id6479639235' },
+  /** The quiet <details> line under the cards. Steps are iOS 26's (checked
+   *  against MacRumors' iOS 26 how-to, 2026-11-29). */
+  homeScreen: {
+    summary: 'Best saved to your iPhone’s Home Screen ›',
+    body: 'They all work in Safari, but they’re made to be saved as apps: they open full screen, with no browser bars. In Safari, tap ••• next to the address bar, then Share, then Add to Home Screen. Leave “Open as Web App” on and tap Add.',
+  },
 };
 
 export const BEFORE = {
