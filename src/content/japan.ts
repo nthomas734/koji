@@ -94,12 +94,13 @@ export const FAVORITES_CARD = {
   title: 'Our favorites',
   line: 'Places Dez and I loved in eight cities, and why.',
   /** Three favorites shown on the main page card: section id, place name, and
-   *  the start of the reason. `where` replaces the section name (sumo sits in
+   *  `short`, Nathan's reason cut to fit the card (the full why stays on the
+   *  favorites page). `where` replaces the section name (sumo sits in
    *  "Anywhere in Japan" but we saw it in Osaka). */
   picks: [
-    { city: 'nara', name: 'NORR Coffee' },
-    { city: 'osaka', name: 'Bar Seven' },
-    { city: 'anywhere', name: 'Sumo', where: 'Osaka', short: 'A one-of-a-kind experience: the tradition, the quiet intensity, a crowd that’s respectful but excited.' },
+    { city: 'nara', name: 'NORR Coffee', short: 'Super nice owner and great drip options. Cozy in winter.' },
+    { city: 'osaka', name: 'Bar Seven', short: 'Friendly owners, an older couple, and great soul and Motown.' },
+    { city: 'anywhere', name: 'Sumo', where: 'Osaka', short: 'One of a kind: the tradition and the quiet intensity.' },
   ],
   more: 'See all {fav} favorites ›',
 };
