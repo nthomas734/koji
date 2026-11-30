@@ -1153,7 +1153,13 @@ hotels.
   (`~/Documents/Code/maps-export/japan-places.json` by default). Re-run it
   when the saved lists change; the script's header lists every rule (hotels
   out, article notes dropped, favorites starred, twelve favorites and sixteen
-  unstarred places added by hand, misplaced saved pins moved via FIX). Day trips
+  unstarred places added by hand, misplaced saved pins moved via FIX, wrong
+  kinds via KIND_FIX, note typos via NOTE_FIX, address-named places renamed via
+  NAME_FIX, towns with three or more places
+  made cities via TOWNS, hand-added places he has since saved merged by folded
+  name). FIX holds the positions Google Maps gives for his own saved links
+  (`!3d…!4d…` after the link redirects), wherever they differ from the export
+  by more than 150 yards. Day trips
   and the "Anywhere in Japan" entries (sumo, the late-night chains) are not
   counted per city; the "Anywhere in Japan" entries count toward the
   favorites total. The total shows as exact under
