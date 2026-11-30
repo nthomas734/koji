@@ -256,6 +256,9 @@
 .jp-root .card.before { background: var(--ochre-wash); border-color: transparent; }
 .jp-root .card.before .check li { border-top-color: color-mix(in srgb, var(--ochre) 18%, transparent); }
 .jp-root .card.before .check li::before { background: var(--surface); }
+.jp-root .before .know-h { margin: 16px 0 4px; font-size: 13.5px; font-weight: 800; color: var(--ink-2); }
+.jp-root .check.know li { grid-template-columns: minmax(0, 1fr); }
+.jp-root .check.know li::before { content: none; }
 .jp-root .card.watch { background: var(--vermilion-wash); border-color: transparent; }
 .jp-root .card.watch .go { border-top-color: color-mix(in srgb, var(--vermilion) 16%, transparent); }
 .jp-root .watch .go:first-child { border-top: 0; }
@@ -449,8 +452,10 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
   .jp-root .duo .s-jp { grid-column: 2; grid-row: 1; }
   .jp-root .duo .s-yt { grid-column: 2; grid-row: 2; }
   .jp-root .duo .s-before { grid-column: 1 / -1; grid-row: 3; }
-  .jp-root .s-before .check { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(3, auto); grid-auto-flow: column; column-gap: 36px; }
-  .jp-root .s-before .check li:nth-child(4) { border-top: 0; padding-top: 2px; }
+  .jp-root .s-before .check { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(var(--rows), auto); grid-auto-flow: column; column-gap: 36px; }
+  .jp-root .s-before .check li { align-content: start; }
+  /* --rows is half the list (set in page.tsx); .c2 heads the second column, so it loses its top rule. */
+  .jp-root .s-before .check li.c2 { border-top: 0; padding-top: 2px; }
   .jp-root .s-before .further { max-width: calc(50% - 18px); }
   .jp-root .card.watch { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; padding-top: 8px; padding-bottom: 8px; }
   .jp-root .card.watch .go { border-top: 0; }
