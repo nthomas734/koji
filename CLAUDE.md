@@ -1121,11 +1121,11 @@ hotels.
   data, and never name the people behind "Tips someone shared with me".
 - Day trips sit in "Day trips from here" blocks and are not favorites. Their
   "See Kyoto {dir}" links read above/below from the section order.
-- Favorites order: Tokyo, Kyoto, Osaka, Nara, Fukuoka, Nagasaki, Sapporo
-  (Hakone goes back between Nara and Fukuoka), then "Anywhere in Japan"
+- Favorites order: Tokyo, Kyoto, Osaka, Nara, Hakone (slate band), Fukuoka,
+  Nagasaki, Sapporo, then "Anywhere in Japan"
   (`ANYWHERE`, kanji 全国, pink band): sumo, then a "Late night and early
   morning" block with Ichiran and CoCo Ichibanya. All three count toward the
-  favorites total (60 today).
+  favorites total (66 today).
 - Place totals show as "500+" via `placeTotal()`; group and city counts stay exact.
 - Layout bar: no orphan words, no cut-off labels; check 393px and 1300px. The
   side-band titles on favorites and the study guide are sticky on desktop.
