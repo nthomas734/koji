@@ -274,6 +274,15 @@ export function StayHeading({ stay, firstNight = 1, dress = null }: { stay: Stay
             {stay.desk_hours && <span>{stay.desk_hours}</span>}
           </div>
         )}
+        {dress === 'ja' && (
+          // Japan trips: one quiet link to the public places map, started at
+          // this town (by its name only, never the hotel). A town the map
+          // doesn't know yet opens on All of Japan.
+          <a href={`/japan/places?from=c:${encodeURIComponent(stay.place)}`}
+            style={{ gridColumn: '1 / -1', justifySelf: 'start', marginTop: 6, fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '0.06em', color: ink, textDecoration: 'none', borderBottom: '1px solid currentColor' }}>
+            Nathan’s Japan Map: places in {stay.place} ›
+          </a>
+        )}
       </div>
     </header>
   );
