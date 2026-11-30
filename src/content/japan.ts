@@ -1012,12 +1012,6 @@ export const GUIDE_SECTIONS: GuideSection[] =
         "pr": "ee-rah-shy-mah-seh",
         "en": "Welcome! (shops/restaurants)",
         "ja": "いらっしゃいませ"
-      },
-      {
-        "ph": "Konnichiwa / Konbanwa",
-        "pr": "kohn-nee-chee-wah / kohn-bahn-wah",
-        "en": "greetings back",
-        "ja": "こんにちは / こんばんは"
       }
     ]
   },
