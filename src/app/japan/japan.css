@@ -337,7 +337,22 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 .jp-root .walks button.on b { color: var(--green-ink); }
 .jp-root .walks button:disabled { opacity: 0.45; cursor: default; }
 .jp-root .scroll input[type=search] { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--border-mid); border-radius: 12px; padding: 8px 11px; width: 100%; box-sizing: border-box; margin-top: 10px; }
-.jp-root .ideas-back { font: inherit; font-weight: 700; font-size: 13px; color: var(--green-ink); background: none; border: 0; padding: 4px 0; cursor: pointer; }
+.jp-root .restart { display: block; font: inherit; font-weight: 700; font-size: 13px; color: var(--green-ink); background: none; border: 0; padding: 12px 0 4px; cursor: pointer; }
+/* Start from (E1): Near me and the city, two equal buttons; the city is a
+   native select laid over its button. Then the city's starting places. */
+.jp-root .from2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.jp-root .from2 > button, .jp-root .from2 .citysel { position: relative; box-sizing: border-box; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 8px; font: inherit; font-weight: 700; font-size: 15px; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; cursor: pointer; text-align: left; }
+.jp-root .from2 > button i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--me); }
+.jp-root .from2 > button.on { background: var(--ink); border-color: var(--ink); color: var(--white); }
+.jp-root .from2 .citysel { justify-content: space-between; }
+.jp-root .from2 .citysel span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jp-root .from2 .citysel small { flex: none; font-weight: 500; font-size: 12.5px; color: var(--ink-3); }
+.jp-root .from2 select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.jp-root .from2 .citysel:focus-within { outline: 2px solid var(--indigo-h); outline-offset: 2px; }
+.jp-root .spots { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.jp-root .spots button { min-width: 0; font: inherit; font-weight: 600; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.jp-root .spots button.on { background: var(--ink); border-color: var(--ink); color: var(--white); }
+.jp-root .spots button.more { color: var(--green-ink); font-weight: 700; background: transparent; border-style: dashed; border-color: var(--border-mid); }
 .jp-root .lh { margin: 16px 0 2px; font-family: var(--serif); font-weight: 500; font-size: 19px; line-height: 1.25; color: var(--ink); text-wrap: balance; }
 .jp-root .lh-note { margin: 0 0 6px; font-size: 12.5px; color: var(--ink-3); }
 .jp-root .plist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }

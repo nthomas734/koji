@@ -882,7 +882,7 @@ export const PLACES_PAGE = {
   line: '{places} places we saved in Japan. Pick where you’re starting from and see what’s a nice walk away.',
   back: '‹ Favorites',
   ideas: 'Ideas to start with',
-  ideasBack: '‹ Ideas to start with',
+  startOver: 'Start over',
   startFrom: 'Start from',
   howFar: 'How far',
   whatKind: 'What kind',

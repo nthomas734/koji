@@ -29,7 +29,7 @@ import type { PlacesPick } from '@/content/japan';
 import { lockPage, unlockPage } from '@/components/useSheetDismiss';
 
 type Copy = {
-  ideas: string; ideasBack: string; startFrom: string; howFar: string; whatKind: string;
+  ideas: string; startOver: string; startFrom: string; howFar: string; whatKind: string;
   search: string; allMap: string; toCome: string; ctx: string; ctxLink: string;
   /** The shared Google My Maps link, or null while it's still to come. */
   allMapUrl: string | null;
@@ -56,8 +56,29 @@ const START: St = { a: 'japan', pc: 'Tokyo', cut: 30, g: -1, k: null, q: '', sel
 /** A readable, stable id for a place in the address: "Kyoto Station" → "kyoto-station". */
 const slugify = (s: string) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
+// Start from labels (the picker, the fold line and "Starting from" only;
+// places.json keeps its names).
+const LABEL_FIX: Record<string, string> = {
+  'OMOTESANDO CROSSING PARK': 'Omotesando',
+  'Akihabara Electric Town': 'Akihabara',
+  'Kanda Jinbocho': 'Jimbocho',
+  'Nakameguro': 'Naka-Meguro',
+  'Shinjuku City': 'Shinjuku',
+  'Susukino St': 'Susukino',
+  'Higashi Chaya District': 'Higashi Chaya',
+  'Nipponbashi Denden Town': 'Den Den Town',
+};
+function spotLabel(name: string, city: string) {
+  if (LABEL_FIX[name]) return LABEL_FIX[name];
+  let l = name.replace(/ (Station|Sta\.)$/, '');
+  if (l === city) l = name.replace(/ Sta\.$/, ' Station'); // "Kyoto Station" stays, beside "All of Kyoto"
+  if (/[A-Z]/.test(l) && l === l.toUpperCase()) l = l.toLowerCase().replace(/(^|[\s-])\p{L}/gu, c => c.toUpperCase());
+  return l;
+}
+const SPOT_SHOW = 6; // starting places shown before "All N places"
+
 type AnchorKind = 'all' | 'city' | 'place';
-interface Anchor { id: string; label: string; kind: AnchorKind; city?: string; la?: number; lo?: number; sub?: string }
+interface Anchor { id: string; label: string; kind: AnchorKind; city?: string; la?: number; lo?: number; n15?: number }
 interface St {
   a: string; pc: string; cut: 0 | 15 | 20 | 30; g: number; k: string | null; q: string;
   sel: number; me: [number, number] | null; meCity: string | null; local: boolean; started: boolean;
@@ -287,9 +308,8 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
   const [msg, setMsg] = useState('');
   const [zoomed, setZoomed] = useState(false);
   const [mh, setMh] = useState(260);
-  const [rowEnd, setRowEnd] = useState(false);
+  const [allSpots, setAllSpots] = useState(false); // E1: the grid shows every starting place
   const [open, setOpen] = useState(false); // A1: the folded controls, opened by "Change"
-  const openedAt = useRef(false);
 
   useEffect(() => {
     let gone = false;
@@ -301,17 +321,32 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
   const PG = useMemo(() => data?.groups ?? [], [data]);
   const WASH = useMemo(() => PG.map(g => wash(g[2])), [PG]);
   const CITIES = useMemo<Anchor[]>(() => (data?.cities ?? []).map(([c, [la, lo]]) => ({ id: 'c:' + c, label: c, kind: 'city', city: c, la, lo })), [data]);
-  const SPOTS = useMemo<Anchor[]>(() => {
-    const out: Anchor[] = [];
+  // Neighborhoods and stations, one per label in a city: where two end up
+  // with the same label (Kanda Jinbocho, Jimbocho Station) the Neighborhood
+  // row stays and the other's address goes to it (SPOT_ALIAS).
+  const [SPOTS, SPOT_ALIAS] = useMemo(() => {
+    const keep = new Map<string, number>(), alias: Record<string, string> = {};
     PL.forEach((r, i) => {
-      if (r[5] === 'Neighborhood' || r[5] === 'Station') {
-        const label = r[0].replace(/ St$/, '').replace(/ Sta\.$/, ' Station');
-        // No "station" tag after a name that already says Station.
-        const sub = /\bstation$/i.test(label) ? '' : r[5] === 'Station' ? 'station' : 'area';
-        out.push({ id: 'p:' + i, label, sub, kind: 'place', city: r[7], la: r[1], lo: r[2] });
-      }
+      if (r[5] !== 'Neighborhood' && r[5] !== 'Station') return;
+      const key = r[7] + '|' + spotLabel(r[0], r[7]), j = keep.get(key);
+      if (j === undefined) { keep.set(key, i); return; }
+      const win = PL[j][5] !== 'Neighborhood' && r[5] === 'Neighborhood' ? i : j;
+      alias['p:' + (win === i ? j : i)] = 'p:' + win;
+      keep.set(key, win);
     });
-    return out.sort((a, b) => a.label.localeCompare(b.label));
+    const out: Anchor[] = [];
+    keep.forEach(i => {
+      const r = PL[i];
+      // How many saved places sit within a 15 minute walk: the six busiest show first.
+      const n15 = PL.reduce((n, x, k) => n + (k !== i && x[5] !== 'Neighborhood' && x[5] !== 'Station' && dist(r[1], r[2], x[1], x[2]) <= 15 * WALK_M_PER_MIN ? 1 : 0), 0);
+      out.push({ id: 'p:' + i, label: spotLabel(r[0], r[7]), kind: 'place', city: r[7], la: r[1], lo: r[2], n15 });
+    });
+    return [out.sort((a, b) => a.label.localeCompare(b.label)), alias] as const;
+  }, [PL]);
+  const cityCounts = useMemo(() => {
+    const c: Record<string, number> = {};
+    PL.forEach(r => { c[r[7]] = (c[r[7]] || 0) + 1; });
+    return c;
   }, [PL]);
 
   const byId = useCallback((id: string): Anchor | undefined => {
@@ -460,7 +495,7 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
     holdUrl.current = false;
     if (from.startsWith('c:') && byId(from)) { const a = byId(from)!; setSt(s => ({ ...s, ...base, a: from, pc: a.city!, cut: 0, local: false })); return; }
     if (from.startsWith('p:')) {
-      const i = slugs.indexOf(from.slice(2)), a = i >= 0 ? byId('p:' + i) : undefined;
+      const i = slugs.indexOf(from.slice(2)), a = i >= 0 ? byId(SPOT_ALIAS['p:' + i] ?? 'p:' + i) : undefined;
       if (a) { setSt(s => ({ ...s, ...base, a: a.id, pc: a.city!, cut, local: false })); return; }
     }
     setSt(s => ({ ...s, ...base, a: 'japan', pc: p.get('towns') === '1' ? 'Elsewhere' : s.pc }));
@@ -483,35 +518,6 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
     if (next !== window.location.pathname + window.location.search + window.location.hash) window.history.replaceState(window.history.state, '', next);
   }, [st, data, slugs, PG]);
 
-  // The chosen city's chip, scrolled into view in its sideways row (the row
-  // only: the sheet itself doesn't move).
-  const cityRow = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    // After layout (and again once the web fonts have loaded, which widens
-    // the chips), so a restored page lands with its chip in view. The first
-    // scroll on a page is instant; later ones are smooth unless reduced motion.
-    const run = (smooth: boolean) => {
-      const row = cityRow.current, on = row?.querySelector<HTMLElement>('button.on');
-      if (!row || !on) return;
-      const rr = row.getBoundingClientRect(), br = on.getBoundingClientRect();
-      const padL = 16, padR = 36; // clear of the fade at the row's right end
-      let left = row.scrollLeft;
-      if (br.left < rr.left + padL) left += br.left - rr.left - padL;
-      else if (br.right > rr.right - padR) left += br.right - rr.right + padR;
-      else return;
-      const ok = smooth && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      row.scrollTo({ left: Math.max(0, left), behavior: ok ? 'smooth' : 'auto' });
-    };
-    // Smooth only for a tap, not for the page settling after load or restore.
-    // Opening the folded controls shows the row for the first time: instant.
-    const justOpened = open && !openedAt.current;
-    openedAt.current = open;
-    const smooth = !justOpened && restoredAt.current > 0 && performance.now() - restoredAt.current > 1500;
-    let gone = false;
-    const id = requestAnimationFrame(() => run(smooth));
-    document.fonts?.ready.then(() => { if (!gone) requestAnimationFrame(() => run(false)); });
-    return () => { gone = true; cancelAnimationFrame(id); };
-  }, [st.a, st.pc, data, open]);
 
   // ── the map ───────────────────────────────────────────────────────────────
   const mapEl = useRef<HTMLDivElement>(null);
@@ -807,6 +813,16 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
   }
 
   const here = SPOTS.filter(p => p.city === st.pc);
+  useEffect(() => { setAllSpots(false); }, [st.pc]);
+  const onSpot = (id: string) => st.a === id || SPOT_ALIAS[st.a] === id;
+  // Six busiest (ties A to Z), shown A to Z; the chosen one is added after
+  // them if it isn't one of the six. "All N places" shows the lot, A to Z.
+  const top = here.length > SPOT_SHOW && !allSpots
+    ? here.slice().sort((a, b) => (b.n15 ?? 0) - (a.n15 ?? 0) || a.label.localeCompare(b.label)).slice(0, SPOT_SHOW).sort((a, b) => a.label.localeCompare(b.label))
+    : here;
+  const spotCells = top.some(p => onSpot(p.id)) ? top : [...top, ...here.filter(p => onSpot(p.id))];
+  const cityValue = st.pc === 'Elsewhere' && A.kind !== 'city' ? 'towns' : A.kind === 'all' ? 'japan' : 'c:' + st.pc;
+  const cityLabel = cityValue === 'towns' ? 'Smaller towns' : cityValue === 'japan' ? 'All of Japan' : st.pc;
   const kindCounts = PG.map((_, gi) => area.filter(x => x.r[4] === gi).length);
   const subCounts: Record<string, number> = {};
   if (st.g >= 0) area.forEach(x => { if (x.r[4] === st.g) subCounts[x.r[5]] = (subCounts[x.r[5]] || 0) + 1; });
@@ -967,9 +983,10 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
             </div>
           )}
           <div className="ctl">
+          {!st.started && <>
           <p className="ctx">{copy.ctx} <a href="/japan#trips">{copy.ctxLink}</a></p>
           <div className="ideas">
-            {!st.started ? <>
+            <>
               <h3>{copy.ideas}</h3>
               <div className="picks">
                 {picks.map(({ p, n, city }, idx) => {
@@ -993,27 +1010,36 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
                   {hint.text} ›<small>Just the time of day. Check opening hours in Google Maps.</small>
                 </button>
               )}
-            </> : (
-              <button className="ideas-back" type="button" onClick={() => { setMsg(''); setZoomed(false); setSt(START); if (scroller.current) scroller.current.scrollTop = 0; }}>{copy.ideasBack}</button>
-            )}
+            </>
           </div>
+          </>}
 
           <h3>{copy.startFrom}</h3>
-          <div ref={cityRow} className={rowEnd ? 'chips row cities end' : 'chips row cities'} onScroll={e => { const t = e.currentTarget; setRowEnd(t.scrollLeft + t.clientWidth >= t.scrollWidth - 4); }}>
-            <button type="button" className={chipCls(st.a === 'me', 'me')} onClick={() => nearMe()}>Near me</button>
-            <button type="button" className={chipCls(st.a === 'japan')} onClick={() => setAnchor('japan')}>All of Japan</button>
-            {CITIES.map(c => (
-              <button key={c.id} type="button" className={chipCls(st.a === c.id || (st.a.startsWith('p:') && st.pc === c.city))} onClick={() => setAnchor(c.id)}>{c.label}</button>
-            ))}
-            <button type="button" className={chipCls(st.pc === 'Elsewhere' && st.a.startsWith('p:'))} onClick={() => setSt(s => ({ ...s, pc: 'Elsewhere', started: true }))}>Smaller towns</button>
+          <div className="from2">
+            <button type="button" className={st.a === 'me' ? 'on' : undefined} onClick={() => nearMe()}><i aria-hidden="true" />Near me</button>
+            {/* A native select laid over the button: the iOS picker, reliably. */}
+            <label className="citysel">
+              <span>{cityLabel}</span><small aria-hidden="true">▾</small>
+              <select aria-label="City" value={cityValue} onChange={e => {
+                const v = e.target.value;
+                if (v === 'towns') setSt(s => ({ ...s, a: 'japan', pc: 'Elsewhere', started: true, sel: -1 }));
+                else setAnchor(v);
+              }}>
+                <option value="japan">All of Japan</option>
+                {CITIES.slice().sort((a, b) => (cityCounts[b.city!] ?? 0) - (cityCounts[a.city!] ?? 0) || a.label.localeCompare(b.label)).map(c => (
+                  <option key={c.id} value={c.id}>{c.label} ({cityCounts[c.city!] ?? 0})</option>
+                ))}
+                {cityCounts.Elsewhere ? <option value="towns">Smaller towns ({cityCounts.Elsewhere})</option> : null}
+              </select>
+            </label>
           </div>
           {here.length > 0 && (A.kind !== 'all' || st.pc === 'Elsewhere') && (
-            <div className="chips anchors" style={{ marginTop: 8 }}>
-              {here.map(p => (
-                <button key={p.id} type="button" className={chipCls(st.a === p.id)} onClick={() => setAnchor(p.id)}>
-                  {p.label}{p.sub ? <> <small>{st.pc === 'Elsewhere' ? 'town' : p.sub}</small></> : null}
-                </button>
+            <div className="spots">
+              {st.pc !== 'Elsewhere' && <button type="button" className={A.kind === 'city' ? 'on' : undefined} onClick={() => setAnchor('c:' + st.pc)}>All of {st.pc}</button>}
+              {spotCells.map(p => (
+                <button key={p.id} type="button" className={onSpot(p.id) ? 'on' : undefined} onClick={() => setAnchor(p.id)}>{p.label}</button>
               ))}
+              {here.length > SPOT_SHOW && !allSpots && <button type="button" className="more" onClick={() => setAllSpots(true)}>All {here.length} places ›</button>}
             </div>
           )}
 
@@ -1053,6 +1079,7 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
           )}
           <input type="search" placeholder={copy.search} aria-label="Search" value={st.q}
             onChange={e => { const q = e.target.value; setZoomed(false); setSt(s => ({ ...s, q: q.trim() ? q : '', started: s.started || !!q.trim(), sel: -1 })); }} />
+          {st.started && <button className="restart" type="button" onClick={() => { setMsg(''); setZoomed(false); setOpen(false); setSt(START); if (scroller.current) scroller.current.scrollTop = 0; }}>{copy.startOver}</button>}
           </div>
 
           <p className="lh" ref={lhRef}>{data ? <><span className="long">{heading}</span><span className="short">{shown.length} {shown.length === 1 ? 'place' : 'places'}</span></> : ' '}</p>
