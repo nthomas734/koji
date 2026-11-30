@@ -64,6 +64,9 @@ const padAll = (w: number) => (w >= 600 ? { top: 72, bottom: 32, left: 36, right
 // pan away. Desktop keeps one circle per city and the whole country.
 const GROUP_ZOOM = 5.5; // the phone's first fit lands near 4.5; a fit to Tokyo's cities near 5.9
 const BIG_CITIES = ['Tokyo', 'Osaka', 'Kyoto', 'Hiroshima', 'Fukuoka', 'Kanazawa', 'Sapporo', 'Nagoya'];
+// Where the nearest big city reads wrong to a traveller: Naoshima is a hair
+// nearer Osaka but belongs with the other Seto Inland Sea towns.
+const GROUP_OVERRIDE: Record<string, string> = { Naoshima: 'Hiroshima' };
 // Osaka and Kyoto as one circle, "Osaka · Kyoto", when two don't fit.
 const MERGE_OSAKA_KYOTO = false;
 const HOKKAIDO_LAT = 41; // north of this is Hokkaido
@@ -263,8 +266,9 @@ function syncCities(map: MlMap, lib: typeof import('maplibre-gl'), data: PlacesD
   const bigs = live.filter(c => BIG_CITIES.includes(c.city));
   if (groups && bigs.length) {
     for (const c of live) {
-      let home = bigs[0], best = Infinity;
-      for (const b of bigs) { const d = dist(c.la, c.lo, b.la, b.lo); if (d < best) { best = d; home = b; } }
+      let home = bigs.find(b => b.city === GROUP_OVERRIDE[c.city]), best = Infinity;
+      if (!home) for (const b of bigs) { const d = dist(c.la, c.lo, b.la, b.lo); if (d < best) { best = d; home = b; } }
+      if (!home) continue;
       let key = home.city, la = home.la, lo = home.lo;
       if (MERGE_OSAKA_KYOTO && (key === 'Osaka' || key === 'Kyoto')) {
         const o = bigs.find(b => b.city === 'Osaka'), k = bigs.find(b => b.city === 'Kyoto');
