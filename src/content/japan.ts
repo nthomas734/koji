@@ -48,7 +48,7 @@ export const NOTE = {
   parts: [
     { b: 'When we go.', t: 'All of these are colder-month trips, late winter into early spring: coats, short days and thinner crowds. A summer or fall trip will want different days.' },
     { b: 'How we use an itinerary.', t: 'We never follow these exactly. They set the fixed things (hotels, moving between cities, the big trains and flights, a few must-sees) and leave the rest optional. We change days around jet lag, rain, or how we feel.' },
-    { b: 'What our days look like.', t: 'Walking neighborhoods and small towns, taking in each city and its architecture, then casual local food like ramen, udon and the food stalls, with only a few special dinners. Coffee along the way, plus museums, parks, local shops and sights. Our first trip has more of the classics; the later plans mostly trade those for smaller places.' },
+    { b: 'What our days look like.', t: 'Walking neighborhoods and small towns, taking in each city and its architecture. Then casual local food like ramen, udon and the food stalls, with only a few special dinners, plus coffee, sweets and a few bars. Museums, parks, local shops and sights fill in the rest. Our first trip has more of the classics; the later plans mostly trade those for smaller places.' },
   ] as Rich[],
   skip: {
     lead: { b: 'What we didn’t do.', t: 'Some of the most popular things visitors do that we didn’t:' } as Rich,
@@ -217,8 +217,8 @@ export const SHARE = {
 
 /** The line under the favorites and places intros: what the picks lean toward. */
 export const PLACES_SKEW = {
-  favorites: 'Mostly walking each city, its neighborhoods and its architecture, then casual local food like ramen, udon and the food stalls, then coffee, museums, parks and local shops. All from cold-weather trips.',
-  places: 'Mostly walking each city, its neighborhoods and its architecture, then casual local food like ramen, udon and the food stalls, then coffee, museums, parks and local shops. All from cold-weather trips.',
+  favorites: 'Mostly walking each city, its neighborhoods and its architecture. Then casual local food like ramen, udon and the food stalls, plus coffee, sweets and a few bars. Then museums, parks and local shops. All from cold-weather trips.',
+  places: 'Mostly walking each city, its neighborhoods and its architecture. Then casual local food like ramen, udon and the food stalls, plus coffee, sweets and a few bars. Then museums, parks and local shops. All from cold-weather trips.',
 };
 
 // ── Favorites page ──────────────────────────────────────────────────────────
