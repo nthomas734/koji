@@ -217,8 +217,8 @@ export const SHARE = {
 
 /** The line under the favorites and places intros: what the picks lean toward. */
 export const PLACES_SKEW = {
-  favorites: 'Mostly walking each city, its neighborhoods and its architecture. Then casual local food like ramen, udon and the food stalls, plus coffee, sweets and a few bars. Then museums, parks and local shops. All from cold-weather trips.',
-  places: 'Mostly walking each city, its neighborhoods and its architecture. Then casual local food like ramen, udon and the food stalls, plus coffee, sweets and a few bars. Then museums, parks and local shops. All from cold-weather trips.',
+  favorites: 'Mostly walking each city, its neighborhoods and its architecture. Then casual local food like ramen, udon and the food stalls, plus coffee, sweets and a few bars. Then museums, parks and local shops. All from cold‑weather trips.',
+  places: 'Mostly walking each city, its neighborhoods and its architecture. Then casual local food like ramen, udon and the food stalls, plus coffee, sweets and a few bars. Then museums, parks and local shops. All from cold‑weather trips.',
 };
 
 // ── Favorites page ──────────────────────────────────────────────────────────
