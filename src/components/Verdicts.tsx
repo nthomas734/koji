@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { VerdictValue } from '@/lib/supabase';
 import { placeUrl } from '@/lib/maps';
 import { useAppleMaps } from './MapsContext';
+import { useSheetDismiss, GRAB_BUTTON_STYLE } from './useSheetDismiss';
 import type { VerdictDraft, VerdictRow } from '@/lib/verdicts';
 
 const TONES: Record<VerdictValue, { label: string; hint: string; glyph: string; ink: string; bg: string }> = {
@@ -125,12 +126,9 @@ export function VerdictSheet({ target, onSave, onRemove, onClose }: {
 
   useEffect(() => { if (isNew) nameRef.current?.focus(); }, [isNew]);
 
-  // Escape closes, like every other sheet on the phone.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') finish(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
+  // Swipe down, the dim area, the handle or Escape all close it, through
+  // finish so the note still saves on the way out (useSheetDismiss).
+  const sheet = useSheetDismiss({ onClose: () => finish() });
 
   const named = (d: VerdictDraft): VerdictDraft => {
     if (!isNew) return d;
@@ -160,10 +158,11 @@ export function VerdictSheet({ target, onSave, onRemove, onClose }: {
       role="dialog"
       aria-modal="true"
       aria-label="Verdict"
-      onClick={finish}
+      onClick={sheet.dismiss}
       style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(28,26,22,0.32)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
     >
       <div
+        ref={sheet.sheetRef}
         onClick={e => e.stopPropagation()}
         style={{
           width: '100%', maxWidth: 'var(--max-w)', background: 'var(--surface)',
@@ -172,7 +171,11 @@ export function VerdictSheet({ target, onSave, onRemove, onClose }: {
           padding: '10px 18px calc(env(safe-area-inset-bottom, 0px) + 22px)',
         }}
       >
-        <div style={{ width: 36, height: 4, borderRadius: 2, background: 'var(--border-mid)', margin: '0 auto 14px' }} />
+        <div {...sheet.handleProps}>
+          <button type="button" aria-label="Close" onClick={sheet.onHandleClick} style={{ ...GRAB_BUTTON_STYLE, margin: '-10px 0 4px' }}>
+            <div style={{ width: 36, height: 4, borderRadius: 2, background: 'var(--border-mid)', margin: '0 auto' }} />
+          </button>
+        </div>
 
         {isNew ? (
           <input

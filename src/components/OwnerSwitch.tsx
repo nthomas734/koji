@@ -18,6 +18,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { TripPart } from '@/lib/supabase';
+import { useSheetDismiss, GRAB_BUTTON_STYLE } from '@/components/useSheetDismiss';
 
 export type OwnerMode = 'plan' | 'shoot' | 'verdicts';
 
@@ -107,12 +108,9 @@ export function OwnerSwitch({ mode, onMode, tripId, hasShots, slug, parts = [] }
     return () => { gone = true; };
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [open]);
+  // Swipe down, tap the dim area, tap the handle or press Escape to close; the
+  // page behind stays put while it's up (useSheetDismiss).
+  const sheet = useSheetDismiss({ open, onClose: () => setOpen(false) });
 
   const label = MODES.find(m => m.key === mode)!.label;
   const shoot = mode === 'shoot';
@@ -136,10 +134,14 @@ export function OwnerSwitch({ mode, onMode, tripId, hasShots, slug, parts = [] }
 
       {open && typeof document !== 'undefined' && createPortal(
         <div className="owner-layer" role="dialog" aria-label="Owner views" aria-modal="true">
-          <div className="owner-scrim" onClick={() => setOpen(false)} />
-          <div className="owner-sheet">
-            <div className="owner-grab" />
-            <div className="owner-lbl">This trip</div>
+          <div className="owner-scrim" ref={sheet.backdropRef} onClick={sheet.dismiss} />
+          <div className="owner-sheet" ref={sheet.sheetRef}>
+            <div {...sheet.handleProps}>
+              <button type="button" aria-label="Close" onClick={sheet.onHandleClick} style={{ ...GRAB_BUTTON_STYLE, margin: '-10px 0 0', padding: '10px 0 12px' }}>
+                <div className="owner-grab" style={{ margin: '0 auto' }} />
+              </button>
+              <div className="owner-lbl" style={{ marginTop: 0 }}>This trip</div>
+            </div>
             <div className="seg-track" role="tablist" aria-label="Mode">
               {modes.map(m => {
                 const on = m.key === mode;

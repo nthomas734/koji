@@ -5,6 +5,7 @@ import type { DinnerOption, DinnerVote, Stop } from '@/lib/supabase';
 import { dinnerState } from '@/lib/dinnerRounds';
 import { appleSearchUrl, usesAppleMaps } from '@/lib/maps';
 import { AppleMapsProvider, useAppleMaps } from './MapsContext';
+import { useSheetDismiss, GRAB_BUTTON_STYLE } from './useSheetDismiss';
 
 // ── DINNER VOTES ────────────────────────────────────────────────────────────
 // A dinner stop with options shows them as cards the family votes on. No
@@ -137,17 +138,22 @@ function NameSheet({ voters, current, onPick, onClose }: {
   voters: string[]; current: string | null; onPick: (n: string) => void; onClose: () => void;
 }) {
   const init = initialsFor(voters);
+  const sheet = useSheetDismiss({ onClose });
   return (
-    <div role="dialog" aria-modal="true" aria-label="Who's voting?" onClick={onClose} style={{
+    <div role="dialog" aria-modal="true" aria-label="Who's voting?" onClick={sheet.dismiss} style={{
       position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(28,26,22,0.32)',
       display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
     }}>
-      <div onClick={e => e.stopPropagation()} style={{
+      <div ref={sheet.sheetRef} onClick={e => e.stopPropagation()} style={{
         background: 'var(--surface)', width: '100%', maxWidth: 520, borderRadius: '20px 20px 0 0',
         padding: '14px 16px calc(22px + env(safe-area-inset-bottom, 0px))',
         display: 'flex', flexDirection: 'column', gap: 12, borderTop: '0.5px solid var(--border)',
       }}>
-        <div style={{ width: 36, height: 4, borderRadius: 2, background: 'var(--border-mid)', margin: '0 auto 2px' }} />
+        <div {...sheet.handleProps} style={{ ...sheet.handleProps.style, margin: '-14px 0 0' }}>
+          <button type="button" aria-label="Close" onClick={sheet.onHandleClick} style={{ ...GRAB_BUTTON_STYLE, padding: '14px 0 2px' }}>
+            <div style={{ width: 36, height: 4, borderRadius: 2, background: 'var(--border-mid)', margin: '0 auto' }} />
+          </button>
+        </div>
         <h4 style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 20, lineHeight: 1.15, color: 'var(--ink)' }}>Who&rsquo;s voting?</h4>
         <p style={{ fontSize: 15, color: 'var(--ink-2)', lineHeight: 1.5 }}>Pick your name once. This phone remembers it, and your votes show your initials.</p>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>

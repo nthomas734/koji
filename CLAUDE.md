@@ -907,6 +907,26 @@ koma, typing `/admin`, a link on admin to Bookings). Now there is one:
   Bookings · Admin · Rolls. `KomaHomeMark` (long-press to `/koma`) is gone;
   Rolls is in the nav and the sheet.
 
+## Bottom sheets close by swipe (2026-11-29)
+
+Every bottom sheet (the owner switcher in `OwnerSwitch`, `VerdictSheet`, the
+dinner "Who's voting?" `NameSheet`) goes through `useSheetDismiss`
+(`src/components/useSheetDismiss.ts`). Before it, the grab handle was a bare
+div with no drag, and nothing locked the page: the owner sheet is too short to
+scroll, so `overscroll-behavior: contain` did nothing on iOS and a downward
+swipe moved the itinerary behind instead ("it grabs the background").
+
+- The page is locked while a sheet is up: `position: fixed` on `<body>` with
+  the scroll position saved and restored on close (ref-counted). Plain
+  `overflow: hidden` does not stop iOS Safari or the home-screen PWA.
+- Drag the handle/header (`data-sheet-handle`, `touch-action: none`, pointer
+  events) or, when the sheet's scroller is at the top, the content (touch
+  events: iOS cancels pointer events once a scroll starts). Past 25% of the
+  height or a flick closes it; less springs back. Text fields are left alone.
+- The handle is a button labelled Close; the dim area and Escape close too.
+  Use `dismiss()` (slides away) rather than calling `onClose` directly.
+- A new bottom sheet should use the hook, not copy a grab bar.
+
 ## Past-trip wording (2026-11-23)
 
 Once a trip is over (`tripOver`: `date_end`, else `date_start`, before the
