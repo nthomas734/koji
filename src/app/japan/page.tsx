@@ -5,9 +5,9 @@ import { findPart, slicePart } from '@/lib/parts';
 import { STAY_PALETTE } from '@/lib/stayColors';
 import {
   BEFORE, COVER, FAVORITES_CARD, FAVORITE_CITIES, GROUP_EMOJI, GROUP_SHORT, ITINERARIES, JAPANESE, NOTE,
-  LATE_NIGHT, ONE_MAP_URL, PHRASEBOOK_URL, SAVED_CARD, SECTIONS, SHARE, TRIPS_COPY, YOUTUBE, favoriteCount, type Rich,
+  ANYWHERE, FAVORITE_SECTIONS, ONE_MAP_URL, PHRASEBOOK_URL, SAVED_CARD, SECTIONS, SHARE, TRIPS_COPY, YOUTUBE, anywhereCount, favoriteCount, type Rich,
 } from '@/content/japan';
-import { fill, hueVars, placeTotal, type PlacesData } from '@/lib/japan';
+import { fill, hueVars, placeTotal, tieLast, type PlacesData } from '@/lib/japan';
 import placesJson from '../../../public/japan/places.json';
 import { NoteToggle, SectionStrip, ShareButtons, ToTop } from '@/components/japan/JapanBits';
 
@@ -27,7 +27,7 @@ const SECTION_COLOR: Record<string, string> = {
 };
 
 function R({ r }: { r: Rich }) {
-  return <>{r.b && <b>{r.b}</b>}{r.b ? ' ' : ''}{r.t}</>;
+  return <>{r.b && <b>{r.b}</b>}{r.b ? ' ' : ''}{tieLast(r.t)}</>;
 }
 
 interface Card {
@@ -131,9 +131,9 @@ export default async function JapanPage() {
   const groupOrder = groupN.map((n, gi) => ({ n, gi })).sort((a, b) => b.n - a.n || a.gi - b.gi);
 
   const picks = FAVORITES_CARD.picks.map(p => {
-    const city = FAVORITE_CITIES.find(c => c.id === p.city)!;
-    const place = city.places.find(x => x.name === p.name)!;
-    return { city: city.name, place, short: p.short ?? place.why };
+    const sec = FAVORITE_SECTIONS.find(c => c.id === p.city)!;
+    const place = sec.places.find(x => x.name === p.name)!;
+    return { city: ('where' in p && p.where) || sec.name, place, short: p.short ?? place.why };
   });
 
   return (
@@ -189,7 +189,7 @@ export default async function JapanPage() {
                       <span className="bd" style={{ '--c': PLACES.groups[p.place.g][2] } as React.CSSProperties} aria-hidden="true">{p.place.e}</span>
                       <span className="ft">
                         <span className="fn"><b>{p.place.name}</b><em>{p.city}</em></span>
-                        <small>{p.short}</small>
+                        <small>{tieLast(p.short)}</small>
                       </span>
                     </span>
                   ))}
@@ -203,8 +203,8 @@ export default async function JapanPage() {
                       </span>
                     );
                   })}
-                  <span className="st" style={{ '--sc': hueVars('slate')['--c'] } as React.CSSProperties}>
-                    <b>{LATE_NIGHT.tile}</b><small>{LATE_NIGHT.places.length} places</small>
+                  <span className="st" style={{ '--sc': hueVars(ANYWHERE.hue)['--c'] } as React.CSSProperties}>
+                    <b>{ANYWHERE.tile}</b><small>{anywhereCount()} places</small>
                   </span>
                 </span>
                 <span className="more">{fill(FAVORITES_CARD.more, vals)}</span>
@@ -273,7 +273,7 @@ export default async function JapanPage() {
                   {BEFORE.items.map(it => (
                     <li key={it.title}>
                       <b><a href={it.url} target="_blank" rel="noopener noreferrer">{it.title}</a></b>
-                      <span>{it.line}</span>
+                      <span>{tieLast(it.line)}</span>
                     </li>
                   ))}
                 </ul>

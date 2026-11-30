@@ -6,9 +6,9 @@ import placesJson from '../../../../public/japan/places.json';
 import { PlacesApp } from '@/components/japan/PlacesApp';
 
 export const metadata: Metadata = {
-  title: 'Everything we saved · Japan',
-  description: 'Places in Japan from our Google Maps lists, on a map.',
-  openGraph: { title: 'Everything we saved in Japan', description: 'Places in Japan from our Google Maps lists, on a map.', type: 'website' },
+  title: 'Nathan’s Japan Map',
+  description: 'Places we saved in Japan, on a map.',
+  openGraph: { title: 'Nathan’s Japan Map', description: 'Places we saved in Japan, on a map.', type: 'website' },
   robots: { index: false, follow: false },
 };
 

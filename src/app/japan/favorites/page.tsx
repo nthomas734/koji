@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { FAVORITE_CITIES, FAVORITES_PAGE, HOW_WE_TRAVEL, LATE_NIGHT, SHARE, type FavPlace } from '@/content/japan';
-import { fill, hueVars, mapsSearch, placeTotal, type PlacesData } from '@/lib/japan';
+import { ANYWHERE, FAVORITE_CITIES, FAVORITE_SECTIONS, FAVORITES_PAGE, HOW_WE_TRAVEL, SHARE, anywhereCount, type FavPlace } from '@/content/japan';
+import { fill, hueVars, mapsSearch, placeTotal, tieLast, type PlacesData } from '@/lib/japan';
 import placesJson from '../../../../public/japan/places.json';
 import { ShareButtons } from '@/components/japan/JapanBits';
 
@@ -34,14 +34,35 @@ function PlaceRow({ p }: { p: FavPlace }) {
         <a href={mapsSearch(p.query)} target="_blank" rel="noopener noreferrer">{p.name}</a>
         <span className="kn">{p.kind}</span>
       </span>
-      <span className="why">{p.why}</span>
-      {p.prac && <span className="prac">{p.prac}</span>}
+      <span className="why">{tieLast(p.why)}</span>
+      {p.prac && <span className="prac">{tieLast(p.prac)}</span>}
     </li>
   );
 }
 
+/** "Nathan’s Japan Map": the card under the intro, above the strip. */
+function SeeCard({ placeN }: { placeN: string | number }) {
+  return (
+    <Link className="allp seecard" href="/japan/places">
+      <SeeArt />
+      <span className="in">
+        <b>{FAVORITES_PAGE.see.title}</b>
+        <span className="d">{tieLast(fill(FAVORITES_PAGE.see.line, { places: placeN }))}</span>
+        <span className="act">{FAVORITES_PAGE.see.act}</span>
+      </span>
+    </Link>
+  );
+}
+
+/** Where each section sits, so "See Kyoto {dir}" reads above or below. */
+const SECTION_INDEX = new Map(FAVORITE_SECTIONS.map((s, i) => [s.id, i]));
+function dirTo(from: string, to: string): string {
+  return (SECTION_INDEX.get(to) ?? 0) < (SECTION_INDEX.get(from) ?? 0) ? FAVORITES_PAGE.above : FAVORITES_PAGE.below;
+}
+
 export default function FavoritesPage() {
   const placeN = placeTotal(PLACES.places.length);
+  const anyN = anywhereCount();
   return (
     <div className="kp fav">
       <div className="kin">
@@ -49,10 +70,11 @@ export default function FavoritesPage() {
         <section className="cover small">
           <div className="nat" lang="ja">日本</div>
           <h1>{FAVORITES_PAGE.title}</h1>
-          <p>{FAVORITES_PAGE.line}</p>
+          <p>{tieLast(FAVORITES_PAGE.line)}</p>
         </section>
         <p className="ctx">{HOW_WE_TRAVEL.favorites} <Link href="/japan#trips">{HOW_WE_TRAVEL.link}</Link></p>
-        <nav className="stays tight ctiles" style={{ '--cols': 3, '--dcols': 9, '--t': 'var(--ink-3)' } as React.CSSProperties} aria-label="Cities">
+        <SeeCard placeN={placeN} />
+        <nav className="stays tight ctiles" style={{ '--cols': 3, '--dcols': FAVORITE_CITIES.length + 1, '--t': 'var(--ink-3)' } as React.CSSProperties} aria-label="Cities">
           {FAVORITE_CITIES.map(c => {
             const n = c.places.length + c.marshall.length;
             return (
@@ -61,12 +83,9 @@ export default function FavoritesPage() {
               </a>
             );
           })}
-          <a className="st" href={`#${LATE_NIGHT.id}`} style={{ '--sc': hueVars('slate')['--c'] } as React.CSSProperties}>
-            <b>{LATE_NIGHT.tile}</b><small>{LATE_NIGHT.places.length} places</small>
+          <a className="st" href={`#${ANYWHERE.id}`} style={{ '--sc': hueVars(ANYWHERE.hue)['--c'] } as React.CSSProperties}>
+            <b>{ANYWHERE.tile}</b><small>{anyN} place{anyN === 1 ? '' : 's'}</small>
           </a>
-          <Link className="st more" href="/japan/places">
-            <b>{fill(FAVORITES_PAGE.allTile.b, { places: placeN })}</b><small>{FAVORITES_PAGE.allTile.small}</small>
-          </Link>
         </nav>
 
         {FAVORITE_CITIES.map(c => {
@@ -91,7 +110,7 @@ export default function FavoritesPage() {
                       {c.marshall.map(m => (
                         <li key={m.name}>
                           <a href={mapsSearch(m.query)} target="_blank" rel="noopener noreferrer">{m.name}</a>
-                          {m.note && <> <span>{m.note}</span></>}
+                          {m.note && <> <span>{tieLast(m.note)}</span></>}
                         </li>
                       ))}
                     </ul>
@@ -100,7 +119,7 @@ export default function FavoritesPage() {
                 {c.days.length > 0 && (
                   <div className="marsh days">
                     <h3>{FAVORITES_PAGE.days}</h3>
-                    <ul className="dlist">
+                    <ul className="dlist" style={{ '--n': Math.min(c.days.length, 3) } as React.CSSProperties}>
                       {c.days.map(d => (
                         <li key={d.name}>
                           <span className="dn">
@@ -108,8 +127,8 @@ export default function FavoritesPage() {
                             <span className="dt">{d.time}</span>
                           </span>
                           {d.to
-                            ? <a className="dl to" href={`#${d.to}`}>{d.line}&nbsp;›</a>
-                            : <span className="dl">{d.line}</span>}
+                            ? <a className="dl to" href={`#${d.to}`}>{fill(d.line, { dir: dirTo(c.id, d.to) })}&nbsp;›</a>
+                            : <span className="dl">{tieLast(d.line)}</span>}
                         </li>
                       ))}
                     </ul>
@@ -120,22 +139,28 @@ export default function FavoritesPage() {
           );
         })}
 
-        <section className="late" id={LATE_NIGHT.id}>
-          <h2>{LATE_NIGHT.title}</h2>
-          <p>{LATE_NIGHT.line}</p>
-          <ul className="places">
-            {LATE_NIGHT.places.map(p => <PlaceRow key={p.name} p={p} />)}
-          </ul>
+        <section className="city anywhere" id={ANYWHERE.id} style={hueVars(ANYWHERE.hue) as React.CSSProperties}>
+          <header className="ch">
+            <div className="chs">
+              <span className="kj" aria-hidden="true">{ANYWHERE.kanji}</span>
+              <h2>{ANYWHERE.name}</h2>
+              <span className="ct">{anyN} place{anyN === 1 ? '' : 's'}</span>
+            </div>
+          </header>
+          <div className="cb">
+            <ul className="places">
+              {ANYWHERE.places.map(p => <PlaceRow key={p.name} p={p} />)}
+            </ul>
+            <div className="marsh days late">
+              <h3>{ANYWHERE.late.title}</h3>
+              <p className="ll">{ANYWHERE.late.line}</p>
+              <ul className="places">
+                {ANYWHERE.late.places.map(p => <PlaceRow key={p.name} p={p} />)}
+              </ul>
+            </div>
+          </div>
         </section>
 
-        <Link className="allp seecard" href="/japan/places">
-          <SeeArt />
-          <span className="in">
-            <b>{FAVORITES_PAGE.see.title}</b>
-            <span className="d">{fill(FAVORITES_PAGE.see.line, { places: placeN })}</span>
-            <span className="act">{FAVORITES_PAGE.see.act}</span>
-          </span>
-        </Link>
         <footer className="foot">
           <Link className="back" href="/japan">{FAVORITES_PAGE.backFoot}</Link>
           <ShareButtons title="Our favorites in Japan" copy={SHARE.copy} copied={SHARE.copied} send={SHARE.send} />
