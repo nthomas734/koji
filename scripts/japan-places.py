@@ -22,7 +22,7 @@ What it changes on the way through (the same rules the approved mockup used):
   OpenStreetMap / GSI by the exact names and Maps queries koji's own stops use.
 - Fifteen itinerary places from the two past trips, and Hasedera, are added
   unstarred (ITINERARY).
-- Two saved pins that the export puts in the wrong place are moved (FIX).
+- Saved pins that the export puts in the wrong place are moved (FIX).
 
 Output is compact arrays, not objects: about 90 KB, 25 KB gzipped.
   places: [name, lat, lng, google maps url, group index, kind, note, city, fav]
@@ -73,13 +73,18 @@ EXACT = {'dotonbori', 'gion', 'nijo market', 'nara park', 'ohori park', 'no coff
 # Kamakura (Kotoku-in, Hasedera) and Otaru Canal moved to the day-trip blocks
 # and Hakone Open-Air Museum came off the page (2026-11-29): not starred.
 
-# Saved pins that sit in the wrong place in the export, by saved name: the
-# point is the place in OpenStreetMap by its Japanese name (江戸東京たてもの園;
-# Sicx on Shichijo-dori). The export had the museum in Komagome and the
-# distillery up in the hills northeast of Kyoto.
+# Saved pins that sit in the wrong place in the export (its coordinates were
+# decoded from a cell id, and some come out off), by saved name. The record
+# bar and SiCX are from the Google Maps links Nathan sent; the rest are the
+# place in OpenStreetMap: 江戸東京たてもの園, the 哲学の道 footway by Honen-in
+# (mid-path), 先斗町 by the Kamo river, 小樽運河 in central Otaru.
 FIX = {
     'Edo-Tokyo Open Air Architectural Museum': (35.71637, 139.51274),
-    'SiCX京都蒸留所 Gin Distillery & Cafe Bar': (34.98941, 135.76852),
+    'SiCX京都蒸留所 Gin Distillery & Cafe Bar': (34.98940, 135.76859),
+    'GOOD morning RECORD BAR': (35.00341, 135.77025),
+    "Philosopher's Path": (35.02252, 135.79499),
+    'Pontocho': (35.00425, 135.77121),
+    'Otaru Canal': (43.20202, 141.00060),
 }
 
 def search(q):

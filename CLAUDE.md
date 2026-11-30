@@ -1121,7 +1121,7 @@ hotels.
   (`~/Documents/Code/maps-export/japan-places.json` by default). Re-run it
   when the saved lists change; the script's header lists every rule (hotels
   out, article notes dropped, favorites starred, twelve favorites and sixteen
-  unstarred places added by hand, two misplaced saved pins moved). Day trips
+  unstarred places added by hand, misplaced saved pins moved via FIX). Day trips
   and the late-night chains on the favorites page are not stars and not
   counted per city; the late-night chains count toward the favorites total. The total shows as exact under
   500 and as `500+` (hundreds, rounded down) from then on, via `placeTotal`
