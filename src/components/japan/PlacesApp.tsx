@@ -788,8 +788,58 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
   }
 
   // ── the sheet ─────────────────────────────────────────────────────────────
-  const grab = useRef<{ y0: number; h0: number } | null>(null);
+  // The grab bar under the map resizes it: drag to follow the finger (110 to
+  // 440px), let go to snap to 130 or 260; a tap toggles between the two.
+  // Touches use touch events with a non-passive touchmove that calls
+  // preventDefault: iOS cancels pointer events once it decides a touch is a
+  // scroll, and then the page or the list moved instead (Nathan, 2026-11-29;
+  // same fix as useSheetDismiss). Pointer events are left to the mouse and pen.
+  const grab = useRef<{ y0: number; h0: number; moved: boolean } | null>(null);
+  const grabBtn = useRef<HTMLButtonElement>(null);
+  const draggedAt = useRef(0);
   const mapBox = useRef<HTMLDivElement>(null);
+  const mhRef = useRef(mh);
+  mhRef.current = mh;
+
+  const grabStart = useCallback((y: number) => {
+    grab.current = { y0: y, h0: mapBox.current?.offsetHeight ?? mhRef.current, moved: false };
+  }, []);
+  const grabMove = useCallback((y: number) => {
+    const g = grab.current;
+    if (!g) return;
+    if (Math.abs(y - g.y0) > 6) g.moved = true;
+    if (g.moved) setMh(Math.max(110, Math.min(440, g.h0 + y - g.y0)));
+  }, []);
+  const grabEnd = useCallback((t: number) => {
+    const g = grab.current;
+    grab.current = null;
+    if (!g?.moved) return; // a tap: the click toggles
+    draggedAt.current = t;
+    const h = mapBox.current?.offsetHeight ?? mhRef.current;
+    setMh(h < 200 ? 130 : 260);
+  }, []);
+
+  useEffect(() => {
+    const el = grabBtn.current;
+    if (!el) return;
+    const start = (e: TouchEvent) => { if (e.touches.length === 1) grabStart(e.touches[0].clientY); else grab.current = null; };
+    const move = (e: TouchEvent) => {
+      if (!grab.current) return;
+      e.preventDefault(); // the page and the list stay put
+      grabMove(e.touches[0].clientY);
+    };
+    const end = (e: TouchEvent) => grabEnd(e.timeStamp);
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchmove', move, { passive: false });
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+    return () => {
+      el.removeEventListener('touchstart', start);
+      el.removeEventListener('touchmove', move);
+      el.removeEventListener('touchend', end);
+      el.removeEventListener('touchcancel', end);
+    };
+  }, [grabStart, grabMove, grabEnd]);
 
   let hint: { text: string; g: number; k: string | null } | null = null;
   if (!st.started) {
@@ -896,13 +946,20 @@ export function PlacesApp({ picks: pickDefs, copy }: { picks: PlacesPick[]; copy
         })()}
       </div>
       <div className="sheet">
-        <button className="grab" type="button" aria-label="Show more of the list or more of the map"
-          onPointerDown={e => { grab.current = { y0: e.clientY, h0: mapBox.current?.offsetHeight ?? mh }; (e.target as HTMLElement).setPointerCapture(e.pointerId); }}
-          onPointerMove={e => { const g = grab.current; if (!g) return; setMh(Math.max(110, Math.min(440, g.h0 + e.clientY - g.y0))); }}
-          onPointerUp={e => {
-            const g = grab.current; grab.current = null; if (!g) return;
-            const moved = Math.abs(e.clientY - g.y0) > 6, h = mapBox.current?.offsetHeight ?? mh;
-            setMh(moved ? (h < 200 ? 130 : 260) : (h > 200 ? 130 : 260));
+        <button className="grab" type="button" ref={grabBtn} aria-label="Show more of the list or more of the map"
+          onPointerDown={e => {
+            if (e.pointerType === 'touch' || e.button !== 0) return;
+            grabStart(e.clientY);
+            try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
+          }}
+          onPointerMove={e => { if (e.pointerType !== 'touch') grabMove(e.clientY); }}
+          onPointerUp={e => { if (e.pointerType !== 'touch') grabEnd(e.timeStamp); }}
+          onPointerCancel={e => { if (e.pointerType !== 'touch') grabEnd(e.timeStamp); }}
+          onClick={e => {
+            // The click a browser may send right after a drag doesn't toggle.
+            if (draggedAt.current && e.timeStamp - draggedAt.current < 400) { draggedAt.current = 0; return; }
+            const h = mapBox.current?.offsetHeight ?? mh;
+            setMh(h > 200 ? 130 : 260);
           }} />
         <div className={folded ? 'scroll folded' : 'scroll'} ref={scroller}>
           {st.started && (
