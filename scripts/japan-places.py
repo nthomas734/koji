@@ -22,6 +22,8 @@ What it changes on the way through (the same rules the approved mockup used):
   OpenStreetMap / GSI by the exact names and Maps queries koji's own stops use.
 - Fifteen itinerary places from the two past trips, and Hasedera, are added
   unstarred (ITINERARY).
+- Thirty-eight places from the 2027 itinerary that he saved after the export
+  are added unstarred with Google's own name, pin and link (SAVED).
 - Saved pins that the export puts in the wrong place are moved (FIX, by
   name or by Google place id where two saved places share a name).
 - Kinds his list names get wrong are corrected from a current source
@@ -317,6 +319,55 @@ ITINERARY = [
     ('Hasedera', 35.31227, 139.53331, 'Hasedera Kamakura', 4, 'Temple or shrine', 'Kamakura'),
 ]
 
+# Places from the 2027 itinerary, saved to his lists after the export
+# (2026-11-29). Name, position and link are Google Maps' own (the place page's
+# !3d/!4d); group and kind follow the list he saved it in. Not favorites, so
+# not starred. "Elsewhere" places take a town by TOWNS like the saved rows
+# (Kawazu and Setoda stay Elsewhere). ONOMICHI U2 is the complex's own name;
+# Google lists it with its hotel. Seven itinerary places already in the export
+# (Furuichi, Daifuku, Tatsumi, Watashiba, Shin, Jodo-ji, Chitose) are not here.
+SAVED = [
+    # name, lat, lng, google maps url, group, kind, city
+    ('Kurashiki Bikan Historical Quarter', 34.59574, 133.77177, 'https://www.google.com/maps/place/Kurashiki+Bikan+Historical+Quarter/data=!4m2!3m1!1s0x355156479638dad5:0x11ce694116eb0dbe', 8, 'Neighborhood', 'Kurashiki'),
+    ('Kurashiki Museum of Folkcraft', 34.59545, 133.77164, 'https://www.google.com/maps/place/Kurashiki+Museum+of+Folkcraft/data=!4m2!3m1!1s0x355156478ae70dbd:0x376c5b64e9e509d', 5, 'Museum', 'Kurashiki'),
+    ('Kurashiki Denim Street', 34.59453, 133.7714, 'https://www.google.com/maps/place/Kurashiki+Denim+Street/data=!4m2!3m1!1s0x35515647e03c45c5:0x4f7057c6acb1c4bb', 7, 'Shop', 'Kurashiki'),
+    ('Kiku Sushi', 34.59819, 133.76845, 'https://www.google.com/maps/place/Kiku+Sushi/data=!4m2!3m1!1s0x35515646f6c2efb3:0x4406190ef1fdcc3b', 0, 'Sushi', 'Kurashiki'),
+    ('Sushi Zen Achiten', 34.59987, 133.76437, 'https://www.google.com/maps/place/Sushi+Zen+Achiten/data=!4m2!3m1!1s0x35515644fe0db641:0x247201185a4029cf', 0, 'Sushi', 'Kurashiki'),
+    ('paSeo', 35.24952, 139.03729, 'https://www.google.com/maps/place/paSeo/data=!4m2!3m1!1s0x60199f56be97dd1d:0x53af1553eca820bf', 1, 'Coffee', 'Hakone'),
+    ('Old Tokaido Road', 35.18562, 139.01658, 'https://www.google.com/maps/place/Old+Tokaido+Road/data=!4m2!3m1!1s0x60199843faf1c88d:0x4cf720d2208afad0', 6, 'Photo spot', 'Hakone'),
+    ('Pola Museum of Art', 35.25671, 139.0212, 'https://www.google.com/maps/place/Pola+Museum+of+Art/data=!4m2!3m1!1s0x60199f6ab39572af:0x8e8bd159610f18df', 5, 'Museum', 'Hakone'),
+    ('Itoh Dining by Nobu', 35.24952, 139.04498, 'https://www.google.com/maps/place/Itoh+Dining+by+Nobu/data=!4m2!3m1!1s0x6019a1ff2aefaa33:0xdccf6a3c0ab8fc0', 0, 'Steak', 'Hakone'),
+    ('Hakone-Yumoto Shopping Street', 35.23299, 139.10368, 'https://www.google.com/maps/place/Hakone-Yumoto+Shopping+Street/data=!4m2!3m1!1s0x6019a30077471e9f:0x1b8a4bcffeccf265', 8, 'Neighborhood', 'Hakone'),
+    ('Kawazu Sakura', 34.74457, 138.99581, 'https://www.google.com/maps/place/Kawazu+Sakura/data=!4m2!3m1!1s0x6019e1a942324275:0x4266f2f01147f931', 6, 'Photo spot', 'Elsewhere'),
+    ('Naoshima Pavilion', 34.45583, 133.97542, 'https://www.google.com/maps/place/Naoshima+Pavilion/data=!4m2!3m1!1s0x3553efd658f449c5:0xbcc01b7e3225efc7', 6, 'Photo spot', 'Naoshima'),
+    ('Pumpkin by Yayoi Kusama', 34.44637, 133.99565, 'https://www.google.com/maps/place/Pumpkin+by+Yayoi+Kusama/data=!4m2!3m1!1s0x3553ee26d7254d69:0xb1850203306156ba', 6, 'Photo spot', 'Naoshima'),
+    ("Art House Project: Go'o Shrine", 34.45978, 133.99848, 'https://www.google.com/maps/place/Art+House+Project%3A+Go%27o+Shrine/data=!4m2!3m1!1s0x3553f1c3b52b60cb:0x5191e2461da32215', 4, 'Temple or shrine', 'Naoshima'),
+    ('Ando Museum', 34.45937, 133.99695, 'https://www.google.com/maps/place/Ando+Museum/data=!4m2!3m1!1s0x3553f1c375e0aedb:0x9c19d54f78011ed', 5, 'Museum', 'Naoshima'),
+    ('Naoshima Hall', 34.45927, 133.99588, 'https://www.google.com/maps/place/Naoshima+Hall/data=!4m2!3m1!1s0x3553f1c49ccb45a1:0x147c0363f51a4f4', 6, 'Photo spot', 'Naoshima'),
+    ('Naoshima Public Bath I Love Yu', 34.45805, 133.97517, 'https://www.google.com/maps/place/Naoshima+Public+Bath+I+Love+Yu/data=!4m2!3m1!1s0x3553f029d7c86463:0x5919de1ebc52c440', 6, 'Hot spring', 'Naoshima'),
+    ('Tenjin Underground Mall', 33.59138, 130.39889, 'https://www.google.com/maps/place/Tenjin+Underground+Mall/data=!4m2!3m1!1s0x3541918ea317bdf7:0xa69f5c429994a19b', 7, 'Shop', 'Fukuoka'),
+    ('Tochoji Temple', 33.59495, 130.41439, 'https://www.google.com/maps/place/Tochoji+Temple/data=!4m2!3m1!1s0x354191c113af666b:0xd8f713950e323fc0', 4, 'Temple or shrine', 'Fukuoka'),
+    ('Shofukuji', 33.59723, 130.41444, 'https://www.google.com/maps/place/Shofukuji/data=!4m2!3m1!1s0x354191bf8a9db48d:0x22255323d23d2788', 4, 'Temple or shrine', 'Fukuoka'),
+    ('Nakasu Food Stalls Street', 33.5904, 130.4083, 'https://www.google.com/maps/place/Nakasu+Food+Stalls+Street/data=!4m2!3m1!1s0x35419195cab2bb45:0x732eaec7c0e3846c', 0, 'Street food', 'Fukuoka'),
+    ('Nagasaki Road Seagull Market', 32.75315, 129.86893, 'https://www.google.com/maps/place/Nagasaki+Road+Seagull+Market/data=!4m2!3m1!1s0x351553e53be6af4d:0x2f0c27b645b7f868', 7, 'Market', 'Nagasaki'),
+    ('Chanpon Soshurin', 32.75333, 129.86867, 'https://www.google.com/maps/place/Chanpon+Soshurin/data=!4m2!3m1!1s0x3515537928d58705:0xcd153bc08cdac73a', 0, 'Ramen and noodles', 'Nagasaki'),
+    ('ニッキー・アースティン長崎駅前店', 32.75318, 129.86866, 'https://www.google.com/maps/place/%E3%83%8B%E3%83%83%E3%82%AD%E3%83%BC%E3%83%BB%E3%82%A2%E3%83%BC%E3%82%B9%E3%83%86%E3%82%A3%E3%83%B3%E9%95%B7%E5%B4%8E%E9%A7%85%E5%89%8D%E5%BA%97/data=!4m2!3m1!1s0x351553c25aed64d1:0x2046160a61d7f429', 0, 'Restaurant', 'Nagasaki'),
+    ('Iwasaki Honpo Nagasaki-eki', 32.753, 129.86909, 'https://www.google.com/maps/place/Iwasaki+Honpo+Nagasaki-eki/data=!4m2!3m1!1s0x3515533ba7a55f2f:0x58718fe39ed5521a', 2, 'Street food', 'Nagasaki'),
+    ('Dejima', 32.74353, 129.87293, 'https://www.google.com/maps/place/Dejima/data=!4m2!3m1!1s0x351553fb79c2e59b:0x247d480db86693a1', 5, 'Museum', 'Nagasaki'),
+    ('Cat Alley (Neko no Hosomichi)', 34.41043, 133.19981, 'https://www.google.com/maps/place/Cat+Alley+(Neko+no+Hosomichi)/data=!4m2!3m1!1s0x355101b1605ce393:0xdcd817bb1aa7661e', 6, 'Photo spot', 'Onomichi'),
+    ('Onomichi Hondori Shopping Arcade', 34.40581, 133.19568, 'https://www.google.com/maps/place/Onomichi+Hondori+Shopping+Arcade/data=!4m2!3m1!1s0x3551004af66ec253:0x9c90871f359b52ce', 7, 'Shop', 'Onomichi'),
+    ('ONOMICHI U2', 34.40196, 133.18982, 'https://www.google.com/maps/place/ONOMICHI+U2+%2F+HOTEL+CYCLE/data=!4m2!3m1!1s0x3551003740335f5b:0xa02f6b632f731fa5', 7, 'Shop', 'Onomichi'),
+    ('POUR specialty coffee', 34.40607, 133.19636, 'https://www.google.com/maps/place/POUR+specialty+coffee/data=!4m2!3m1!1s0x3551018568271c33:0x62657b7d0648b51d', 1, 'Coffee', 'Onomichi'),
+    ('Kousanji Temple', 34.30489, 133.09034, 'https://www.google.com/maps/place/Kousanji+Temple/data=!4m2!3m1!1s0x355101ae0d19be31:0x41f980f620686c7', 4, 'Temple or shrine', 'Elsewhere'),
+    ('Jōyatō Stone Lighthouse', 34.38243, 133.3808, 'https://www.google.com/maps/place/J%C5%8Dyat%C5%8D+Stone+Lighthouse/data=!4m2!3m1!1s0x35510ee945a55555:0x3bee4f61fae0af69', 6, 'Photo spot', 'Elsewhere'),
+    ('Io Temple', 34.38326, 133.37684, 'https://www.google.com/maps/place/Io+Temple/data=!4m2!3m1!1s0x35510ee7eded98f1:0x110dc598e47aedf3', 4, 'Temple or shrine', 'Elsewhere'),
+    ('Fukuzenji Temple Taichoroh', 34.38306, 133.38335, 'https://www.google.com/maps/place/Fukuzenji+Temple+Taichoroh/data=!4m2!3m1!1s0x35510eebc2652089:0xfd86fd570abc740e', 4, 'Temple or shrine', 'Elsewhere'),
+    ('Sensui Island', 34.3844, 133.39581, 'https://www.google.com/maps/place/Sensui+Island/data=!4m2!3m1!1s0x35510e9021d2669d:0xafe954229d1049b2', 6, 'Park', 'Elsewhere'),
+    ('Hanegi Park', 35.65881, 139.65483, 'https://www.google.com/maps/place/Hanegi+Park/data=!4m2!3m1!1s0x6018f37499a810ad:0x6477d02e1e07ae87', 6, 'Park', 'Tokyo'),
+    ('Kayaba Coffee', 35.72116, 139.77072, 'https://www.google.com/maps/place/Kayaba+Coffee/data=!4m2!3m1!1s0x60188dd2ff27d8ad:0xb205712509505ae7', 1, 'Coffee', 'Tokyo'),
+    ('Yanaka Ginza', 35.7277, 139.76572, 'https://www.google.com/maps/place/Yanaka+Ginza/data=!4m2!3m1!1s0x60188dd19c058c3d:0xef3d1026c2974760', 8, 'Neighborhood', 'Tokyo'),
+]
+
 def main():
     d = json.load(open(SRC))
     dropped_hotels, dropped_notes, out = [], [], []
@@ -368,6 +419,16 @@ def main():
         if fold(name) in have:
             continue
         out.append([name, la, lo, search(q), g, kind, '', city, 0])
+    have = {fold(r[0]) for r in out}
+    ids = {m.group(1) for r in out for m in [re.search(r'!1s(0x[0-9a-f]+:0x[0-9a-f]+)', r[3])] if m}
+    for name, la, lo, url, g, kind, city in SAVED:
+        if fold(name) in have or re.search(r'!1s(0x[0-9a-f]+:0x[0-9a-f]+)', url).group(1) in ids:
+            continue
+        if city == 'Elsewhere':
+            d, t = min((miles((la, lo), c), t) for t, c in TOWNS.items())
+            if d <= TOWN_MILES:
+                city = t
+        out.append([name, la, lo, url, g, kind, '', city, 0])
 
     cities = collections.Counter(r[7] for r in out)
     cent = {}
