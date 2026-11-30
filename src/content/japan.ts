@@ -173,6 +173,14 @@ export const BEFORE = {
   /** Rows without a checkbox or link, under the items. */
   knowTitle: 'Good to know',
   know: [
+    { title: 'Laundry', line: 'Coin laundries are everywhere, and many hotels have guest washers and dryers. Pack for a week and wash as you go.' },
+    { title: 'Battery pack', line: 'Maps, translation and Suica all run on your phone, all day. Carry a battery pack.' },
+    { title: 'Shoes', line: 'You’ll walk a lot, and take your shoes off at temples and some restaurants. Bring comfortable shoes that slip on and off.' },
+    { title: 'Closed days', line: 'Many museums close on Mondays, and small restaurants often have a weekly day off. Some also close on random days with just a sign on the door, so have a backup nearby.' },
+    { title: 'Ticket machines', line: 'At many ramen and udon shops you order and pay at a machine by the door, then hand the ticket to the cook.' },
+    { title: 'Hand towel', line: 'Many restrooms have no paper towels or dryers. Carry a small hand towel, like locals do.' },
+    { title: 'Big bags on the bullet train', line: 'Bags over 63 inches (160 cm) in total dimensions need a reserved space on the Tokaido, Sanyo and Kyushu lines. Another reason to forward luggage.' },
+    { title: 'Coins', line: 'You’ll collect a lot of ¥100 and ¥500 coins. A small coin pouch helps.' },
     { title: 'Coin lockers', line: 'Every station has them, for a few dollars a day. Handy between checkout and check-in.' },
     { title: 'Trash', line: 'There are almost no public trash cans. Carry a small bag and empty it at the hotel or a convenience store.' },
     { title: 'Tipping', line: 'Don’t tip. It isn’t expected.' },
