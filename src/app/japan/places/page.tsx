@@ -4,12 +4,14 @@ import { HOW_WE_TRAVEL, ONE_MAP_URL, PLACES_PAGE } from '@/content/japan';
 import { fill, placeTotal, type PlacesData } from '@/lib/japan';
 import placesJson from '../../../../public/japan/places.json';
 import { PlacesApp } from '@/components/japan/PlacesApp';
+import { JAPAN_MAP_180, homeScreen } from '../icon-data';
 
 export const metadata: Metadata = {
   title: 'Nathan’s Japan Map',
   description: 'Places we saved in Japan, on a map.',
   openGraph: { title: 'Nathan’s Japan Map', description: 'Places we saved in Japan, on a map.', type: 'website' },
   robots: { index: false, follow: false },
+  ...homeScreen('Japan Map', '/japan-map.webmanifest?v=1', JAPAN_MAP_180),
 };
 
 // Only the count is read here; the page fetches /japan/places.json itself,

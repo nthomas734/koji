@@ -100,7 +100,7 @@ export const FAVORITES_CARD = {
   picks: [
     { city: 'nara', name: 'NORR Coffee', short: 'Super nice owner and great drip options. Cozy in winter.' },
     { city: 'osaka', name: 'Bar Seven', short: 'Friendly owners, an older couple, and great soul and Motown.' },
-    { city: 'anywhere', name: 'Sumo', where: 'Osaka', short: 'Watching it live: the tradition and the quiet intensity.' },
+    { city: 'anywhere', name: 'Sumo', where: 'Osaka', short: 'Watching it live: once in a lifetime.' },
   ],
   more: 'See all {fav} favorites ›',
 };
@@ -118,6 +118,9 @@ export const SAVED_CARD = {
   toCome: 'link to come',
 };
 
+/** The learning app, for the "Japanese for travelers" card and its Home Screen tile. */
+const LEARN_URL = 'https://yomi-peach.vercel.app';
+
 export const JAPANESE = {
   guide: {
     title: 'Japanese study guide',
@@ -134,14 +137,23 @@ export const JAPANESE = {
     title: 'Japanese for travelers',
     line: 'A learning app for the phrases you’ll actually use. Short lessons, then practice.',
     more: 'Start learning ›',
-    url: 'https://yomi-peach.vercel.app',
+    url: LEARN_URL,
   },
   alt: { before: 'To learn the language more fully, ', link: 'AirLearn', after: ' is a good alternative.', url: 'https://apps.apple.com/us/app/airlearn-language-learning/id6479639235' },
   /** The quiet <details> line under the cards. Steps are iOS 26's (checked
    *  against MacRumors' iOS 26 how-to, 2026-11-29). */
   homeScreen: {
     summary: 'Best saved to your iPhone’s Home Screen ›',
-    body: 'They all work in Safari, but they’re made to be saved as apps: they open full screen, with no browser bars. In Safari, tap ••• next to the address bar, then Share, then Add to Home Screen. Leave “Open as Web App” on and tap Add.',
+    body: 'They all work in Safari, but they’re made to be saved as apps: they open full screen, with no browser bars. In Safari, tap ••• next to the address bar, then Share, then Add to Home Screen, then Add.',
+    /** The row of Home Screen icons under the steps, each opening its page in
+     *  a new tab. Names match each page's own Home Screen name (icon-data.ts);
+     *  the last is the learning app (JAPANESE.learn.url), shown with its own icon. */
+    apps: [
+      { name: 'Japan Map', href: '/japan/places', glyph: 'map' },
+      { name: 'Study Guide', href: '/japan/study-guide', glyph: 'guide' },
+      { name: 'Phrasebook', href: PHRASEBOOK_URL, glyph: 'phrasebook' },
+      { name: 'Learn Japanese', href: LEARN_URL, glyph: 'learn' },
+    ] as const,
   },
 };
 
@@ -164,10 +176,10 @@ export const BEFORE = {
 export const YOUTUBE = {
   title: 'YouTube channels worth watching',
   channels: [
-    { name: 'Sam & Victor', url: 'https://www.youtube.com/@SamandVictor' },
-    { name: 'Sol Life', url: 'https://www.youtube.com/@SolLife_' },
+    { name: 'Sam & Victor', url: 'https://www.youtube.com/playlist?list=PLB_I1fBPH8t3g2cMPCwfieLa8TVK0wFct' },
+    { name: 'Sol Life', url: 'https://www.youtube.com/playlist?list=PLpEFVq4EpAxz4YghXqXi2EjJSRQBDiqYu' },
   ],
-  kind: 'YouTube channel',
+  kind: 'Japan playlist on YouTube',
 };
 
 export const SHARE = {
@@ -997,13 +1009,9 @@ export const GUIDE_SECTIONS: GuideSection[] =
     "hear": [
       {
         "ph": "Irasshaimase",
+        "pr": "ee-rah-shy-mah-seh",
         "en": "Welcome! (shops/restaurants)",
         "ja": "いらっしゃいませ"
-      },
-      {
-        "ph": "Konnichiwa / Konbanwa",
-        "en": "greetings back",
-        "ja": "こんにちは / こんばんは"
       }
     ]
   },
@@ -1094,11 +1102,13 @@ export const GUIDE_SECTIONS: GuideSection[] =
     "hear": [
       {
         "ph": "Daijōbu desu ka?",
+        "pr": "dye-joh-bu dess kah",
         "en": "Are you okay? / All good?",
         "ja": "大丈夫ですか？"
       },
       {
         "ph": "Dōzo",
+        "pr": "doh-zoh",
         "en": "Here you go / Go ahead",
         "ja": "どうぞ"
       }
@@ -1200,16 +1210,19 @@ export const GUIDE_SECTIONS: GuideSection[] =
     "hear": [
       {
         "ph": "Nan-mei sama desu ka?",
+        "pr": "nahn-may sah-mah dess kah",
         "en": "How many people?",
         "ja": "何名様ですか？"
       },
       {
         "ph": "Go-chūmon wa?",
+        "pr": "goh-choo-mohn wah",
         "en": "What would you like to order?",
         "ja": "ご注文は？"
       },
       {
         "ph": "Kochira e dōzo",
+        "pr": "koh-chee-rah eh doh-zoh",
         "en": "This way, please.",
         "ja": "こちらへどうぞ"
       }
@@ -1267,11 +1280,13 @@ export const GUIDE_SECTIONS: GuideSection[] =
     "hear": [
       {
         "ph": "Fukuro wa irimasu ka?",
+        "pr": "foo-koo-roh wah ee-ree-mas kah",
         "en": "Do you need a bag?",
         "ja": "袋は要りますか？"
       },
       {
         "ph": "Reji wa kochira desu",
+        "pr": "reh-jee wah koh-chee-rah dess",
         "en": "Checkout is here.",
         "ja": "レジはこちらです"
       }
@@ -1367,16 +1382,19 @@ export const GUIDE_SECTIONS: GuideSection[] =
     "hear": [
       {
         "ph": "Pasupōto o onegaishimasu",
+        "pr": "pah-soo-poh-toh oh oh-neh-guy-shee-mas",
         "en": "Passport, please.",
         "ja": "パスポートをお願いします"
       },
       {
         "ph": "Goshomei onegaishimasu",
+        "pr": "goh-shoh-may oh-neh-guy-shee-mas",
         "en": "Please sign.",
         "ja": "ご署名お願いします"
       },
       {
         "ph": "Chōshoku wa ___ desu",
+        "pr": "choh-shoh-koo wah ___ dess",
         "en": "Breakfast is ___.",
         "ja": "朝食は___です"
       }
@@ -1434,11 +1452,13 @@ export const GUIDE_SECTIONS: GuideSection[] =
     "hear": [
       {
         "ph": "Tsugi wa ___ desu",
+        "pr": "tsoo-gee wah ___ dess",
         "en": "Next stop is ___.",
         "ja": "次は___です"
       },
       {
         "ph": "Norikae desu",
+        "pr": "noh-ree-kah-eh dess",
         "en": "Transfer here.",
         "ja": "乗り換えです"
       }
@@ -1489,11 +1509,13 @@ export const GUIDE_SECTIONS: GuideSection[] =
     "hear": [
       {
         "ph": "Tennai desu ka?",
+        "pr": "ten-nye dess kah",
         "en": "For here?",
         "ja": "店内ですか？"
       },
       {
         "ph": "Omochikaeri desu ka?",
+        "pr": "oh-moh-chee-kah-eh-ree dess kah",
         "en": "To go?",
         "ja": "お持ち帰りですか？"
       }
@@ -1558,9 +1580,10 @@ export const GUIDE_SECTIONS: GuideSection[] =
     ],
     "hear": [
       {
-        "ph": "ji desu",
+        "ph": "___ ji desu",
+        "pr": "___ jee dess",
         "en": "It’s ___ o’clock.",
-        "ja": "時です"
+        "ja": "___時です"
       }
     ]
   },
