@@ -160,11 +160,23 @@ export const JAPANESE = {
 export const BEFORE = {
   items: [
     { title: 'Arrival forms', url: 'https://services.digital.go.jp/en/visit-japan-web/', line: 'Fill in Visit Japan Web before you land.' },
+    { title: 'Luggage forwarding', url: 'https://www.global-yamato.com/en/hands-free-travel/', line: 'By far the most useful thing on this list. Hand your suitcase to the hotel front desk and it’s waiting at your next hotel, usually the next day, for about $15 to $25 a bag. You travel between cities with just a day bag instead of hauling luggage through crowded stations and trains.' },
     { title: 'Suica', url: 'https://www.jreast.co.jp/en/multi/pass/suica.html', line: 'A digital transit card you add to Apple Wallet before you come. Tap your phone on trains and buses. It also pays at most places, like convenience stores, vending machines and cafés.' },
-    { title: 'An eSIM', url: 'https://cellulardata.ubigi.com/', line: 'Generally better than an international plan. Ubigi is one of plenty. Install and activate it before you leave, so it works when you land.' },
+    { title: 'Cash and cards', url: 'https://www.sevenbank.co.jp/intlcard/index2.html', line: 'Plenty of small places are still cash only. Bring a debit card for the 7-Eleven ATMs, which take foreign cards, and a credit card with no foreign transaction fees.' },
+    { title: 'JR Pass', url: 'https://japanrailpass.net/en/', line: 'Since the 2023 price rise (¥50,000 for seven days), it usually costs more than buying tickets as you go, unless you cover a lot of ground in one week. Price out your trains before you buy.' },
+    { title: 'An eSIM', url: 'https://cellulardata.ubigi.com/', line: 'Generally better than an international plan. I’ve always used Ubigi and had no issues, but there are plenty of good options for eSIMs. Install and activate it before you leave, so it works when you land.' },
     { title: 'Google Maps', url: 'https://apps.apple.com/us/app/google-maps/id585027354', line: 'Works great in Japan and makes the trains easy. Download the maps for your cities so they work offline.' },
     { title: 'Google Translate', url: 'https://apps.apple.com/us/app/google-translate/id414706506', line: 'Download Japanese so it works without signal. The camera translates photos, which is great for menus and signs that are only in Japanese.' },
     { title: 'Tabelog', url: 'https://apps.apple.com/us/app/tabelog-food-guide-in-japan/id6752922875', line: 'The restaurant reviews and reservations locals use. Ratings run low: above 3.4 stars means very good. Local spots without many foreign reviews rate lower on Google Maps too.' },
+    { title: 'Time zones', url: 'https://dial-navy.vercel.app', line: 'For keeping track of the time back home. Handy if you can never escape scheduling meetings, or make the terrible mistake of working on your trip.' },
+  ],
+  /** Rows without a checkbox or link, under the items. */
+  knowTitle: 'Good to know',
+  know: [
+    { title: 'Coin lockers', line: 'Every station has them, for a few dollars a day. Handy between checkout and check-in.' },
+    { title: 'Trash', line: 'There are almost no public trash cans. Carry a small bag and empty it at the hotel or a convenience store.' },
+    { title: 'Tipping', line: 'Don’t tip. It isn’t expected.' },
+    { title: 'Escalators', line: 'Stand on the left in Tokyo and on the right in Osaka, and leave the other side for people walking.' },
   ],
   further: {
     title: 'Tips someone shared with me',
@@ -191,8 +203,8 @@ export const SHARE = {
 
 /** The line under the favorites and places intros: what the picks lean toward. */
 export const PLACES_SKEW = {
-  favorites: 'These lean toward sights, coffee and small local places to eat, all from cold-weather trips. Not much shopping.',
-  places: 'These lean toward sights, coffee and small local places to eat, all from cold-weather trips.',
+  favorites: 'These lean toward temples and shrines, museums, coffee, and casual local food like ramen, udon and the food stalls, all from cold-weather trips.',
+  places: 'These lean toward temples and shrines, museums, coffee, and casual local food like ramen, udon and the food stalls, all from cold-weather trips.',
 };
 
 // ── Favorites page ──────────────────────────────────────────────────────────

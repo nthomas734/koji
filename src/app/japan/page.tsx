@@ -287,10 +287,19 @@ export default async function JapanPage() {
             <section className="s-before">
               <h2 className="mark" id="before" style={{ '--sc': 'var(--s-before)' } as React.CSSProperties}>{SECTIONS[3].title}</h2>
               <div className="card before">
-                <ul className="check">
-                  {BEFORE.items.map(it => (
-                    <li key={it.title}>
+                <ul className="check" style={{ '--rows': Math.ceil(BEFORE.items.length / 2) } as React.CSSProperties}>
+                  {BEFORE.items.map((it, i) => (
+                    <li key={it.title} className={i === Math.ceil(BEFORE.items.length / 2) ? 'c2' : undefined}>
                       <b><a href={it.url} target="_blank" rel="noopener noreferrer">{it.title}</a></b>
+                      <span>{tieLast(it.line)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <h3 className="know-h">{BEFORE.knowTitle}</h3>
+                <ul className="check know" style={{ '--rows': Math.ceil(BEFORE.know.length / 2) } as React.CSSProperties}>
+                  {BEFORE.know.map((it, i) => (
+                    <li key={it.title} className={i === Math.ceil(BEFORE.know.length / 2) ? 'c2' : undefined}>
+                      <b>{it.title}</b>
                       <span>{tieLast(it.line)}</span>
                     </li>
                   ))}
