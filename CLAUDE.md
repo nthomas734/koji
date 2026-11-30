@@ -1143,10 +1143,23 @@ hotels.
   `.jp-root`; desktop is a container query at 900px on `.kp`. The extra font
   weights come from `src/app/fonts/japan.css` (written by
   `scripts/fetch-fonts.mjs`, gitignored like the other font files).
-- **Map notes** (`src/components/japan/PlacesApp.tsx`): two clusterings of
-  the same places, a wide one below zoom 7.5 so neighbouring cities merge, and
-  a tighter one above; city names are a collision-checked symbol layer and
-  each circle carries an invisible box so names keep off it. Pins are drawn on
+- **Map notes** (`src/components/japan/PlacesApp.tsx`): below zoom 7.5 (the
+  country view) one circle per city in `data.cities` (count = that city's
+  places in the list, spot = its median), drawn as DOM markers by
+  `syncCities`/`layoutCities`: circles that would overlap are nudged apart in
+  screen space (a thin line goes back to the real spot when one moved far),
+  and each name goes beside its circle where it overlaps nothing, else it's
+  hidden (the circle stays). "Elsewhere" places are small dots of their own
+  there. From zoom 7.5 in, MapLibre clusters as before. New cities in
+  `places.json` appear in the circles and the Start from row on their own.
+- **Address state**: the choice is mirrored into the query string with
+  `replaceState` (`from=c:<City>|p:<place slug>|me|japan`, `walk`, `kind` =
+  group key, `sub`, `q`, `towns=1`) and restored on load, so a tab iOS
+  reloads comes back to the same list. Places go by name slug, never index;
+  `from=me` asks for location again and never stores it; an unknown city
+  falls back to All of Japan. A plain `/japan/places` is the ideas view, and
+  "Ideas to start with" resets to it. Other pages may link in with
+  `?from=c:<City>`. Pins are drawn on
   demand with `setMissingStyleImageResolver` (the `styleimagemissing`
   event left them blank). The worker URL is set with `setWorkerUrl(new URL(...,
   import.meta.url))` so webpack emits it as an asset. Fit padding keeps
