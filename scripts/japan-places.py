@@ -73,7 +73,7 @@ PRI = ['Neighborhoods', 'Train Stations', 'Coffee', 'Tea + Boba', 'Bars', 'Sake'
 # nor is Kuromon Ichiba Market (off the page 2026-11-29, stays on the map).
 FAVK = ['glitch coffee', 'hakata menbo akanoren', 'gyozarou', 'koffee mameya', 'epulor', 'new york bar',
         'omoide yokocho', 'tokyo dome', 'shinjuku gyoen', 'tokyo national museum',
-        'mori art museum', 'bar seven', 'sushi hiro', 'shinsekai', 'udon taira', 'no coffee',
+        'mori art museum', 'bar seven', 'osaka aquarium kaiyukan', 'sushi hiro', 'shinsekai', 'udon taira', 'no coffee',
         '王餃子', 'wang gyoza', 'ohori park', 'nagasaki peace park', 'nabekanmuri',
         'nijo market', 'sapporo beer museum', 'norr', 'kamaiki', 'nara national museum', 'todai',
         'nara park', 'gion', 'sen-no-kaze', 'sen no kaze', 'atomic bomb museum',
