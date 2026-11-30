@@ -665,7 +665,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Museum",
         "e": "🏛️",
         "g": 5,
-        "why": "Super unique museum. Sculptures spread across open hillsides with mountain views, a Picasso Pavilion with more than 300 works, a stained-glass tower you can climb inside, and a hot-spring foot bath.",
+        "why": "Super unique museum. Sculptures spread across open hillsides with mountain views, a Picasso Pavilion with more than 300 works, a stained-glass tower you can climb inside, and a hot‑spring foot bath.",
         "prac": "Chokoku-no-Mori Station on the Hakone Tozan Railway, a 2-minute walk. Open every day, 9am–5pm."
       },
       {
@@ -683,7 +683,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Brewery and grill",
         "e": "🍺",
         "g": 3,
-        "why": "Great bites and a cool interior. A huge fallen cedar runs through the middle of the dining room, and the counter seats look past the open kitchen to a mossy rock garden. Ceviche, grilled lamb chops and bone-in meats from the charcoal grill, with beer brewed on site and a hot-spring foot bath outside.",
+        "why": "Great bites and a cool interior. A huge fallen cedar runs through the middle of the dining room, and the counter seats look past the open kitchen to a mossy rock garden. Ceviche, grilled lamb chops and bone-in meats from the charcoal grill, with beer brewed on site and a hot‑spring foot bath outside.",
         "prac": "Open every day, 1pm–9pm. Book ahead: walk-ins may not get a seat when it’s busy. A few minutes’ walk from Koen-Shimo on the cable car."
       },
       {
