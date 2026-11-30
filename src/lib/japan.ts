@@ -1,6 +1,7 @@
 // Shared by the Japan pages (server) and the places map (client). No supabase
 // import here: client code imports this file.
 
+import { createElement, Fragment, type ReactNode } from 'react';
 import type { Hue } from '@/content/japan';
 
 /** One saved place, as public/japan/places.json stores it (see scripts/japan-places.py). */
@@ -54,4 +55,14 @@ export function fill(s: string, vals: Record<string, string | number>): string {
  *  Per-group and per-city counts stay exact and don't use this. */
 export function placeTotal(n: number): string {
   return n >= 500 ? `${Math.floor(n / 100) * 100}+` : String(n);
+}
+
+/** Keeps the last two words on one line (a no-wrap span, so a hyphenated
+ *  address like "4-15-3 Jingumae" can't split either), so a line never ends
+ *  with one word alone. A fallback for where `text-wrap: pretty` still leaves
+ *  one (Chrome skips it on some short blocks); the words are unchanged. */
+export function tieLast(s: string): ReactNode {
+  const m = /^(.*\S)\s+(\S+\s+\S+)\s*$/.exec(s);
+  if (!m || s.split(/\s+/).length < 4) return s;
+  return createElement(Fragment, null, m[1] + ' ', createElement('span', { style: { whiteSpace: 'nowrap' } }, m[2]));
 }

@@ -15,10 +15,10 @@
 /** The Japanese phrasebook page. Null shows the card as "coming soon". */
 export const PHRASEBOOK_URL: string | null = 'https://yomi-peach.vercel.app/phrasebook/japanese';
 
-/** The one shared Google My Maps map, made from the nine KML layers at
- *  /japan/places/<group>.kml. Null until Nathan imports them and shares the
- *  map: the actions read "link to come". */
-export const ONE_MAP_URL: string | null = null;
+/** The one shared Google My Maps map ("Nathan’s Japan Map"), made
+ *  from the nine KML layers at /japan/places/<group>.kml. The viewer link, so
+ *  it opens signed out. Null would show the actions as "link to come". */
+export const ONE_MAP_URL: string | null = 'https://www.google.com/maps/d/viewer?mid=1K-C7haqAwzqPTCjVoTbkrxcjQ-Xfel0';
 
 export type Hue = 'vermilion' | 'indigo' | 'green' | 'ochre' | 'teal' | 'sky' | 'purple' | 'pink' | 'coffee' | 'slate';
 
@@ -93,22 +93,24 @@ export const TRIPS_COPY = {
 export const FAVORITES_CARD = {
   title: 'Our favorites',
   line: 'Places Dez and I loved in seven cities, and why.',
-  /** Three favorites shown on the main page card: city id, place name, and the start of the reason. */
+  /** Three favorites shown on the main page card: section id, place name, and
+   *  the start of the reason. `where` replaces the section name (sumo sits in
+   *  "Anywhere in Japan" but we saw it in Osaka). */
   picks: [
     { city: 'nara', name: 'NORR Coffee' },
     { city: 'osaka', name: 'Bar Seven' },
-    { city: 'osaka', name: 'Sumo', short: 'A one-of-a-kind experience: the tradition, the quiet intensity, a crowd that’s respectful but excited.' },
+    { city: 'anywhere', name: 'Sumo', where: 'Osaka', short: 'A one-of-a-kind experience: the tradition, the quiet intensity, a crowd that’s respectful but excited.' },
   ],
   more: 'See all {fav} favorites ›',
 };
 
-/** Short labels for the nine groups on the "Everything we saved" card, in group order. */
+/** Short labels for the nine groups on the "Nathan’s Japan Map" card, in group order. */
 export const GROUP_SHORT = ['Food', 'Coffee', 'Sweets', 'Bars', 'Temples', 'Museums', 'Parks', 'Shopping', 'Areas'];
 /** The emoji badge for each group, in group order. */
 export const GROUP_EMOJI = ['🍽️', '☕', '🥐', '🍺', '⛩️', '🏛️', '🌳', '🛍️', '🏘️'];
 
 export const SAVED_CARD = {
-  title: 'Everything we saved',
+  title: 'Nathan’s Japan Map',
   line: '{places} places on a map. See what’s near where you’re staying.',
   explore: 'Explore on the site ›',
   oneMap: 'Open in Google Maps',
@@ -184,10 +186,12 @@ export const FAVORITES_PAGE = {
   backFoot: '‹ Back to Japan',
   marshall: 'Marshall’s picks',
   days: 'Day trips from here',
-  allTile: { b: 'All {places}', small: 'on a map' },
+  /** Fills `{dir}` in a day trip's "See X {dir}" line, from the section order. */
+  above: 'above',
+  below: 'below',
   see: {
-    title: 'See everything we saved',
-    line: 'All {places} places from our Google Maps lists, on a map. Pick a neighborhood or station and see what’s within a walk.',
+    title: 'Nathan’s Japan Map',
+    line: 'All {places} places we saved, on a map. Pick a neighborhood or station and see what’s within a walk.',
     act: 'Open the map ›',
   },
 };
@@ -220,10 +224,13 @@ export interface DayTrip {
   /** Travel time from the base, US-style ("30 min from Ikebukuro"). */
   time: string;
   line: string;
-  /** A city section further down the page that the line links to. */
+  /** A city section the line links to; "{dir}" in the line becomes
+   *  above/below from the section order. */
   to?: string;
 }
 
+/** In page order (the strip too). Hakone goes back in between Nara and
+ *  Fukuoka. "Anywhere in Japan" (ANYWHERE, below) always comes last. */
 export const FAVORITE_CITIES: FavCity[] = 
 [
   {
@@ -232,6 +239,15 @@ export const FAVORITE_CITIES: FavCity[] =
     "kanji": "東京",
     "hue": "indigo",
     "places": [
+      {
+        "name": "Edo-Tokyo Open Air Architectural Museum",
+        "query": "Edo-Tokyo Open Air Architectural Museum",
+        "kind": "Museum",
+        "e": "🏛️",
+        "g": 5,
+        "why": "Old houses, shops and a bathhouse from around Tokyo, moved here and rebuilt so you can walk through them.",
+        "prac": "In Koganei Park, about 25 minutes by train west of Shinjuku, then a short bus ride."
+      },
       {
         "name": "Glitch Coffee",
         "query": "Glitch Coffee Tokyo",
@@ -266,7 +282,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "e": "🐟",
         "g": 7,
         "why": "Touristy, crowded and overpriced, but there are some great bites to be found.",
-        "prac": "Go in the morning; most stalls close by early afternoon. The wholesale market moved to Toyosu, the outer market stayed."
+        "prac": "Go in the morning; most stalls close by early afternoon. The wholesale market moved to Toyosu, the outer market stayed. Many shops close Sundays, holidays and some Wednesdays."
       },
       {
         "name": "KOFFEE MAMEYA",
@@ -339,15 +355,6 @@ export const FAVORITE_CITIES: FavCity[] =
         "g": 5,
         "why": "Great exhibits, and odd and different from a traditional art museum. Really cool modern stuff. High up, with good views.",
         "prac": "Top of Mori Tower, Roppongi Hills"
-      },
-      {
-        "name": "Edo-Tokyo Open Air Architectural Museum",
-        "query": "Edo-Tokyo Open Air Architectural Museum",
-        "kind": "Museum",
-        "e": "🏛️",
-        "g": 5,
-        "why": "Old houses, shops and a bathhouse from around Tokyo, moved here and rebuilt so you can walk through them.",
-        "prac": "In Koganei Park, about 25 minutes by train west of Shinjuku, then a short bus ride."
       }
     ],
     "marshall": [
@@ -433,6 +440,72 @@ export const FAVORITE_CITIES: FavCity[] =
     ]
   },
   {
+    "id": "kyoto",
+    "name": "Kyoto",
+    "kanji": "京都",
+    "hue": "purple",
+    "places": [
+      {
+        "name": "Gion District",
+        "query": "Gion District Kyoto",
+        "kind": "Neighborhood",
+        "e": "🏘️",
+        "g": 8,
+        "why": "Old wooden teahouse streets, Hanamikoji and the Shirakawa canal, best as the lanterns come on."
+      },
+      {
+        "name": "Sanjusangendo",
+        "query": "Sanjusangendo Kyoto",
+        "kind": "Temples and shrines",
+        "e": "⛩️",
+        "g": 4,
+        "why": "My favorite temple in Japan. A long wooden hall lined with 1,001 statues of Kannon."
+      },
+      {
+        "name": "Philosopher’s Path",
+        "query": "Philosopher's Path Kyoto",
+        "kind": "Walk",
+        "e": "🌸",
+        "g": 6,
+        "why": "A canal-side path lined with cherry trees. Go if it’s the right season."
+      },
+      {
+        "name": "Iwatayama Monkey Park",
+        "query": "Arashiyama Monkey Park Iwatayama",
+        "kind": "Parks and gardens",
+        "e": "🐒",
+        "g": 6,
+        "why": "Monkeys roam free at the top of a short, steep climb in Arashiyama, with a view over Kyoto."
+      },
+      {
+        "name": "Ramen Sen-no-Kaze",
+        "query": "Ramen Sen-no-Kaze Kyoto",
+        "kind": "Ramen",
+        "e": "🍜",
+        "g": 0,
+        "why": "Good ramen. A small shop near Shijo‑Kawaramachi; expect a line."
+      },
+      {
+        "name": "GOOD morning RECORD BAR",
+        "query": "GOOD morning RECORD BAR Kyoto",
+        "kind": "Bar",
+        "e": "🍺",
+        "g": 3,
+        "why": "Good record bar."
+      },
+      {
+        "name": "SiCX Kyoto Distillery",
+        "query": "SiCX京都蒸留所 Gin Distillery & Cafe Bar",
+        "kind": "Gin distillery and bar",
+        "e": "🍸",
+        "g": 3,
+        "why": "Great gin, good enough that we brought some home as souvenirs, plus cocktails with small bites."
+      }
+    ],
+    "marshall": [],
+    "days": []
+  },
+  {
     "id": "osaka",
     "name": "Osaka",
     "kanji": "大阪",
@@ -471,15 +544,6 @@ export const FAVORITE_CITIES: FavCity[] =
         "e": "🏘️",
         "g": 8,
         "why": "Retro neon neighborhood under Tsutenkaku tower, kushikatsu central."
-      },
-      {
-        "name": "Sumo",
-        "query": "Sumo Osaka",
-        "kind": "Sport",
-        "e": "🏟️",
-        "g": 8,
-        "why": "A one-of-a-kind experience: the tradition, the quiet intensity, a crowd that’s respectful but excited, and bouts that are just fun to watch.",
-        "prac": "Sumo runs six times a year for fifteen days: January, May and September in Tokyo, March in Osaka, July in Nagoya, November in Fukuoka. Check the dates before you book flights."
       }
     ],
     "marshall": [
@@ -516,14 +580,14 @@ export const FAVORITE_CITIES: FavCity[] =
         "name": "Nara",
         "query": "Nara Park",
         "time": "30–40 min from Namba",
-        "line": "See Nara below",
+        "line": "See Nara {dir}",
         "to": "nara"
       },
       {
         "name": "Kyoto",
         "query": "Kyoto Station",
         "time": "30 min from Osaka Station",
-        "line": "See Kyoto below",
+        "line": "See Kyoto {dir}",
         "to": "kyoto"
       },
       {
@@ -533,6 +597,61 @@ export const FAVORITE_CITIES: FavCity[] =
         "line": "The Peace Memorial Park and museum, and the castle, a 15-minute walk away."
       }
     ]
+  },
+  {
+    "id": "nara",
+    "name": "Nara",
+    "kanji": "奈良",
+    "hue": "green",
+    "places": [
+      {
+        "name": "NORR Coffee",
+        "query": "NORR Coffee Nara",
+        "kind": "Coffee",
+        "e": "☕",
+        "g": 1,
+        "why": "Super nice owner. Great drip options. A cozy spot that’s great in winter, especially after the deer park and the temples and shrines.",
+        "prac": "A specialty roaster from Nara."
+      },
+      {
+        "name": "Todai-ji",
+        "query": "Todai-ji Nara",
+        "kind": "Temples and shrines",
+        "e": "⛩️",
+        "g": 4,
+        "why": "The Great Buddha Hall is one of the largest wooden buildings in the world, with a bronze Buddha about 50 feet tall inside. You walk in through the Nandaimon gate, past two huge wooden guardian statues.",
+        "prac": "Nigatsu-do, up the hill behind it, is free and has a view over Nara."
+      },
+      {
+        "name": "Kamaiki",
+        "query": "Kamaiki udon Nara",
+        "kind": "Udon",
+        "e": "🍜",
+        "g": 0,
+        "why": "Maybe the best meal I had in Japan, and the best udon I’ve had, up there with Udon Taira in Fukuoka.",
+        "prac": "They sell their bonito flakes: pick some up to make udon at home."
+      },
+      {
+        "name": "Nara National Museum",
+        "query": "Nara National Museum Nara",
+        "kind": "Museum",
+        "e": "🏛️",
+        "g": 5,
+        "why": "Pretty grounds, cool statues, and right across from the deer park.",
+        "prac": "Buddhist sculpture."
+      },
+      {
+        "name": "Nara Park",
+        "query": "Nara Park Nara",
+        "kind": "Parks and gardens",
+        "e": "🌳",
+        "g": 6,
+        "why": "Deer everywhere, and they bow for the crackers.",
+        "prac": "Buy the crackers at the stands"
+      }
+    ],
+    "marshall": [],
+    "days": []
   },
   {
     "id": "fukuoka",
@@ -547,7 +666,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "e": "🍜",
         "g": 0,
         "why": "#1 must, best udon in Fukuoka. Soft Hakata-style noodles; burdock tempura udon is the classic order, often with beef.",
-        "prac": "Lunch only ~11:30am–4pm, closed Sun per one listing"
+        "prac": "Cash only, and it gets busy: get there before it opens. Lunch only ~11:30am–4pm, closed Sun per one listing."
       },
       {
         "name": "NO COFFEE",
@@ -589,7 +708,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "name": "Nagasaki",
         "query": "Nagasaki Station",
         "time": "About 1.5 hr from Hakata",
-        "line": "See Nagasaki below",
+        "line": "See Nagasaki {dir}",
         "to": "nagasaki"
       }
     ]
@@ -672,131 +791,10 @@ export const FAVORITE_CITIES: FavCity[] =
         "line": "A slow walk along the canal; the Snow Light Path festival in early-mid Feb. The festival runs about a week, 5–9pm."
       }
     ]
-  },
-  {
-    "id": "nara",
-    "name": "Nara",
-    "kanji": "奈良",
-    "hue": "green",
-    "places": [
-      {
-        "name": "NORR Coffee",
-        "query": "NORR Coffee Nara",
-        "kind": "Coffee",
-        "e": "☕",
-        "g": 1,
-        "why": "Super nice owner. Great drip options. A cozy spot that’s great in winter, especially after the deer park and the temples and shrines.",
-        "prac": "A specialty roaster from Nara."
-      },
-      {
-        "name": "Todai-ji",
-        "query": "Todai-ji Nara",
-        "kind": "Temples and shrines",
-        "e": "⛩️",
-        "g": 4,
-        "why": "The Great Buddha Hall is one of the largest wooden buildings in the world, with a bronze Buddha about 50 feet tall inside. You walk in through the Nandaimon gate, past two huge wooden guardian statues.",
-        "prac": "Nigatsu-do, up the hill behind it, is free and has a view over Nara."
-      },
-      {
-        "name": "Kamaiki",
-        "query": "Kamaiki udon Nara",
-        "kind": "Udon",
-        "e": "🍜",
-        "g": 0,
-        "why": "Maybe the best meal I had in Japan, and the best udon I’ve had, up there with Udon Taira in Fukuoka.",
-        "prac": "It had a Michelin Plate in the 2017 Nara guide. They sell their bonito flakes: pick some up to make udon at home."
-      },
-      {
-        "name": "Nara National Museum",
-        "query": "Nara National Museum Nara",
-        "kind": "Museum",
-        "e": "🏛️",
-        "g": 5,
-        "why": "Pretty grounds, cool statues, and right across from the deer park.",
-        "prac": "Buddhist sculpture."
-      },
-      {
-        "name": "Nara Park",
-        "query": "Nara Park Nara",
-        "kind": "Parks and gardens",
-        "e": "🌳",
-        "g": 6,
-        "why": "Deer everywhere, and they bow for the crackers.",
-        "prac": "Buy the crackers at the stands"
-      }
-    ],
-    "marshall": [],
-    "days": []
-  },
-  {
-    "id": "kyoto",
-    "name": "Kyoto",
-    "kanji": "京都",
-    "hue": "purple",
-    "places": [
-      {
-        "name": "Gion District",
-        "query": "Gion District Kyoto",
-        "kind": "Neighborhood",
-        "e": "🏘️",
-        "g": 8,
-        "why": "Old wooden teahouse streets, Hanamikoji and the Shirakawa canal, best as the lanterns come on."
-      },
-      {
-        "name": "Sanjusangendo",
-        "query": "Sanjusangendo Kyoto",
-        "kind": "Temples and shrines",
-        "e": "⛩️",
-        "g": 4,
-        "why": "My favorite temple in Japan. A long wooden hall lined with 1,001 statues of Kannon."
-      },
-      {
-        "name": "Philosopher’s Path",
-        "query": "Philosopher's Path Kyoto",
-        "kind": "Walk",
-        "e": "🌸",
-        "g": 6,
-        "why": "A canal-side path lined with cherry trees. Go if it’s the right season."
-      },
-      {
-        "name": "Iwatayama Monkey Park",
-        "query": "Arashiyama Monkey Park Iwatayama",
-        "kind": "Parks and gardens",
-        "e": "🐒",
-        "g": 6,
-        "why": "Monkeys roam free at the top of a short, steep climb in Arashiyama, with a view over Kyoto."
-      },
-      {
-        "name": "Ramen Sen-no-Kaze",
-        "query": "Ramen Sen-no-Kaze Kyoto",
-        "kind": "Ramen",
-        "e": "🍜",
-        "g": 0,
-        "why": "Good ramen. A small shop near Shijo‑Kawaramachi; expect a line."
-      },
-      {
-        "name": "GOOD morning RECORD BAR",
-        "query": "GOOD morning RECORD BAR Kyoto",
-        "kind": "Bar",
-        "e": "🍺",
-        "g": 3,
-        "why": "Good record bar."
-      },
-      {
-        "name": "SiCX Kyoto Distillery",
-        "query": "SiCX京都蒸留所 Gin Distillery & Cafe Bar",
-        "kind": "Gin distillery and bar",
-        "e": "🍸",
-        "g": 3,
-        "why": "Great gin, good enough that we brought some home as souvenirs, plus cocktails with small bites."
-      }
-    ],
-    "marshall": [],
-    "days": []
   }
 ];
 
-// ── Everything we saved (/japan/places) ─────────────────────────────────────
+// ── Nathan’s Japan Map (/japan/places) ─────────────────────────────────────
 
 export interface PlacesPick {
   title: string;
@@ -816,8 +814,8 @@ export interface PlacesPick {
 }
 
 export const PLACES_PAGE = {
-  title: 'Everything we saved',
-  line: '{places} places in Japan from our Google Maps lists. Pick where you’re starting from and see what’s a nice walk away.',
+  title: 'Nathan’s Japan Map',
+  line: '{places} places we saved in Japan. Pick where you’re starting from and see what’s a nice walk away.',
   back: '‹ Favorites',
   ideas: 'Ideas to start with',
   ideasBack: '‹ Ideas to start with',
@@ -1534,27 +1532,50 @@ export const GUIDE_SECTIONS: GuideSection[] =
   }
 ];
 
-/** Chains open late or around the clock: their own light section at the end
- *  of the favorites page, not on the places map. */
-export const LATE_NIGHT = {
-  id: 'late',
-  title: 'Late night and early morning',
-  tile: 'Late night',
-  line: 'Open when nothing else is.',
+/** The last section on the favorites page, built like a city (side band,
+ *  kanji, count): favorites that aren't tied to one city. Sumo tours the
+ *  country; the late-night chains are everywhere. All three count toward the
+ *  favorites total; none is counted per city. */
+export const ANYWHERE = {
+  id: 'anywhere',
+  name: 'Anywhere in Japan',
+  tile: 'Anywhere',
+  kanji: '全国',
+  hue: 'pink' as Hue,
   places: [
     {
-      name: 'Ichiran', query: 'Ichiran ramen', kind: 'Ramen', e: '🍜', g: 0,
-      why: 'Touristy, but still good ramen. Open at all hours, with a lot of them 24 hours, and lots of locations. This was my 3am lunch.',
-    },
-    {
-      name: 'CoCo Ichibanya', query: 'CoCo Ichibanya', kind: 'Curry', e: '🍛', g: 0,
-      why: 'A chain curry shop, but super tasty and cheap, and open most of the time depending on the location. My favorite Japanese fast food chain.',
+      name: 'Sumo', query: 'Sumo Osaka', kind: 'Sport', e: '🏟️', g: 8,
+      why: 'A one-of-a-kind experience: the tradition, the quiet intensity, a crowd that’s respectful but excited, and bouts that are just fun to watch.',
+      prac: 'Sumo runs six times a year for fifteen days: January, May and September in Tokyo, March in Osaka, July in Nagoya, November in Fukuoka. Check the dates before you book flights.',
     },
   ] as FavPlace[],
+  /** Chains open late or around the clock, in a "Day trips"-style block. */
+  late: {
+    title: 'Late night and early morning',
+    line: 'Open when nothing else is.',
+    places: [
+      {
+        name: 'Ichiran', query: 'Ichiran ramen', kind: 'Ramen', e: '🍜', g: 0,
+        why: 'Touristy, but still good ramen. Open at all hours, with a lot of them 24 hours, and lots of locations. This was my 3am lunch.',
+      },
+      {
+        name: 'CoCo Ichibanya', query: 'CoCo Ichibanya', kind: 'Curry', e: '🍛', g: 0,
+        why: 'A chain curry shop, but super tasty and cheap, and open most of the time depending on the location. My favorite Japanese fast food chain.',
+      },
+    ] as FavPlace[],
+  },
 };
 
-/** Favorites on the page: the cities (Marshall's included) and the late-night
- *  chains. Day trips are not counted. */
+/** Every favorites section in page order, for counts and above/below. */
+export const FAVORITE_SECTIONS: { id: string; name: string; places: FavPlace[] }[] = [...FAVORITE_CITIES, ANYWHERE];
+
+/** Favorites on the page: the cities (Marshall's included) and "Anywhere in
+ *  Japan" (sumo and the late-night chains). Day trips are not counted. */
 export function favoriteCount(): number {
-  return FAVORITE_CITIES.reduce((n, c) => n + c.places.length + c.marshall.length, 0) + LATE_NIGHT.places.length;
+  return FAVORITE_CITIES.reduce((n, c) => n + c.places.length + c.marshall.length, 0) + anywhereCount();
+}
+
+/** Places in "Anywhere in Japan": sumo plus the late-night chains. */
+export function anywhereCount(): number {
+  return ANYWHERE.places.length + ANYWHERE.late.places.length;
 }
