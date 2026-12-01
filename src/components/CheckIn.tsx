@@ -93,7 +93,7 @@ export function CheckInCard({ stop, checkIn, bodyHtml, dirHref, dress, stamp, fo
       position: 'relative', background: 'var(--surface)', border: '0.5px solid var(--border)', borderRadius: 14,
       marginTop: 8, overflow: 'hidden', scrollMarginTop: 'calc(env(safe-area-inset-top, 0px) + 64px)',
     }}>
-      <div style={{ position: 'relative', height: 32, background: BAND_BG, display: 'flex', alignItems: 'center', gap: 9, padding: '0 14px 0 18px' }}>
+      <div className="checkin-band" style={{ position: 'relative', height: 32, background: BAND_BG, display: 'flex', alignItems: 'center', gap: 9, padding: '0 14px 0 18px' }}>
         {STARS.map(([r, edge, px, o], i) => (
           <span key={i} aria-hidden="true" style={{ position: 'absolute', right: r, [edge]: px, width: 2, height: 2, borderRadius: '50%', background: NIGHT.parch, opacity: o }} />
         ))}
@@ -113,16 +113,18 @@ export function CheckInCard({ stop, checkIn, bodyHtml, dirHref, dress, stamp, fo
       <div>
         <div style={{ padding: '10px 14px 0 18px', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-            <h3 style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 19, lineHeight: 1.2, color: 'var(--ink)', margin: 0 }}>
+            <h3 style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 19, lineHeight: 1.2, color: 'var(--ink)', margin: 0, textWrap: 'balance' }}>
               {stay.hotel || stop.title}
             </h3>
             {stamp && <div style={{ paddingTop: 1 }}>{stamp}</div>}
           </div>
           {(local || area) && (
-            <div style={{ fontSize: 12.5, color: 'var(--ink-3)', lineHeight: 1.4, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {local && <span lang={cjkDress(dress) ?? lang} style={{ fontFamily: cjkFont(cjkDress(dress) ?? lang) }}>{local}</span>}
+            // Wraps rather than cutting: the area is what a guest reads, and it
+            // comes last. The Japanese name breaks only at its spaces.
+            <div style={{ fontSize: 12.5, color: 'var(--ink-3)', lineHeight: 1.4, marginTop: 2, overflowWrap: 'anywhere' }}>
+              {local && <span lang={cjkDress(dress) ?? lang} style={{ fontFamily: cjkFont(cjkDress(dress) ?? lang), lineBreak: 'strict', wordBreak: 'keep-all' }}>{local}</span>}
               {local && area && ' · '}
-              {area}
+              {area && <span style={{ whiteSpace: 'nowrap' }}>{area}</span>}
             </div>
           )}
         </div>

@@ -124,9 +124,11 @@ export function OwnerSwitch({ mode, onMode, tripId, hasShots, slug, parts = [] }
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-label={`Owner views: ${label}`}
       >
         <Glyph mode={mode} color="currentColor" />
-        <span>{label}</span>
+        {/* Under 260px (200% zoom) the pill is the glyph and chevron only. */}
+        <span className="owner-pill-label">{label}</span>
         <svg width="9" height="9" viewBox="0 0 24 24" aria-hidden style={{ opacity: 0.6 }}>
           <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -165,8 +167,8 @@ export function OwnerSwitch({ mode, onMode, tripId, hasShots, slug, parts = [] }
               <>
                 <div className="owner-lbl">Share</div>
                 {[{ path: `/trips/${slug}`, label: 'Whole trip', sub: null as string | null }, ...parts.map(p => ({ path: `/trips/${slug}/${p.key}`, label: p.label, sub: shortRange(p.from, p.to) }))].map(r => (
-                  <div key={r.path} style={{ display: 'flex', alignItems: 'center', minHeight: 46, padding: '0 4px', borderBottom: '1px solid var(--border)', fontSize: 14.5, color: 'var(--ink)' }}>
-                    <span style={{ flex: 1, minWidth: 0, color: 'var(--ink)' }}>{r.label}{r.sub && <span style={{ color: 'var(--ink-4)', fontFamily: 'var(--font-mono)', fontSize: 11, marginLeft: 8 }}>{r.sub}</span>}</span>
+                  <div key={r.path} className="owner-share-row" style={{ display: 'flex', alignItems: 'center', minHeight: 46, padding: '0 4px', borderBottom: '1px solid var(--border)', fontSize: 14.5, color: 'var(--ink)' }}>
+                    <span style={{ flex: 1, minWidth: 0, color: 'var(--ink)' }}>{r.label}{r.sub && <span className="owner-share-sub" style={{ color: 'var(--ink-4)', fontFamily: 'var(--font-mono)', fontSize: 11, marginLeft: 8, whiteSpace: 'nowrap' }}>{r.sub}</span>}</span>
                     <button type="button" className="owner-act pressable" onClick={() => copy(r.path)} aria-label={`Copy link to ${r.label}`}>
                       {shared === r.path ? 'copied' : 'copy link'}
                     </button>

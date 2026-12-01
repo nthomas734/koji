@@ -4,6 +4,7 @@ import { Fragment, createContext, useState, useEffect, useLayoutEffect, useRef, 
 import { useRouter } from 'next/navigation';
 import type { Day, Logistics, ReservedFlag, Shot, Stay, Stop, Trip } from '@/lib/supabase';
 import { renderMd } from '@/lib/markdown';
+import { tieLabel } from '@/lib/textFit';
 import { gloss } from '@/lib/glossary';
 import { GlossTip } from '@/components/GlossTip';
 import { KojiMark } from '@/components/KojiMark';
@@ -591,7 +592,7 @@ function WeatherHeroCard({
   const { icon } = wmoDisplay(summary.dominantCode);
 
   return (
-    <div style={{
+    <div className="wx-pill" style={{
       display: 'flex',
       alignItems: 'center',
       gap: 12,
@@ -603,10 +604,10 @@ function WeatherHeroCard({
       borderRadius: 999,
     }}>
       <span style={{ fontSize: 17, lineHeight: 1 }}>{icon}</span>
-      <span style={{ fontSize: 13, fontWeight: 500, color: fg }}>
+      <span style={{ fontSize: 13, fontWeight: 500, color: fg, whiteSpace: 'nowrap' }}>
         avg {summary.avgMax}° / {summary.avgMin}°F
       </span>
-      <span style={{
+      <span className="wx-cond" style={{
         marginLeft: 'auto',
         fontSize: 12,
         color: light ? fg : `${fg}cc`,
@@ -623,6 +624,8 @@ function WeatherHeroCard({
               letterSpacing: '0.1em',
               textTransform: 'uppercase',
               color: light ? fg : `${fg}77`,
+              display: 'inline-block',
+              textWrap: 'balance',
             }}>
               {isSeasonal ? 'Usual for these dates' : 'As it was'}
             </span>
@@ -823,7 +826,7 @@ function LogisticsSection({ logistics, theme, tonight, past = false }: { logisti
               color: ink,
               fontWeight: 500,
             }}>
-              {cat === 'hotel' && past ? 'Where you stayed' : CATEGORY_LABELS[cat] ?? cat}
+              {tieLabel(cat === 'hotel' && past ? 'Where you stayed' : CATEGORY_LABELS[cat] ?? cat)}
             </span>
           </div>
 
@@ -997,7 +1000,7 @@ function StopRow({ stop, stamp, footer, accent, tz, dress = null, dawn = false, 
           </span>
           <WhoChip who={stop.who} />
         </div>
-        <h3 style={{ fontSize: 16, fontWeight: 600, color: 'var(--ink)', lineHeight: 1.35, marginBottom: 4, fontStyle: faded ? 'italic' : 'normal' }}>
+        <h3 style={{ fontSize: 16, fontWeight: 600, color: 'var(--ink)', lineHeight: 1.35, marginBottom: 4, fontStyle: faded ? 'italic' : 'normal', textWrap: 'balance' }}>
           {stop.title}
         </h3>
         {bodyHtml && (
@@ -1242,7 +1245,7 @@ function DayBlock({
   // The folded row is one line on a phone: the icon and the high are enough,
   // and every character saved goes to the subtitle.
   const foldedWeather = weather && (
-    <span className="num" style={{
+    <span className="num fold-wx" style={{
       flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 3,
       fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--ink-3)', whiteSpace: 'nowrap',
     }}>
@@ -1298,7 +1301,9 @@ function DayBlock({
           }}
         >
           <div style={{ position: 'absolute', left: 0, top: 8, bottom: 8, width: 4, background: accent, borderRadius: 4 }} />
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 24 }}>
+          {/* Under 260px (200% zoom) the folded row keeps the date, the dot that
+              jumps to today and the chevron; its weather and the word "today" go. */}
+          <div className="fold-row" style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 24 }}>
             <h2 style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 16, color: 'var(--ink)', lineHeight: 1.1, whiteSpace: 'nowrap', margin: 0 }}>
               {headline}
             </h2>
@@ -1336,7 +1341,7 @@ function DayBlock({
                 }}
               >
                 <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--brass)' }} />
-                today
+                <span className="fold-today-label">today</span>
               </button>
             )}
             {foldedWeather}
@@ -1374,7 +1379,7 @@ function DayBlock({
           }}
         >
           <div style={{ position: 'absolute', left: 0, top: 10, bottom: 10, width: 4, background: accent, borderRadius: 4 }} />
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+          <div className="day-head-row" style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{
                 fontFamily: 'var(--font-mono)',
@@ -1384,12 +1389,16 @@ function DayBlock({
                 color: accent,
                 marginBottom: 3,
                 display: 'flex',
+                flexWrap: 'wrap',
                 alignItems: 'center',
-                gap: 8,
+                columnGap: 8,
               }}>
-                <span>Day {dayIndex + 1} of {dayTotal}{stay ? ` · ${stay.place}` : ''}</span>
+                {/* Three pieces that each hold together: "Day 2 of 17", "· Tokyo"
+                    and "today" wrap as wholes, never a word at a time. */}
+                <span style={{ whiteSpace: 'nowrap' }}>Day {dayIndex + 1} of {dayTotal}</span>
+                {stay && <span style={{ whiteSpace: 'nowrap' }}>· {stay.place}</span>}
                 {isToday && (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>
                     <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--brass)', boxShadow: '0 0 0 3px rgba(184,148,78,0.22)' }} />
                     today
                   </span>
@@ -1419,7 +1428,7 @@ function DayBlock({
                   lineHeight: 1.35,
                   textWrap: 'balance',
                 }}>
-                  {subtitle}
+                  {tieLabel(subtitle)}
                 </div>
               )}
             </div>
@@ -1529,6 +1538,7 @@ function WeatherTab({
           color: 'var(--ink-4)',
           textAlign: 'center',
           padding: '0 0 4px',
+          textWrap: 'balance',
         }}>
           Usual weather: these dates over the last 5 years
         </div>
@@ -1583,8 +1593,10 @@ function WeatherTab({
               borderRadius: 4,
             }} />
 
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 10 }}>
-              <div>
+            {/* When the day and the temperatures can't share a line (200% zoom),
+                the temperatures drop under the day instead of off the card. */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: '6px 12px', marginBottom: 10 }}>
+              <div style={{ minWidth: 0 }}>
                 <div style={{ fontFamily: 'var(--font-serif)', fontSize: 17, color: 'var(--ink)', lineHeight: 1.2 }}>
                   {headline}
                 </div>
@@ -1827,7 +1839,7 @@ function HeroTabs({ active, onChange, theme }: {
   // linen), and full-strength fg on the others so they stay over 4.5:1.
   const light = heroIsLight(theme.bg);
   return (
-    <div role="tablist" style={{ display: 'flex', gap: 4, padding: 3, borderRadius: 999, background: light ? `${theme.fg}1a` : `${theme.fg}14` }}>
+    <div role="tablist" className="hero-tabs" style={{ display: 'flex', gap: 4, padding: 3, borderRadius: 999, background: light ? `${theme.fg}1a` : `${theme.fg}14` }}>
       {tabs.map(tab => {
         const isActive = tab.key === active;
         return (
@@ -1835,7 +1847,7 @@ function HeroTabs({ active, onChange, theme }: {
             key={tab.key}
             role="tab"
             aria-selected={isActive}
-            className="pressable"
+            className="pressable hero-tab"
             onClick={() => onChange(tab.key)}
             style={{
               flex: 1,
@@ -2470,7 +2482,8 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
     }}>
 
       {/* Site header */}
-      <header style={{ padding: 'calc(env(safe-area-inset-top, 0px) + 12px) var(--px) 8px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center' }}>
+      {/* Wraps under 260px (200% zoom), when the owner controls can't sit beside "← koji". */}
+      <header style={{ padding: 'calc(env(safe-area-inset-top, 0px) + 12px) var(--px) 8px', borderBottom: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', alignItems: 'center' }}>
         <a href={komaOn ? '/koma' : '/'} className="tap" style={{
           display: 'inline-flex',
           alignItems: 'center',

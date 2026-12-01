@@ -5,6 +5,8 @@ import type { Carry, Day, Roll, Shot, Stop, Trip } from '@/lib/supabase';
 import { renderMd, renderBlockMd } from '@/lib/markdown';
 import { SunTrack, type TrackFrame } from './SunTrack';
 import { KomaSketch } from './KomaSketch';
+import { tieLast } from '@/lib/japan';
+import { tieLabel } from '@/lib/textFit';
 import { LensMark, lensLabel, lensLength, lensWeight, lensParts, fmtWeight } from './LensMark';
 import {
   sunDay, utcOffsetFor, parseTimeLabel, parseClock, fmtHour, bandAt, zoneOffsetSec,
@@ -139,11 +141,11 @@ function ShotRow({ frame, onOpen }: { frame: Frame; onOpen: () => void }) {
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--k-ink-3)' }}>{frame.n}</span>
-          <span className="koma-shot-t">{s.title}</span>
+          <span className="koma-shot-t">{tieLabel(s.title)}</span>
         </span>
         {s.subtitle && (
-          <span style={{ display: 'block', fontSize: 11, color: 'var(--k-ink-3)', lineHeight: 1.35, marginTop: 3 }}>
-            {s.subtitle}
+          <span className="koma-shot-sub" style={{ display: 'block', fontSize: 11, color: 'var(--k-ink-3)', lineHeight: 1.35, marginTop: 3 }}>
+            {tieLast(s.subtitle)}
           </span>
         )}
         <Chips frame={frame} />
@@ -1017,7 +1019,8 @@ function KomaDay({
                 : 'reading the sun…'}
             </div>}
         {sun && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--font-mono)',
+          // Each label holds together; at 320 they wrap two to a line.
+          <div className="koma-sun-keys" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 10, fontFamily: 'var(--font-mono)',
                         fontSize: 9, color: 'var(--k-ink-3)', paddingTop: 4,
                         borderTop: '1px solid var(--k-border)' }}>
             {/* Each label carries the mark it points at on the curve, so the
@@ -1145,14 +1148,14 @@ function KomaDay({
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--k-ink-3)', width: 52, flex: '0 0 auto' }}>
                 {stop.time_label || ''}
               </span>
-              <span style={{ fontFamily: 'var(--font-serif)', fontSize: fs.length ? 15.5 : 14,
+              <span className="koma-stop-t" style={{ fontFamily: 'var(--font-serif)', fontSize: fs.length ? 15.5 : 14,
                              fontWeight: fs.length ? 500 : 400, flex: 1,
                              color: fs.length ? 'var(--k-ink)' : 'var(--k-ink-3)' }}>
-                {stop.title}
+                {tieLabel(stop.title)}
               </span>
             </div>
             {fs.length > 0 && (
-              <div style={{ margin: '10px 0 0 61px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="koma-shots" style={{ margin: '10px 0 0 61px', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {fs.map(f => <ShotRow key={f.shot.id} frame={f} onOpen={() => onOpen(f, frames, sun, dated, geo)} />)}
               </div>
             )}

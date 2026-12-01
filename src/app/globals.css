@@ -189,6 +189,9 @@ input, textarea, select {
   color: inherit;
 }
 
+/* Paragraphs set their last line with more than one word in it (no word
+   alone on the last line). Chrome and Safari 17.4+; elsewhere a no-op. */
+.body-content { text-wrap: pretty; }
 .body-content a {
   color: #2D6B4A;
   text-decoration: underline;
@@ -409,6 +412,10 @@ input, textarea, select {
   line-height: 1.25;
 }
 .koma.sun .koma-shot-t { font-weight: 600; font-size: 15.5px; }
+/* No word alone on a last line: titles balance, the lines under them wrap pretty. */
+.koma h2, .koma-shot-t, .koma-stop-t { text-wrap: balance; }
+.koma-shot-sub { text-wrap: pretty; }
+.koma-sun-keys > span { white-space: nowrap; }
 .koma-chip {
   font-family: var(--font-mono);
   font-size: calc(9px + var(--k-fs));
@@ -769,3 +776,60 @@ input, textarea, select {
   [role="dialog"] { animation: none !important; }
 }
 
+/* ── trip page: narrow screens and 200% zoom ─────────────────────────────
+   393px at 200% zoom leaves a 197px layout viewport. Under 260px nothing on
+   the trip page may scroll sideways, so the one-line shapes (hero tabs,
+   weather pill, ticket ends, owner pill and sheet, koma frames) wrap or stack.
+   The inline styles set the normal look, so these overrides need !important. */
+
+/* Keeps two words together from 300px up; narrower, they wrap freely
+   (tieLabel() in lib/textFit.ts, and the last two words of every body in
+   renderMd). */
+@media (min-width: 300px) { .tie { white-space: nowrap; } }
+
+/* Hero stay tiles (Stays.tsx): the names share one size, set so the longest
+   word fits its tile whole (--w is that word's width in em; 60px is the hero
+   card's margin and padding, 18px the tile's), and wrap to two lines at most.
+   Two columns under 300px, one under 260px. */
+.stay-strip { display: grid; gap: 4px; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+.stay-name {
+  font-size: min(14px, calc(((100vw - 60px - (var(--cols) - 1) * 4px) / var(--cols) - 18px) / var(--w)));
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  text-wrap: balance;
+}
+@media (max-width: 299px) { .stay-strip { --cols: var(--cols-narrow) !important; } }
+@media (max-width: 259px) { .stay-strip { --cols: 1 !important; } }
+
+@media (max-width: 259px) {
+  /* Hero: the tabs stack, the weather pill becomes a rounded box. */
+  .hero-tabs { flex-wrap: wrap; border-radius: 20px !important; }
+  .hero-tab { flex: 1 1 auto !important; padding: 0 10px !important; letter-spacing: 0.08em !important; }
+  .wx-pill { flex-wrap: wrap; border-radius: 18px !important; row-gap: 4px !important; padding: 10px 14px !important; }
+  .wx-cond { margin-left: 0 !important; text-align: left !important; flex-basis: 100%; }
+  /* Day header: the weather pill drops under the headline; the folded row
+     keeps the date, the dot that jumps to today and the chevron. */
+  .day-head-row { flex-wrap: wrap; row-gap: 6px !important; }
+  .day-head-row > :first-child { flex-basis: 100% !important; }
+  .fold-row { gap: 6px !important; }
+  .fold-wx, .fold-today-label { display: none !important; }
+  /* Journey tickets (JourneyTicket.tsx): the two ends stack, departure
+     first and the arrival under the route; the check-in band and the
+     station sign wrap instead of cutting. */
+  .ticket-stations, .ticket-times { grid-template-columns: minmax(0, 1fr) !important; row-gap: 6px; }
+  .checkin-band { height: auto !important; min-height: 32px; flex-wrap: wrap; row-gap: 2px; padding: 6px 14px 6px 18px !important; }
+  .sign-band { grid-template-columns: minmax(0, 1fr) !important; row-gap: 4px !important; }
+  /* Say it card: "Means" above the meaning. */
+  .say-means { flex-direction: column; gap: 4px !important; }
+  /* Owner: the pill is the glyph and chevron only; in the sheet the modes
+     stack and each share row puts its date under its name. */
+  .owner-pill-label { display: none; }
+  .seg-track { flex-direction: column; border-radius: 20px; }
+  .owner-share-row { flex-wrap: wrap; padding: 6px 4px !important; }
+  .owner-share-row > span:first-child { flex-basis: 100% !important; }
+  .owner-share-sub { display: block; margin-left: 0 !important; }
+  /* koma: the frames drop their indent under the time, and each frame row
+     puts its picture above the words. */
+  .koma-shots { margin-left: 0 !important; }
+  .koma-shot { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; }
+  .koma-shot > .koma-ref, .koma-shot > .koma-refx { grid-column: 1 / -1; }
+}

@@ -7,6 +7,7 @@ import { appleDirectionsUrl, cjkDress, dressFor, driverLang, type CjkDress } fro
 import { cjkFont } from '@/lib/dress';
 import { useAppleMaps } from './MapsContext';
 import { Placard, PlacardRule } from './Placard';
+import { tieLabel } from '@/lib/textFit';
 
 // Logistics opens on where you sleep tonight (review D), with the two things
 // you need at a taxi rank: directions, and the address in Japanese to show.
@@ -51,7 +52,7 @@ export function TonightCard({ stay, label, tz, prev, next }: { stay: Stay; label
       </div>
         )}
       <div style={{ fontSize: 19, fontWeight: 600, marginTop: 4, color: 'var(--ink)' }}>{stay.hotel}</div>
-      {stay.address_en && <div style={{ fontSize: 14, color: 'var(--ink-2)', marginTop: 4, lineHeight: 1.45 }}>{stay.address_en}</div>}
+      {stay.address_en && <div style={{ fontSize: 14, color: 'var(--ink-2)', marginTop: 4, lineHeight: 1.45, textWrap: 'pretty' }}>{tieLabel(stay.address_en)}</div>}
       {stay.address_ja && <div style={{ fontSize: 14, color: 'var(--ink-2)', marginTop: 2 }} lang={lang}>{stay.address_ja}</div>}
       <div style={{ fontSize: 13, color: 'var(--ink-3)', marginTop: 6, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
         {stay.phone && <a href={`tel:${DIAL[lang]}${stay.phone.replace(/^0/, '').replace(/[-\s]/g, '')}`} style={{ color: 'inherit', textDecoration: 'underline' }}>{stay.phone}</a>}
@@ -106,7 +107,8 @@ function PlatformSign({ stay, label, dress, tone, prev, next }: {
       <div style={{ fontFamily: 'var(--font-sans)', fontWeight: 600, fontSize: 14, letterSpacing: '0.04em', color: 'var(--ink-2)', padding: '2px 0 10px' }}>
         {stay.place}
       </div>
-      <div style={{
+      {/* Under 260px (200% zoom) the two ends stack instead of cutting the names. */}
+      <div className="sign-band" style={{
         background: ja ? tone : RAILWAY_BLUE, color: '#FFFFFF', display: 'grid', gridTemplateColumns: '1fr 1fr',
         gap: 8, padding: '7px 12px', fontSize: 12.5, whiteSpace: 'nowrap', minHeight: 18,
       }}>
@@ -116,15 +118,32 @@ function PlatformSign({ stay, label, dress, tone, prev, next }: {
   );
 }
 
+/** Block numbers and postcodes ("2-7-2", "〒160-0023") never split across lines. */
+function keepNumbers(s: string): React.ReactNode {
+  return s.split(/(〒?[0-9０-９]+(?:[-－‐ー][0-9０-９]+)+)/).map((part, i) =>
+    i % 2 ? <span key={i} style={{ whiteSpace: 'nowrap' }}>{part}</span> : part);
+}
+
 /** Full screen on the shared placard, big enough to hold up to a taxi window. */
 export function DriverCard({ stay, lang = 'ja', onClose }: { stay: Stay; lang?: keyof typeof DRIVER_ASK; onClose: () => void }) {
   const font = cjkFont(lang);
+  const hotel = stay.hotel_ja || stay.hotel || '';
+  // A driver reads the hotel whole: it breaks only at its spaces ("ハイアット /
+  // リージェンシー / 東京"), never with a small kana or ー first on a line, and
+  // steps down in size so its longest word fits the card (76px of frame).
+  // Counted per character, wide (CJK) or not, so Latin names are sized safely too.
+  const longest = Math.max(1, ...hotel.split(/\s+/).map(w => [...w].length));
+  const strict: React.CSSProperties = { lineBreak: 'strict' };
   return (
-    <Placard label={`Show to driver · ${stay.place}`} seal={lang === 'zh-Hans' ? '车' : '車'} sealLang={lang} sealFont={font} onClose={onClose}>
+    <Placard label={`Show to driver\u00a0· ${stay.place}`} seal={lang === 'zh-Hans' ? '车' : '車'} sealLang={lang} sealFont={font} onClose={onClose}>
       <div style={{ fontSize: 17, opacity: 0.7, fontFamily: font }} lang={lang}>{DRIVER_ASK[lang]}</div>
-      <div lang={lang} style={{ fontFamily: font, fontSize: 'clamp(30px, 9vw, 52px)', fontWeight: 700, lineHeight: 1.25 }}>{stay.hotel_ja || stay.hotel}</div>
+      <div lang={lang} style={{
+        fontFamily: font, fontWeight: 700, lineHeight: 1.25, ...strict, wordBreak: 'keep-all', overflowWrap: 'anywhere',
+        fontSize: `max(16px, min(clamp(30px, 9vw, 52px), calc((100vw - 76px) / ${longest})))`,
+      }}>{hotel}</div>
       <PlacardRule />
-      <div lang={lang} style={{ fontFamily: font, fontSize: 'clamp(22px, 6.5vw, 36px)', lineHeight: 1.45 }}>{stay.address_ja}</div>
+      {/* An address has no spaces to break at, so it keeps the normal CJK breaks. */}
+      <div lang={lang} style={{ fontFamily: font, fontSize: 'clamp(22px, 6.5vw, 36px)', lineHeight: 1.45, ...strict }}>{keepNumbers(stay.address_ja ?? '')}</div>
       {stay.phone && (
         <div style={{ display: 'flex', gap: 10, alignItems: 'baseline' }}>
           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, letterSpacing: '0.16em', textTransform: 'uppercase', opacity: 0.45 }}>Tel</span>

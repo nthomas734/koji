@@ -33,9 +33,11 @@ export function PrepStrip({ prep, onToggle }: { prep: Prep; onToggle: () => void
       </button>
       <div style={{ minWidth: 0, opacity: done ? 0.55 : 1 }}>
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', color: AMBER }}>
-          Before you go · only you see this
+          Before you go · only you <span className="tie">see this</span>
         </div>
-        <div className="body-content" style={{ fontSize: 14, lineHeight: 1.5, color: 'var(--ink-2)', textDecoration: done ? 'line-through' : 'none' }}
+        {/* A bare address ("sound.jp/avenue/schedule/…") breaks rather than
+            widening the page at 200% zoom. */}
+        <div className="body-content" style={{ fontSize: 14, lineHeight: 1.5, color: 'var(--ink-2)', textDecoration: done ? 'line-through' : 'none', overflowWrap: 'break-word' }}
           dangerouslySetInnerHTML={{ __html: renderMd(prep.prep_md) }} />
       </div>
     </div>

@@ -21,7 +21,19 @@ function externalise(html: string): string {
       : `<a target="_blank" rel="noopener noreferrer" href="${href}"`);
 }
 
-const inline = (md: string) => marked.parseInline(escapeLoneTildes(md)) as string;
+/**
+ * The last two words of each paragraph, line and list item go in a `.tie`
+ * span (globals.css: one line from 300px up), so a body never ends on one
+ * word alone where `text-wrap: pretty` still leaves one. Only plain words:
+ * a paragraph that ends in a link or other markup is left as it is. Narrower
+ * than 300px (200% zoom) the pair wraps freely and never overflows its box.
+ */
+function tieTails(html: string): string {
+  return html.replace(/(^|[\s>])([^\s<>]+) ([^\s<>]+)(?=\s*(?:<br\s*\/?>|<\/li>|<ul\b|$))/g,
+    (whole, pre: string, a: string, b: string) => (a.length + b.length > 20 ? whole : `${pre}<span class="tie">${a} ${b}</span>`));
+}
+
+const inline = (md: string) => tieTails(marked.parseInline(escapeLoneTildes(md)) as string);
 const BULLET = /^[-*•]\s+/;
 
 /**
