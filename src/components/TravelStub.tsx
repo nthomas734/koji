@@ -5,6 +5,7 @@ import type { HopMode, Stop } from '@/lib/supabase';
 import { renderMd } from '@/lib/markdown';
 import { gloss } from '@/lib/glossary';
 import { appleDirectionsUrl, type Dress } from '@/lib/maps';
+import { tieLabel } from '@/lib/textFit';
 import { useAppleMaps } from './MapsContext';
 import { WhoChip } from './WhoChip';
 import { isJourney } from './JourneyTicket';
@@ -194,9 +195,9 @@ export function TravelStub({ stop, accent, dress = null, stamp, footer }: {
       alignItems: 'baseline', textAlign: 'left',
     }}>
       <span className="num" style={{ ...mono, fontSize: 12.5, fontWeight: 600 }}>{stop.time_label ?? ''}</span>
-      <span style={{ fontSize: 14.5, fontWeight: 600, lineHeight: 1.35, color: deep, minWidth: 0 }}>
+      <span style={{ fontSize: 14.5, fontWeight: 600, lineHeight: 1.35, color: deep, minWidth: 0, textWrap: 'balance' }}>
         <span style={{ color: deep, marginRight: 6 }}><HopGlyph mode={mode} /></span>
-        {stop.title}
+        {tieLabel(stop.title)}
         {stop.who && <span style={{ marginLeft: 8, display: 'inline-block', verticalAlign: '1px' }}><WhoChip who={stop.who} color={deep} /></span>}
       </span>
       <span className="num" style={{ ...mono, fontSize: 11.5, letterSpacing: '0.06em', display: 'inline-flex', alignItems: 'baseline', gap: 6 }}>
@@ -209,7 +210,7 @@ export function TravelStub({ stop, accent, dress = null, stamp, footer }: {
         )}
       </span>
       {hop && (
-        <span style={{ gridColumn: '2 / -1', fontSize: 12.5, lineHeight: 1.4, color: 'var(--ink-3)' }}>{hop}</span>
+        <span style={{ gridColumn: '2 / -1', fontSize: 12.5, lineHeight: 1.4, color: 'var(--ink-3)', textWrap: 'pretty' }}>{tieLabel(hop)}</span>
       )}
     </div>
   );

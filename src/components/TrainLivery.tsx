@@ -44,6 +44,7 @@
 //        #B4943E, #BB9C42, #C39232. Approximate; swap it if Italo publishes one.
 // Anything not listed keeps the plain dotted line.
 
+import { tieLabel } from '@/lib/textFit';
 import { glossOf } from '@/lib/glossary';
 import type { Dress } from '@/lib/maps';
 
@@ -117,17 +118,22 @@ export function TrainNote({ parts, kind, color, accent, dress = null }: {
         const name = romaji(p.text);
         const def = dress ? glossOf(name.replace(/\s+\d+$/, ''), dress) : undefined;
         return (
-          <span key={i} style={{ whiteSpace: 'nowrap' }}>
-            {i > 0 && <span style={{ opacity: 0.5, margin: '0 6px' }}>→</span>}
-            {p.livery && <span aria-hidden style={{
-              display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: dotColor(p.livery, accent),
-              boxShadow: '0 0 0 1px rgba(0, 0, 0, 0.12)', marginRight: 5, verticalAlign: '0.05em',
-            }} />}
-            {def ? <span className="gl" role="button" tabIndex={0} data-gl={def}>{name}</span> : name}
+          // A line may break after an arrow, never inside a dot + name.
+          <span key={i}>
+            {i > 0 && <><span style={{ opacity: 0.5, margin: '0 6px' }}>→</span><wbr /></>}
+            <span style={{ whiteSpace: 'nowrap' }}>
+              {p.livery && <span aria-hidden style={{
+                display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: dotColor(p.livery, accent),
+                boxShadow: '0 0 0 1px rgba(0, 0, 0, 0.12)', marginRight: 5, verticalAlign: '0.05em',
+              }} />}
+              {def ? <span className="gl" role="button" tabIndex={0} data-gl={def}>{name}</span> : name}
+            </span>
           </span>
         );
       })}
-      {kind && <span style={{ opacity: 0.65, fontWeight: 400, whiteSpace: 'nowrap', marginLeft: 6 }}>· {kind}</span>}
+      {/* The kind wraps with the note ("· fastest / bullet train"); the dot
+          stays with its first word. */}
+      {kind && <><wbr /><span style={{ opacity: 0.65, fontWeight: 400, marginLeft: 6 }}>·{'\u00a0'}{tieLabel(kind)}</span></>}
     </span>
   );
 }

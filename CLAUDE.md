@@ -762,6 +762,20 @@ and the bottom of the page), and `html` carries an explicit background and
 
 A hidden tab re-fetches on wake after 10 minutes via `router.refresh()`.
 
+Layout bar (2026-12-01, same as `/japan`): no sideways scroll, no cut-off
+text, no word alone on a last line, at 320, 393 and 1300 px. At 393 px and
+200% zoom (a 197 px layout viewport) nothing scrolls sideways either: under
+260 px the one-line shapes wrap or stack (the `max-width: 259px` block at the
+end of `globals.css`: hero tabs, weather pill, ticket ends, day header,
+owner pill and sheet, koma frames). `.body-content` is `text-wrap: pretty`
+and `renderMd` puts the last two words of each paragraph in a `.tie` span;
+short labels go through `tieLabel()` (`src/lib/textFit.ts`); both hold only
+from 300 px up, so at 200% a pair never overflows. The hero stay tiles and
+the Say it romaji are sized from their longest word (`longestWordEm()`)
+instead of ellipsizing. Japanese lines on the driver and Say it cards use
+`line-break: strict`, plus `word-break: keep-all` when the text has spaces
+(a hotel name breaks only at its spaces); addresses keep their numbers whole.
+
 `sql/` holds dated records of content edits applied live through the Supabase
 connection, like dashi's root `.sql` files. Read them, don't run them.
 

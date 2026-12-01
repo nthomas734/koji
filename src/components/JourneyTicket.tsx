@@ -641,7 +641,7 @@ export function JourneyTicket({ stop, accent, tz, dress = null, stamp, footer }:
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
           {/* Baseline, not centre: the tag (mono caps) and the train note (sans)
               are different fonts, and centring them set their text at two heights. */}
-          <div data-nl={night ? '' : undefined} style={{ flex: 1, display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8, rowGap: 2, fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 500, letterSpacing: '0.14em', textTransform: 'uppercase', color: night ? NIGHT.tag : accent }}>
+          <div data-nl={night ? '' : undefined} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8, rowGap: 2, fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 500, letterSpacing: '0.14em', textTransform: 'uppercase', color: night ? NIGHT.tag : accent }}>
             {stop.tag}
             <WhoChip who={stop.who} color={night ? NIGHT.tag : accent} />
             {/* Which train, said in passing beside the tag: a note, not a destination. */}
@@ -651,13 +651,13 @@ export function JourneyTicket({ stop, accent, tz, dress = null, stamp, footer }:
         </div>
 
         {hasStations && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', columnGap: 16, alignItems: 'end', marginTop: 8 }}>
+          <div className="ticket-stations" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', columnGap: 16, alignItems: 'end', marginTop: 8 }}>
             {station(fromName, fromLocal, 'left', night ? NIGHT.parch : undefined, night ? 'light' : undefined)}
             {station(toName, toLocal, 'right', night ? NIGHT.dawnInk : undefined, night ? 'dark' : undefined)}
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr auto', alignItems: 'center', gap: 10, marginTop: hasStations ? 3 : 8 }}>
+        <div className="ticket-times" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr auto', alignItems: 'center', gap: 10, marginTop: hasStations ? 3 : 8 }}>
           {dep
             ? <TicketTime c={dep} under={depUnder} align="left" lift={lift} color={night ? NIGHT.parch : undefined} mark={night ? 'light' : undefined} />
             // No clock kept ("morning"): the label as a note, level with the line.
@@ -720,7 +720,7 @@ export function JourneyTicket({ stop, accent, tz, dress = null, stamp, footer }:
           </div>
         </div>
 
-        <h3 data-nl={night ? '' : undefined} style={night ? { fontSize: 15, fontWeight: 600, lineHeight: 1.35, marginTop: 12, color: NIGHT.parch, maxWidth: '46%', position: 'relative' } : { fontSize: 15, fontWeight: 600, lineHeight: 1.35, marginTop: 12, color: deep }}>{stop.title}</h3>
+        <h3 data-nl={night ? '' : undefined} style={night ? { fontSize: 15, fontWeight: 600, lineHeight: 1.35, marginTop: 12, color: NIGHT.parch, maxWidth: '46%', position: 'relative', textWrap: 'balance' } : { fontSize: 15, fontWeight: 600, lineHeight: 1.35, marginTop: 12, color: deep, textWrap: 'balance' }}>{stop.title}</h3>
       </div>
 
       {(bodyHtml || stop.aircraft || seat || phrase || footer || night) && (

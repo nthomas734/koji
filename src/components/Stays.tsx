@@ -16,6 +16,7 @@ import type { Dress } from '@/lib/maps';
 import { CINNABAR, cjkFont, italianStampDate } from '@/lib/dress';
 import { useAppleMaps } from './MapsContext';
 import { renderMd } from '@/lib/markdown';
+import { longestWordEm } from '@/lib/textFit';
 
 import { STAY_PALETTE, heroIsLight } from '@/lib/stayColors';
 export { STAY_PALETTE, heroIsLight };
@@ -51,8 +52,13 @@ export function StaysStrip({ stays, theme, onPick }: {
   onPick: (stay: Stay) => void;
 }) {
   const cols = Math.min(stays.length, 3);
+  // Every tile's name shares one size, set so the longest word ("Kanazawa")
+  // fits its tile whole; names of two words wrap to a second line (globals.css
+  // .stay-name). Narrower than 300px the strip drops to two columns, and to
+  // one under 260px (200% zoom).
+  const w = longestWordEm(...stays.map(s => s.place));
   return (
-    <nav aria-label="Where you sleep" style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 4 }}>
+    <nav aria-label="Where you sleep" className="stay-strip" style={{ ['--cols' as string]: cols, ['--cols-narrow' as string]: Math.min(cols, 2), ['--w' as string]: w }}>
       {stays.map(s => (
         <button
           key={s.id}
@@ -72,7 +78,7 @@ export function StaysStrip({ stays, theme, onPick }: {
             color: theme.fg,
           }}
         >
-          <span style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 14, lineHeight: 1.15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <span className="stay-name" style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, lineHeight: 1.15 }}>
             {s.place}
           </span>
           {/* Faded to 75% this falls under 4.5:1 on a light band (marigold). */}
@@ -280,7 +286,7 @@ export function StayHeading({ stay, firstNight = 1, dress = null }: { stay: Stay
           // doesn't know yet opens on All of Japan.
           <a href={`/japan/places?from=c:${encodeURIComponent(stay.place)}`}
             style={{ gridColumn: '1 / -1', justifySelf: 'start', marginTop: 6, fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '0.06em', color: ink, textDecoration: 'none', borderBottom: '1px solid currentColor' }}>
-            Nathan’s Japan Map: places in {stay.place} ›
+            Nathan’s Japan Map: places in {stay.place}{'\u00a0'}›
           </a>
         )}
       </div>
@@ -368,10 +374,10 @@ export function MaybeCard({ stop, owner, onAdd, accent }: {
               color: deep, background: 'var(--surface)', borderRadius: 10, padding: '3px 9px', marginBottom: 7,
             }}>
               {stop.fit_label && <ClockGlyph />}
-              <span style={{ minWidth: 0 }}>{pill}</span>
+              <span style={{ minWidth: 0, textWrap: 'balance' }}>{pill}</span>
             </span>
           )}
-          <h3 style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.3, color: deep, margin: 0 }}>
+          <h3 style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.3, color: deep, margin: 0, textWrap: 'balance' }}>
             {title}
             {!owner && stop.time_label && (
               <span className="num" style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 500, color: 'var(--ink-4)', marginLeft: 8 }}>{stop.time_label}</span>

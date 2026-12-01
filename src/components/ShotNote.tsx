@@ -15,6 +15,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import type { Shot } from '@/lib/supabase';
+import { tieLabel } from '@/lib/textFit';
 
 const COPPER = '#B83C01';
 const COPPER_MID = '#CF6A21';
@@ -63,7 +64,7 @@ export function ShotNote({ shot, light, onOpen, flush = false }: {
         color: got ? 'var(--ink-3)' : 'var(--ink)',
         textDecoration: got ? 'line-through' : 'none', textDecorationColor: 'var(--border-mid)',
       }}>
-        {shot.title}
+        {tieLabel(shot.title)}
       </b>
       <span aria-hidden style={{ gridColumn: 3, gridRow: '1 / 3', fontFamily: 'var(--font-mono)', fontSize: 13 }}>
         {got ? '✓' : '→'}

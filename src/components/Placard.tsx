@@ -46,9 +46,10 @@ export function Placard({ label, seal, sealLang, sealFont, onClose, children, fo
         padding: '18px 22px 20px',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          {/* Wraps (balanced) rather than cutting the stop's name short. */}
           <div style={{
             flex: 1, minWidth: 0, fontFamily: 'var(--font-mono)', fontSize: 11.5, letterSpacing: '0.16em',
-            textTransform: 'uppercase', opacity: 0.6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+            textTransform: 'uppercase', opacity: 0.6, textWrap: 'balance', overflowWrap: 'anywhere',
           }}>{label}</div>
           <span aria-hidden lang={sealLang} style={{
             width: 34, height: 34, flexShrink: 0, display: 'grid', placeItems: 'center',
@@ -81,7 +82,7 @@ export function PlacardButton({ onClick, children, primary = false, pressed }: {
 }) {
   return (
     <button type="button" aria-pressed={pressed} onClick={e => { e.stopPropagation(); onClick(); }} style={{
-      flex: 1, minHeight: 48, borderRadius: 999, cursor: 'pointer', fontFamily: 'var(--font-sans)',
+      flex: '1 1 0', minWidth: 'max-content', minHeight: 48, borderRadius: 999, cursor: 'pointer', fontFamily: 'var(--font-sans)', whiteSpace: 'nowrap', padding: '0 16px',
       fontSize: 15, fontWeight: 600, letterSpacing: '0.01em', WebkitTapHighlightColor: 'transparent',
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
       color: primary ? INK : PARCHMENT,

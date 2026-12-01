@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import type { Stop } from '@/lib/supabase';
 import type { CjkDress, Dress } from '@/lib/maps';
 import { cjkFont } from '@/lib/dress';
+import { longestWordEm } from '@/lib/textFit';
 
 // ── SAY IT / SHOW IT ────────────────────────────────────────────────────────
 // Destination dress, step 3b. A stop can carry one phrase (say_local,
@@ -83,20 +84,29 @@ function PhraseCard({ stop, dress, onClose }: { stop: Stop; dress: CjkDress; onC
   // ます" rather than three, three, three and one left over).
   const chars = [...local].length;
   const perLine = Math.ceil(chars / Math.ceil(chars / 5));
+  // Japanese lines: no small kana or ー at the start of a line, and a phrase
+  // typed with spaces breaks only at them, so a katakana word never splits.
+  const jaBreak: React.CSSProperties = { lineBreak: 'strict', wordBreak: /\s/.test(local) ? 'keep-all' : undefined };
   const localHuge = (
     <div lang={dress} style={{
       fontFamily: cjkFont(dress), fontWeight: 700, lineHeight: 1.2, letterSpacing: '0.04em',
       fontSize: `min(128px, calc((100vw - 76px) / ${(perLine * 1.06).toFixed(2)}))`,
-      maxWidth: `${perLine * 1.06 + 0.1}em`, overflowWrap: 'anywhere',
+      maxWidth: `${perLine * 1.06 + 0.1}em`, overflowWrap: 'anywhere', ...jaBreak,
     }}>{local}</div>
   );
   const localSmall = (
-    <div lang={dress} style={{ fontFamily: cjkFont(dress), fontSize: 'clamp(22px, 6.5vw, 34px)', lineHeight: 1.45, letterSpacing: '0.04em', opacity: 0.85 }}>
+    <div lang={dress} style={{ fontFamily: cjkFont(dress), fontSize: 'clamp(22px, 6.5vw, 34px)', lineHeight: 1.45, letterSpacing: '0.04em', opacity: 0.85, ...jaBreak }}>
       {local}
     </div>
   );
+  // As big as the screen allows, but never so big that the longest word
+  // ("onegaishimasu") is wider than the card: at 200% zoom it steps down
+  // instead of being cut at the edge. 76px is the placard's frame and padding.
   const romajiBig = reading && (
-    <div style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 'clamp(38px, 11.5vw, 72px)', lineHeight: 1.1, letterSpacing: '-0.01em' }}>
+    <div style={{
+      fontFamily: 'var(--font-serif)', fontWeight: 400, lineHeight: 1.1, letterSpacing: '-0.01em',
+      fontSize: `max(14px, min(72px, 11.5vw, calc((100vw - 76px) / ${longestWordEm(reading)})))`, overflowWrap: 'anywhere',
+    }}>
       {reading}
     </div>
   );
@@ -110,7 +120,8 @@ function PhraseCard({ stop, dress, onClose }: { stop: Stop; dress: CjkDress; onC
   const meaning = gloss && (
     <>
       <PlacardRule />
-      <div style={{ display: 'flex', gap: 10, alignItems: 'baseline' }}>
+      {/* Under 260px (200% zoom) "Means" sits above the meaning, not beside it. */}
+      <div className="say-means" style={{ display: 'flex', gap: 10, alignItems: 'baseline' }}>
         <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, letterSpacing: '0.16em', textTransform: 'uppercase', opacity: 0.45, flexShrink: 0 }}>
           Means
         </span>
@@ -122,7 +133,8 @@ function PhraseCard({ stop, dress, onClose }: { stop: Stop; dress: CjkDress; onC
   );
 
   const buttons = (canSpeak || (ja && reading)) ? (
-    <div style={{ display: 'flex', gap: 10 }}>
+    // The two pills share a line, or stack when they can't (200% zoom).
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
       {canSpeak && (
         <PlacardButton onClick={speak} primary pressed={speaking}>
           {speaking ? <Bars /> : <Play />}
@@ -139,7 +151,7 @@ function PhraseCard({ stop, dress, onClose }: { stop: Stop; dress: CjkDress; onC
 
   return (
     <Placard
-      label={`${ja ? 'Say it' : 'Show it'} · ${stop.title}`}
+      label={`${ja ? 'Say it' : 'Show it'}\u00a0· ${stop.title}`}
       seal={ja ? '話' : dress === 'zh-Hant' ? '說' : '说'} sealLang={dress} sealFont={cjkFont(dress)}
       onClose={onClose} footer={buttons}
     >
