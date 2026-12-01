@@ -18,6 +18,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Verdict, VerdictValue } from '@/lib/supabase';
+import { devOwnerUrl } from '@/lib/devOwnerUrl';
 
 /** What the UI writes. The server fills in id and timestamps. */
 export interface VerdictDraft {
@@ -174,7 +175,7 @@ export function useVerdicts(tripId: number): VerdictsApi {
     (async () => {
       let res: Response;
       try {
-        res = await fetch(`/api/verdicts?trip=${tripId}`, { cache: 'no-store' });
+        res = await fetch(devOwnerUrl('verdicts') ?? `/api/verdicts?trip=${tripId}`, { cache: 'no-store' });
       } catch {
         return; // offline: keep whatever the cache said
       }

@@ -19,6 +19,7 @@
 
 import { useEffect, useState } from 'react';
 import type { Carry, Shot } from '@/lib/supabase';
+import { devOwnerUrl } from '@/lib/devOwnerUrl';
 
 const cacheKey = (tripId: number) => `koma:trip:${tripId}`;
 
@@ -53,7 +54,7 @@ export function useKomaData(tripId: number): KomaData {
     (async () => {
       let res: Response;
       try {
-        res = await fetch(`/api/koma/shots?trip=${tripId}`, { cache: 'no-store' });
+        res = await fetch(devOwnerUrl('koma') ?? `/api/koma/shots?trip=${tripId}`, { cache: 'no-store' });
       } catch {
         return; // offline: keep whatever the cache said
       }
