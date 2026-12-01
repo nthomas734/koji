@@ -11,6 +11,7 @@
 export type OtherMap = { name: string; count: number; href: string };
 
 export const OTHER_MAPS: OtherMap[] = [
+  { name: 'US', count: 1634, href: 'https://www.google.com/maps/d/viewer?mid=1FNRcaHeaG1CTKEvnuolqLzcJtEZkmeQ' },
   { name: 'England', count: 189, href: 'https://www.google.com/maps/d/viewer?mid=1gMb86y_zVIRCXEmBsOadIHzCrMrFo9Y' },
   { name: 'Italy', count: 63, href: 'https://www.google.com/maps/d/viewer?mid=19MuWN_pY08Ksz52Mp9LfLsLQEKhPH8Y' },
   { name: 'Hawaii', count: 58, href: 'https://www.google.com/maps/d/viewer?mid=1wUCgNbf7eoaisKVIalAUhaSxC8nEM64' },
