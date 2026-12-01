@@ -8,7 +8,8 @@ import { useEffect, useState } from 'react';
 
 const SETS = [['demo', 'Demo'], ['worst', 'Worst case'], ['empty', 'Empty'], ['one', 'One'], ['huge', '2,000']] as const;
 
-export function DevDataToggle() {
+/** hugeLabel names the big set where it isn't 2,000 places (the trip page: "30 days"). */
+export function DevDataToggle({ hugeLabel }: { hugeLabel?: string } = {}) {
   const [cur, setCur] = useState('demo');
   useEffect(() => { setCur(new URLSearchParams(window.location.search).get('data') ?? 'demo'); }, []);
   const pick = (v: string) => {
@@ -27,7 +28,7 @@ export function DevDataToggle() {
           font: 'inherit', border: 0, borderRadius: 7, padding: '6px 9px', cursor: 'pointer',
           background: cur === v ? '#FFFFFF' : 'transparent', color: cur === v ? '#111' : '#555',
           boxShadow: cur === v ? '0 1px 2px rgba(0,0,0,.15)' : 'none',
-        }}>{label}</button>
+        }}>{v === 'huge' && hugeLabel ? hugeLabel : label}</button>
       ))}
     </div>
   );

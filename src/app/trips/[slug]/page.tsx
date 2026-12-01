@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
-import { getTripBySlug, getTripSlugs } from '@/lib/supabase';
+import { getTripSlugs } from '@/lib/supabase';
+import { getTripData } from '@/lib/trip-data';
 import { TripView } from '@/components/TripView';
 
 export const revalidate = 60;
@@ -13,14 +14,27 @@ export async function generateStaticParams() {
 
 export default async function TripPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { slug } = await params;
-  const data = await getTripBySlug(slug);
+  // searchParams is read only in development (?data= fixtures, lib/trip-data.ts).
+  const data = await getTripData(slug, searchParams);
   if (!data) notFound();
 
   const { trip, logistics, days, stays, reserved } = data;
 
-  return <TripView trip={trip} logistics={logistics} days={days} stays={stays} reserved={reserved} />;
+  // Dev only: the break-ui data switch. A production build drops this branch.
+  const DevToggle = process.env.NODE_ENV === 'development'
+    ? (await import('@/components/japan/DevDataToggle')).DevDataToggle
+    : null;
+
+  return (
+    <>
+      <TripView trip={trip} logistics={logistics} days={days} stays={stays} reserved={reserved} />
+      {DevToggle && <DevToggle hugeLabel="30 days" />}
+    </>
+  );
 }
