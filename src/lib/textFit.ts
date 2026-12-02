@@ -57,9 +57,12 @@ const CJK = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/u;
 const KATA = /^[\p{sc=Katakana}ー]+$/u;
 const HIRA = /^[\p{sc=Hiragana}ー]+$/u;
 /** One character the dictionary left alone that belongs to the word before
- *  it (黄浦|区, 嵩山|路, 吗, を) or after it (请, 大都会, お会計). */
-const JOINS_LEFT = new Set([...'区區市省县縣镇鎮乡鄉村路街道巷号號楼樓层層室座店馆館寺站园園门門畔吗嗎呢吧啊了们們的个個位份都府県町郡をはがでにのもとへやねよか']);
+ *  it (黄浦|区, 嵩山|路, を) or after it (请, 大都会, お会計). */
+const JOINS_LEFT = new Set([...'区區市省县縣镇鎮乡鄉村路街道巷号號楼樓层層室座店馆館寺站园園门門畔了们們的个個位份都府県町郡をはがでにのもとへやねよか']);
 const JOINS_RIGHT = new Set([...'请請第不大小新老おご']);
+/** Question and mood particles stand as their own word (with their
+ *  punctuation), so "支付宝 / 吗？" can go to a third line at 200% zoom. */
+const STANDS_ALONE = new Set([...'吗嗎呢吧啊']);
 const PARTICLE = /^[もはがをにでとへやか]/u;
 
 const isSpace = (s: string) => /^\s+$/.test(s);
@@ -105,11 +108,12 @@ export function cjkWords(text: string, lang: string): string[] | null {
     if (lone(p)) {
       const prev = raw[i - 1], next = raw[i + 1];
       const prevLen = out.length ? len(out[out.length - 1]) : 0;
-      if (JOINS_LEFT.has(s) && word(prev)) dir = -1;
+      if (STANDS_ALONE.has(s)) dir = 0;
+      else if (JOINS_LEFT.has(s) && word(prev)) dir = -1;
       else if (JOINS_RIGHT.has(s) && word(next)) dir = 1;
       else if (!word(prev) || carry) dir = word(next) ? 1 : 0;
       else if (!word(next)) dir = -1;
-      else if (lone(next) && JOINS_LEFT.has(next!.s)) dir = -1;
+      else if (lone(next) && (JOINS_LEFT.has(next!.s) || STANDS_ALONE.has(next!.s))) dir = -1;
       else dir = len(next!.s) < prevLen ? 1 : -1;
     }
     const last = out.length - 1;
