@@ -5,6 +5,7 @@ import { STAY_PALETTE, heroIsLight, readableOn } from '@/lib/stayColors';
 import { OpenBookingsChip } from '@/components/OpenBookingsChip';
 import { KojiMark } from '@/components/KojiMark';
 import { OwnerLinks } from '@/components/OwnerNav';
+import { tieLabel } from '@/lib/textFit';
 
 export const revalidate = 60;
 
@@ -132,12 +133,29 @@ function TripCard({ trip, stays, today, later }: { trip: Trip; stays: Stay[]; to
   );
 }
 
-function TripTile({ trip, wide, prefetch }: { trip: Trip; wide?: boolean; prefetch?: boolean }) {
+/**
+ * A past trip's tile names its year, so two trips called "Japan" read as
+ * "Japan 2026" and "Japan 2025". The year comes from date_start and is left
+ * off when the title already has one. With the year in the title, the line
+ * above it keeps only the month, and the year never sits alone on a line
+ * (tieLabel). Only the home page's past tiles do this; the trip's own title
+ * is unchanged.
+ */
+function archiveTitle(trip: Trip): { title: string; when: string } {
+  const when = monthYear(trip.date_start);
+  if (!trip.date_start) return { title: trip.title, when };
+  const year = trip.date_start.slice(0, 4);
+  const title = /\b(19|20)\d{2}\b/.test(trip.title) ? trip.title : `${trip.title} ${year}`;
+  return { title, when: new RegExp(`\\b${year}\\b`).test(title) ? when.replace(` ${year}`, '') : when };
+}
+
+function TripTile({ trip, wide, prefetch, past }: { trip: Trip; wide?: boolean; prefetch?: boolean; past?: boolean }) {
   const theme = themeOf(trip);
+  const { title, when } = past ? archiveTitle(trip) : { title: trip.title, when: monthYear(trip.date_start) };
   return (
     <Link href={`/trips/${trip.slug}`} prefetch={prefetch} className={`home-tile pressable${wide ? ' wide' : ''}${heroIsLight(theme.bg) ? ' light' : ''}`} style={{ background: theme.bg, color: theme.fg }}>
-      <div className="e">{monthYear(trip.date_start)}</div>
-      <div className="t">{trip.title}</div>
+      <div className="e">{when}</div>
+      <div className="t">{past ? tieLabel(title) : title}</div>
       {trip.subtitle && <div className="s">{trip.subtitle}</div>}
     </Link>
   );
@@ -146,10 +164,10 @@ function TripTile({ trip, wide, prefetch }: { trip: Trip; wide?: boolean; prefet
 // Past tiles pass prefetch={false}: prefetching every past trip cost ~150 KB
 // on each cold home visit for pages rarely opened. The trade is that a past
 // trip isn't in the offline cache until it has been opened once (CLAUDE.md).
-function TileGrid({ trips, prefetch }: { trips: Trip[]; prefetch?: boolean }) {
+function TileGrid({ trips, prefetch, past }: { trips: Trip[]; prefetch?: boolean; past?: boolean }) {
   return (
     <div className="home-grid">
-      {trips.map((t, i) => <TripTile key={t.id} trip={t} prefetch={prefetch} wide={trips.length % 2 === 1 && i === trips.length - 1} />)}
+      {trips.map((t, i) => <TripTile key={t.id} trip={t} prefetch={prefetch} past={past} wide={trips.length % 2 === 1 && i === trips.length - 1} />)}
     </div>
   );
 }
@@ -226,7 +244,7 @@ export default async function HomePage() {
             {past.length > 0 && (
               <div className="home-side">
                 <div className="home-lbl">Past trips · {past.length}</div>
-                <TileGrid trips={past} prefetch={false} />
+                <TileGrid trips={past} prefetch={false} past />
               </div>
             )}
           </div>
