@@ -33,7 +33,20 @@ function tieTails(html: string): string {
     (whole, pre: string, a: string, b: string) => (a.length + b.length > 20 ? whole : `${pre}<span class="tie">${a} ${b}</span>`));
 }
 
-const inline = (md: string) => tieTails(marked.parseInline(escapeLoneTildes(md)) as string);
+/**
+ * A short hyphenated word ("Mid-Levels", "HKG-7QX2M9PLR4TB") goes in a `.nbh`
+ * span (globals.css), so it never breaks at its hyphen into "Mid- / Levels".
+ * Text only, never inside a tag or a URL. Up to 12 characters it holds at
+ * every width; 13 to 24 (`.nbh-long`) from 300px up, free to wrap under that
+ * (200% zoom) so it never overflows. Longer ones are left alone.
+ */
+const HYPHENATED = /(?<![\p{L}\p{N}/.:@#=_&-])[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+(?![\p{L}\p{N}/_-])/gu;
+function keepHyphens(html: string): string {
+  return html.split(/(<[^>]*>)/).map((part, i) => (i % 2 ? part : part.replace(HYPHENATED,
+    w => (w.length > 24 ? w : `<span class="${w.length > 12 ? 'nbh nbh-long' : 'nbh'}">${w}</span>`)))).join('');
+}
+
+const inline = (md: string) => keepHyphens(tieTails(marked.parseInline(escapeLoneTildes(md)) as string));
 const BULLET = /^[-*•]\s+/;
 
 /**

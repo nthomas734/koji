@@ -864,8 +864,9 @@ function LogisticsSection({ logistics, theme, tonight, past = false }: { logisti
                     textTransform: 'uppercase',
                     color: softInk,
                     marginBottom: 4,
+                    textWrap: 'balance',
                   }}>
-                    {row.label}
+                    {tieLabel(row.label)}
                   </div>
                   {(headline || secondary) && <div style={{
                     display: 'flex',
@@ -880,8 +881,8 @@ function LogisticsSection({ logistics, theme, tonight, past = false }: { logisti
                       dangerouslySetInnerHTML={{ __html: renderMd(headline) }}
                     />}
                     {secondary && (
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--ink-3)' }}>
-                        {secondary}
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--ink-3)', textWrap: 'pretty' }}>
+                        {tieLabel(secondary)}
                       </span>
                     )}
                   </div>}
@@ -2568,10 +2569,14 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
           marginBottom: trip.date_start || hasCoords ? 14 : 4,
         }}>
           {trip.subtitle}
-          {trip.subtitle && trip.date_start && <span style={{ opacity: 0.65 }}> · </span>}
+          {/* The dot goes with the dates, so a line never ends on "·". */}
+          {trip.subtitle && trip.date_start && ' '}
           {trip.date_start && (
-            <span style={{ fontStyle: 'normal', fontFamily: 'var(--font-sans)', fontSize: 12, letterSpacing: '0.02em' }}>
-              {formatTripDateRange(trip.date_start, trip.date_end)}
+            <span style={{ whiteSpace: 'nowrap' }}>
+              {trip.subtitle && <span style={{ opacity: 0.65 }}>·{'\u00a0'}</span>}
+              <span style={{ fontStyle: 'normal', fontFamily: 'var(--font-sans)', fontSize: 12, letterSpacing: '0.02em' }}>
+                {formatTripDateRange(trip.date_start, trip.date_end)}
+              </span>
             </span>
           )}
         </div>

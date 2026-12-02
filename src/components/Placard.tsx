@@ -45,9 +45,10 @@ export function Placard({ label, seal, sealLang, sealFont, onClose, children, fo
         boxShadow: `inset 0 0 0 5px ${INK}, inset 0 0 0 6px rgba(243, 238, 228, 0.08)`,
         padding: '18px 22px 20px',
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          {/* Wraps (balanced) rather than cutting the stop's name short. */}
-          <div style={{
+        <div className="placard-head" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          {/* Wraps (balanced) rather than cutting the stop's name short. Under
+              260px (200% zoom) the seal moves above it (globals.css). */}
+          <div className="placard-label" style={{
             flex: 1, minWidth: 0, fontFamily: 'var(--font-mono)', fontSize: 11.5, letterSpacing: '0.16em',
             textTransform: 'uppercase', opacity: 0.6, textWrap: 'balance', overflowWrap: 'anywhere',
           }}>{label}</div>

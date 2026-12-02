@@ -800,6 +800,31 @@ input, textarea, select {
 @media (max-width: 299px) { .stay-strip { --cols: var(--cols-narrow) !important; } }
 @media (max-width: 259px) { .stay-strip { --cols: 1 !important; } }
 
+/* Hyphenated words in bodies ("Mid-Levels", renderMd) don't break at the
+   hyphen; a long one (13-24 characters) only from 300px up, so at 200% zoom
+   nothing overflows. */
+.nbh { white-space: nowrap; }
+@media (max-width: 299px) { .nbh-long { white-space: normal; } }
+
+/* A word on the Show it and driver cards (cjkWords() in lib/textFit.ts):
+   it moves to the next line whole, and only a word wider than the whole line
+   wraps inside itself. */
+.cjk-w { display: inline-block; max-width: 100%; }
+
+/* The Show it characters (SayIt.tsx): as big as the card allows for a line
+   --say-w em wide (about five characters); under 260px about three. */
+.say-local {
+  font-size: min(128px, calc((100vw - 76px) / var(--say-w)));
+  max-width: calc(var(--say-w) * 1em + 0.1em);
+}
+@media (max-width: 259px) { .say-local { --say-w: var(--say-w-narrow) !important; } }
+
+/* Hero tabs on a small phone (320px): "ITINERARY" keeps clear of its pill's
+   edges. */
+@media (max-width: 359px) {
+  .hero-tab { padding: 0 8px !important; letter-spacing: 0.1em !important; font-size: 11px !important; }
+}
+
 @media (max-width: 259px) {
   /* Hero: the tabs stack, the weather pill becomes a rounded box. */
   .hero-tabs { flex-wrap: wrap; border-radius: 20px !important; }
@@ -820,6 +845,10 @@ input, textarea, select {
   .sign-band { grid-template-columns: minmax(0, 1fr) !important; row-gap: 4px !important; }
   /* Say it card: "Means" above the meaning. */
   .say-means { flex-direction: column; gap: 4px !important; }
+  /* Placards: the seal sits above the label, so the label has the card's
+     whole width instead of a word a line. */
+  .placard-head { flex-direction: column-reverse; align-items: flex-end !important; gap: 10px !important; }
+  .placard-label { flex: none !important; align-self: stretch; }
   /* Owner: the pill is the glyph and chevron only; in the sheet the modes
      stack and each share row puts its date under its name. */
   .owner-pill-label { display: none; }
