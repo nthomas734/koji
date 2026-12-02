@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getStays, getTrips, type Stay, type Trip } from '@/lib/supabase';
-import { findPart, slicePart } from '@/lib/parts';
+import { findPart, slicePart, wholeTripStays } from '@/lib/parts';
 import { STAY_PALETTE } from '@/lib/stayColors';
 import {
   BEFORE, COVER, GROUP_EMOJI, GROUP_SHORT, JAPANESE, NOTE,
@@ -51,12 +51,12 @@ async function loadCards({ ITINERARIES, cards: fixture }: JapanData): Promise<Ca
     const t0 = trips.find(x => x.slug === it.slug);
     if (!t0) return;
     let trip = t0;
-    let stays = staysById.get(t0.id) ?? [];
+    let stays = wholeTripStays(t0, staysById.get(t0.id) ?? []);
     let href = `/trips/${it.slug}`;
     if (it.part) {
       const part = findPart(t0, it.part);
       if (!part) return;
-      ({ trip, stays } = slicePart({ trip: t0, days: [], stays, logistics: [] }, part));
+      ({ trip, stays } = slicePart({ trip: t0, days: [], stays: staysById.get(t0.id) ?? [], logistics: [] }, part));
       href = `/trips/${it.slug}/${it.part}`;
     }
     const nights = stays.reduce((n, s) => n + s.nights, 0);

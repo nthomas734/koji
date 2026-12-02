@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { getTripBySlug, getTripSlugs } from '@/lib/supabase';
 import { TripView } from '@/components/TripView';
+import { wholeTripStays } from '@/lib/parts';
 
 export const revalidate = 60;
 
@@ -20,7 +21,10 @@ export default async function TripPage({
   const data = await getTripBySlug(slug);
   if (!data) notFound();
 
-  const { trip, logistics, days, stays, reserved } = data;
+  const { trip, logistics, days, reserved } = data;
+  // A stay for one traveller who has a part of their own shows on that part,
+  // not here (lib/parts).
+  const stays = wholeTripStays(trip, data.stays);
 
   return <TripView trip={trip} logistics={logistics} days={days} stays={stays} reserved={reserved} />;
 }
