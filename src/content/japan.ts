@@ -972,7 +972,9 @@ export interface PlacesPick {
 export const PLACES_PAGE = {
   title: 'Nathan’s Japan Map',
   line: '{places} places we saved in Japan. Pick where you’re starting from and see what’s a nice walk away.',
-  back: '‹ Favorites',
+  /** The back link, by where the map was opened from (?back=, MapBackLink). A
+   *  link with no origin, or a shared one, goes to the guide. */
+  back: { trip: '‹ Itinerary', guide: '‹ Japan', fav: '‹ Favorites' },
   ideas: 'Ideas to start with',
   startOver: 'Start over',
   startFrom: 'Start from',

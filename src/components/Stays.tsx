@@ -225,7 +225,10 @@ export function stayHotelUrl(stay: Stay, apple: boolean): string | null {
     : mapsSearchUrl(stay.hotel_query || [stay.hotel, stay.place].join(' '));
 }
 
-export function StayHeading({ stay, firstNight = 1, dress = null }: { stay: Stay; firstNight?: number; dress?: Dress }) {
+/** `mapBack`: this page as the map's `back` value ("t:<slug>" or
+ *  "t:<slug>/<part>", see mapBack in lib/japan); the stay's id is added here,
+ *  so the map's back link returns to this heading. */
+export function StayHeading({ stay, firstNight = 1, dress = null, mapBack }: { stay: Stay; firstNight?: number; dress?: Dress; mapBack?: string }) {
   const ink = stayTone(stay, null);
   const out = addDays(stay.check_in, stay.nights);
   const apple = useAppleMaps();
@@ -284,7 +287,7 @@ export function StayHeading({ stay, firstNight = 1, dress = null }: { stay: Stay
           // Japan trips: one quiet link to the public places map, started at
           // this town (by its name only, never the hotel). A town the map
           // doesn't know yet opens on All of Japan.
-          <a href={`/japan/places?from=c:${encodeURIComponent(stay.place)}`}
+          <a href={`/japan/places?from=c:${encodeURIComponent(stay.place)}${mapBack ? `&back=${encodeURIComponent(`${mapBack}@${stay.id}`)}` : ''}`}
             style={{ gridColumn: '1 / -1', justifySelf: 'start', marginTop: 6, fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '0.06em', color: ink, textDecoration: 'none', borderBottom: '1px solid currentColor' }}>
             Nathan’s Japan Map: places in {stay.place}{'\u00a0'}›
           </a>

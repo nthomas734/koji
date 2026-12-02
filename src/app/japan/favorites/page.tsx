@@ -41,7 +41,7 @@ function PlaceRow({ p, PLACES }: { p: FavPlace; PLACES: PlacesData }) {
 /** "Nathan’s Japan Map": the card under the intro, above the strip. */
 function SeeCard({ placeN }: { placeN: string | number }) {
   return (
-    <Link className="allp seecard" href="/japan/places">
+    <Link className="allp seecard" href="/japan/places?back=fav">
       <SeeArt />
       <span className="in">
         <b>{FAVORITES_PAGE.see.title}</b>

@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { ONE_MAP_URL, PLACES_PAGE, PLACES_SKEW } from '@/content/japan';
 import { fill, placeTotal } from '@/lib/japan';
 import { getJapanData } from '@/lib/japan-data';
 import { PlacesApp } from '@/components/japan/PlacesApp';
 import { MapSwitcher } from '@/components/japan/MapSwitcher';
+import { MapBackLink } from '@/components/japan/MapBackLink';
 import { JAPAN_MAP_180, homeScreen } from '../icon-data';
 
 export const metadata: Metadata = {
@@ -25,7 +25,7 @@ export default async function PlacesPage({ searchParams }: { searchParams?: Prom
     <div className="kp everything">
       <div className="evp">
         <header className="ev-h">
-          <Link className="back" href="/japan/favorites">{P.back}</Link>
+          <MapBackLink labels={P.back} />
           <MapSwitcher title={P.title} maps={OTHER_MAPS} {...P.switcher} />
           <p>{fill(P.line, { places: COUNT })}</p>
         </header>

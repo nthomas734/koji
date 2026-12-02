@@ -45,6 +45,25 @@ export function mapsSearch(q: string): string {
   return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q).replace(/%20/g, '+');
 }
 
+/** Where the map's back link goes, from its `back` query value:
+ *    guide                     the Japan guide (/japan)
+ *    fav                       Favorites
+ *    t:<slug>[/<part>][@<id>]  a trip page (or one of its parts), at stay <id>
+ *  Anything else is null and the caller uses its default. The href is built
+ *  here from the matched pieces, never taken from the value, so the link can
+ *  only ever point inside koji. */
+export type MapBack = { to: 'guide' | 'fav' | 'trip'; href: string };
+const SLUG = '[a-z0-9]+(?:-[a-z0-9]+)*';
+const TRIP_BACK = new RegExp(`^t:(${SLUG})(?:/(${SLUG}))?(?:@(\\d{1,9}))?$`);
+export function mapBack(v: string | null | undefined): MapBack | null {
+  if (!v) return null;
+  if (v === 'guide') return { to: 'guide', href: '/japan' };
+  if (v === 'fav') return { to: 'fav', href: '/japan/favorites' };
+  const m = v.length <= 120 ? TRIP_BACK.exec(v) : null;
+  if (!m) return null;
+  return { to: 'trip', href: `/trips/${m[1]}${m[2] ? `/${m[2]}` : ''}${m[3] ? `#stay-${m[3]}` : ''}` };
+}
+
 /** "{fav} favorites" → "52 favorites". */
 export function fill(s: string, vals: Record<string, string | number>): string {
   return s.replace(/\{(\w+)\}/g, (_, k) => String(vals[k] ?? ''));
