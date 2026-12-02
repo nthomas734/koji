@@ -42,6 +42,7 @@ import { TagIcon } from '@/components/TagIcon';
 import { CORNER_ROOM, ReservedCorner, ReservedProvider, useReserved } from '@/components/Reserved';
 import { MaybeCard, MaybeRunHead, RemoveFromPlan, StayHeading, StaysStrip, stayForDate, stayTone } from '@/components/Stays';
 import { LIGHT_TAB_CREAM, heroIsLight, themeInk } from '@/lib/stayColors';
+import { emergencyRows } from '@/lib/emergency';
 
 // ── THEME ───────────────────────────────────────────────────────────────────
 const THEMES: Record<string, { bg: string; fg: string }> = {
@@ -647,8 +648,8 @@ const CATEGORY_LABELS: Record<string, string> = {
   other:  'Other',
 };
 
-// Always in Good to know: the numbers nobody looks up until they need them.
-const EMERGENCY_MD = '**110** police · **119** ambulance and fire · **#7119** is the non-emergency medical line in Tokyo and some other areas. Japan Visitor Hotline, 24 hours in English: **050-3816-2787**.';
+// Good to know also carries the numbers nobody looks up until they need them,
+// picked by the countries the days are in (lib/emergency.ts).
 
 // Inline SVG icons per category (24x24 viewBox, stroke-only)
 function CategoryIcon({ cat, color }: { cat: string; color: string }) {
@@ -752,14 +753,16 @@ function parseLogisticsValue(value: string, category: string): { headline: strin
   };
 }
 
-function LogisticsSection({ logistics, theme, tonight, past = false }: { logistics: Logistics[]; theme: { bg: string; fg: string }; tonight?: { stay: Stay; label: string; tz?: string | null; prev?: Stay | null; next?: Stay | null } | null;
+function LogisticsSection({ logistics, theme, tonight, past = false, emergency = [] }: { logistics: Logistics[]; theme: { bg: string; fg: string }; tonight?: { stay: Stay; label: string; tz?: string | null; prev?: Stay | null; next?: Stay | null } | null;
   /** The trip is over: "Where you stayed", and no Book ahead group. */
-  past?: boolean }) {
+  past?: boolean;
+  /** Emergency numbers for these days' countries; none for a country without verified ones. */
+  emergency?: { label: string; md: string }[] }) {
   const byCategory: Record<string, Logistics[]> = {};
   // A past trip is a record: its booking to-dos stay in the database, unshown.
   if (past) logistics = logistics.filter(row => row.column_key !== 'book');
   if (logistics.length) {
-    logistics = [...logistics, { id: -1, trip_id: 0, column_key: 'logistics', category: 'info', label: 'Emergency', value_md: EMERGENCY_MD, sort_order: 999 } as Logistics];
+    logistics = [...logistics, ...emergency.map((e, i) => ({ id: -1 - i, trip_id: 0, column_key: 'logistics', category: 'info', label: e.label, value_md: e.md, sort_order: 999 + i }) as Logistics)];
   }
   for (const row of logistics) {
     // Rows authored in the admin's "book" column always group under Book Ahead,
@@ -2779,7 +2782,7 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
           {tripUpcoming && <TripAlerts slug={part ? `${trip.slug}/${part.key}` : trip.slug} title={trip.title} theme={theme} />}
           {/* Book Ahead is Nathan's to-do list (it mirrors the bookings board):
               Dez's copy of the tab leaves it out. */}
-          <LogisticsSection logistics={ownerLogistics} theme={theme} tonight={tonight && { ...tonight, tz: tonightTz }} past={tripOver} />
+          <LogisticsSection logistics={ownerLogistics} theme={theme} tonight={tonight && { ...tonight, tz: tonightTz }} past={tripOver} emergency={emergencyRows(days.map(d => d.tz), trip.tz)} />
         </>
       )}
 

@@ -973,6 +973,21 @@ opening description. Hotel stops are silent unless they carry `alert_md`.
 Alerts turned on from a part link subscribe as `<slug>/<part>`: only that part's
 days, linking to the part's page (Dez's end with her part).
 
+## Emergency numbers (2026-12-02)
+
+Logistics → Good to know ends with emergency numbers chosen by the countries
+the days are in (`lib/emergency.ts`), not one hard-coded country: until this
+date every trip showed Japan's (China told readers 119 was the ambulance).
+Each day's `tz` maps to a region (`ZONES`); the first or last day is skipped
+when it is in neither the trip's own zone nor its neighbour's (the flight out
+of Los Angeles, Chicago or Newark). One row per region in visiting order,
+labelled "Emergency", or "Emergency · Hong Kong" when the days cover more than
+one region. A part page counts only its own days. Regions today: Japan (the
+owner's wording, unchanged), mainland China, Hong Kong, UK, Italy, US, each
+with an official source and the date checked in a comment. **A zone with no
+entry gets no numbers, never another country's.** Add a region only with
+numbers checked against an official source, cited the same way.
+
 
 ## Destination dress (2026-11-15, steps 1–3)
 
