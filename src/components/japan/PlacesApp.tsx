@@ -1306,7 +1306,11 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
                 <ul className="plist">{ng.top.map(rowEl)}</ul>
               </li>
             )) : <li className="empty">Nothing to eat, drink or see within this walk. Try a longer one.</li>)
-            : shown.length ? shown.map(rowEl) : data ? <li className="empty">Nothing here yet. Try a longer walk, or another kind.</li> : null}
+            : shown.length ? shown.map(rowEl)
+            // A search that finds nothing offers to clear just the search: the
+            // city, starting point, walk and kind stay as they were.
+            : data && dq ? <li className="empty">Nothing here matches “{dq}”.<button className="restart" type="button" onClick={() => { setZoomed(false); setSt(s => ({ ...s, q: '', sel: -1 })); }}>Clear search</button></li>
+            : data ? <li className="empty">Nothing here yet. Try a longer walk, or another kind.</li> : null}
           </ul>
         </div>
         <div className="ev-foot">
