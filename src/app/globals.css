@@ -801,8 +801,10 @@ input, textarea, select {
 @media (max-width: 259px) { .stay-strip { --cols: 1 !important; } }
 
 /* Hyphenated words in bodies ("Mid-Levels", renderMd) don't break at the
-   hyphen from 300px up; narrower, they may, so nothing overflows. */
-@media (min-width: 300px) { .nbh { white-space: nowrap; } }
+   hyphen; a long one (13-24 characters) only from 300px up, so at 200% zoom
+   nothing overflows. */
+.nbh { white-space: nowrap; }
+@media (max-width: 299px) { .nbh-long { white-space: normal; } }
 
 /* A word on the Show it and driver cards (cjkWords() in lib/textFit.ts):
    it moves to the next line whole, and only a word wider than the whole line
