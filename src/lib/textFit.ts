@@ -28,8 +28,11 @@ export function longestWordEm(...texts: string[]): number {
 
 /** `tie()` for trip-page labels, which also holds a two-word label whole
  *  ("Odakyu line", "limited express"): a `.tie` span, one line from 300px up
- *  (globals.css) and free to wrap under that (200% zoom). */
+ *  (globals.css) and free to wrap under that (200% zoom). A number and its
+ *  unit are joined by a no-break space. */
 export function tieLabel(s: string, max = 18): ReactNode {
+  // A number keeps its unit ("≈140 km", "3½ h"): no line ends on the number.
+  s = s.replace(/([\d½¼¾])\s+(km|mi|m|h|hr|min)(?![\p{L}])/gu, '$1\u00a0$2');
   const t = s.trim();
   if (/^\S+\s+\S+$/.test(t) && t.length <= max) return createElement('span', { className: 'tie' }, t);
   return tie(s, max);
