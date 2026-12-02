@@ -775,7 +775,7 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
         map.on('resize', () => layoutRef.current());
         setReady(true);
       });
-    })().catch(() => setMsg('The map couldn’t load. The list below still works.'));
+    })().catch(() => setMsg('The map couldn’t load. You can still browse the places list.'));
     return () => { gone = true; };
   }, [data]);
 
