@@ -355,14 +355,15 @@ function DawnSun() {
 
 /**
  * The berth, read out of seat_label: "Car 9 · Berth 23 lower" (or "berth 23",
- * "23 lower") gives "23" and "lower"; 12306's "9车 23号下铺" gives the same.
+ * "23 lower") gives "23" and "lower"; 12306's "9车 023号下铺" gives the same (the
+ * leading zero dropped).
  * The rest of the label ("Car 9") stays on the seat line. No berth: null.
  */
 export function parseBerth(seat: string): { berth: string; pos: string; rest: string } | null {
   const en = seat.match(/\bberth\s*(\d{1,3})\s*(upper|middle|lower)?\b/i);
-  if (en) return { berth: en[1], pos: (en[2] ?? '').toLowerCase(), rest: seat.replace(en[0], '').replace(/^[\s·,]+|[\s·,]+$/g, '') };
+  if (en) return { berth: String(+en[1]), pos: (en[2] ?? '').toLowerCase(), rest: seat.replace(en[0], '').replace(/^[\s·,]+|[\s·,]+$/g, '') };
   const zh = seat.match(/(\d{1,3})号\s*(上|中|下)?铺/);
-  if (zh) return { berth: zh[1], pos: zh[2] ? { 上: 'upper', 中: 'middle', 下: 'lower' }[zh[2]]! : '', rest: seat.replace(zh[0], '').trim() };
+  if (zh) return { berth: String(+zh[1]), pos: zh[2] ? { 上: 'upper', 中: 'middle', 下: 'lower' }[zh[2]]! : '', rest: seat.replace(zh[0], '').trim() };
   return null;
 }
 
@@ -645,7 +646,7 @@ export function JourneyTicket({ stop, accent, tz, dress = null, stamp, footer }:
             {stop.tag}
             <WhoChip who={stop.who} color={night ? NIGHT.tag : accent} />
             {/* Which train, said in passing beside the tag: a note, not a destination. */}
-            {service && <TrainNote parts={mode === 'car' ? [{ text: service, livery: null }] : liveryParts(service)} kind={night ? 'sleeper' : kind} color={fg} accent={accent} dress={dress} />}
+            {service && <TrainNote parts={mode === 'car' ? [{ text: service, livery: null }] : liveryParts(service)} kind={night ? (/sleeper|卧/i.test(service) ? '' : 'sleeper') : kind} kindColor={night ? NIGHT.tag : undefined} color={fg} accent={accent} dress={dress} />}
           </div>
           {stamp}
         </div>
@@ -747,7 +748,7 @@ export function JourneyTicket({ stop, accent, tz, dress = null, stamp, footer }:
                     {seatText}
                   </span>
                 )}
-                {phrase && cjk && <span style={{ marginLeft: 'auto' }}><SayChip stop={stop} dress={cjk} color={deep} /></span>}
+                {phrase && cjk && <span style={{ marginLeft: 'auto', flexShrink: 0 }}><SayChip stop={stop} dress={cjk} color={deep} /></span>}
                 {night && <BerthStub berth={berth?.berth ?? null} pos={berth?.pos ?? ''} color={deep} />}
               </div>
             )}

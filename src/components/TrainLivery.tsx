@@ -99,8 +99,11 @@ function dotColor(l: Livery, accent?: string): string {
  * board's colour, the name in romaji, and what kind of train it is
  * ("● Hikari · semi-fast bullet train"). The kana are dropped here.
  */
-export function TrainNote({ parts, kind, color, accent, dress = null }: {
+export function TrainNote({ parts, kind, color, accent, dress = null, kindColor }: {
   parts: LiveryPart[]; kind: string; color: string;
+  /** The night ticket: the kind at full strength in the tag's colour, so it
+   *  doesn't fade into the dawn end. */
+  kindColor?: string;
   /** The day's colour, for a dot with none of its own (China's D trains). */
   accent?: string;
   /** Dressed trips: the train's name (or, in China, its number) taps
@@ -112,13 +115,18 @@ export function TrainNote({ parts, kind, color, accent, dress = null }: {
   return (
     <span style={{
       minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 500, lineHeight: 1.3,
-      letterSpacing: 0, textTransform: 'none', color,
+      letterSpacing: 0, textTransform: 'none', color, overflowWrap: 'anywhere',
     }}>
       {parts.map((p, i) => {
         const name = romaji(p.text);
         const def = dress ? glossOf(name.replace(/\s+\d+$/, ''), dress) : undefined;
+        // A short name ("Nozomi 21") holds whole with its dot; a long one
+        // ("G1307 复兴号 CR400AF-Z 智能动车组 Shanghai Hongqiao to …") holds
+        // only its first word, and the rest wraps instead of running off the ticket.
+        const [, first, rest] = name.length <= 24 ? [name, name, ''] : /^(\S*)([\s\S]*)$/.exec(name)!;
+        const gl = (t: string) => def ? <span className="gl" role="button" tabIndex={0} data-gl={def}>{t}</span> : t;
         return (
-          // A line may break after an arrow, never inside a dot + name.
+          // A line may break after an arrow, never inside a dot + first word.
           <span key={i}>
             {i > 0 && <><span style={{ opacity: 0.5, margin: '0 6px' }}>→</span><wbr /></>}
             <span style={{ whiteSpace: 'nowrap' }}>
@@ -126,14 +134,15 @@ export function TrainNote({ parts, kind, color, accent, dress = null }: {
                 display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: dotColor(p.livery, accent),
                 boxShadow: '0 0 0 1px rgba(0, 0, 0, 0.12)', marginRight: 5, verticalAlign: '0.05em',
               }} />}
-              {def ? <span className="gl" role="button" tabIndex={0} data-gl={def}>{name}</span> : name}
+              {gl(first)}
             </span>
+            {rest && gl(rest)}
           </span>
         );
       })}
       {/* The kind wraps with the note ("· fastest / bullet train"); the dot
           stays with its first word. */}
-      {kind && <><wbr /><span style={{ opacity: 0.65, fontWeight: 400, marginLeft: 6 }}>·{'\u00a0'}{tieLabel(kind)}</span></>}
+      {kind && <><wbr /><span style={{ opacity: kindColor ? 1 : 0.65, color: kindColor, fontWeight: 400, marginLeft: 6 }}>·{'\u00a0'}{tieLabel(kind)}</span></>}
     </span>
   );
 }

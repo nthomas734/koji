@@ -34,7 +34,7 @@ export function SayChip({ stop, dress, color }: { stop: Stop; dress: CjkDress; c
         fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase',
         // Sized to the Directions link's own line, so the row grows by nothing.
         lineHeight: 1.15, color, background: 'transparent', border: '1px solid currentColor', borderRadius: 999,
-        padding: '1px 8px', cursor: 'pointer', WebkitTapHighlightColor: 'transparent',
+        padding: '1px 8px', cursor: 'pointer', WebkitTapHighlightColor: 'transparent', whiteSpace: 'nowrap',
       }}>
         <span aria-hidden lang={dress} style={{
           fontFamily: cjkFont(dress), fontWeight: 700, fontSize: 10.5, letterSpacing: 0, marginRight: 5,
