@@ -169,7 +169,7 @@ export function DriverCard({ stay, lang = 'ja', onClose }: { stay: Stay; lang?: 
       }}>
         {cjkWordSpans(hotel, hotelWords)}
         {hotelSub && (
-          <span style={{ display: 'block', fontSize: '0.62em', lineHeight: 1.35, marginTop: 4, textWrap: 'balance', ...(subWords ? {} : { wordBreak: 'keep-all' }) }}>
+          <span style={{ display: 'block', fontSize: 'max(18px, 0.62em)', lineHeight: 1.35, marginTop: 4, textWrap: 'balance', ...(subWords ? {} : { wordBreak: 'keep-all' }) }}>
             {cjkWordSpans(hotelSub, subWords)}
           </span>
         )}
