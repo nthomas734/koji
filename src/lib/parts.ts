@@ -44,28 +44,83 @@ export function findPart(trip: Trip, key: string): TripPart | null {
   return (trip.parts ?? []).find(p => p.key === key) ?? null;
 }
 
+// ── WHO SLEEPS WHERE ────────────────────────────────────────────────────────
+// On a trip that splits, a stay can belong to one traveller (koji_stays.who),
+// e.g. the night one of them sleeps in another city before flying home.
+// Each page resolves its own list of beds once, here on the server, and
+// everything downstream (strip, stay headings, day colours, the check-in card,
+// the driver card, Tonight, night numbers, the home card) just reads it:
+//   - a part with `who`: shared stays plus that traveller's own;
+//   - the whole trip, and parts without `who`: shared stays plus the stays of
+//     travellers who have no part of their own (the owner's). A traveller who
+//     has a part sees their own bed there; on the whole trip it stays a stop.
+// An own stay takes its nights from any shared stay it overlaps, so no night
+// is counted twice. A shared stay cut in two by one keeps its longer piece
+// (it can't keep both under one id); trips don't do that today.
+
+/** The travellers who have a part of their own ("Ana"). */
+function partTravellers(trip: Trip): Set<string> {
+  return new Set((trip.parts ?? []).map(p => p.who).filter((w): w is string => !!w));
+}
+
+/** Shared stays plus the ones `isMine` says are this view's, without overlaps. */
+export function staysFor(stays: Stay[], isMine: (who: string) => boolean): Stay[] {
+  if (!stays.some(s => s.who)) return stays;
+  const own = stays.filter(s => s.who && isMine(s.who));
+  const taken = new Set(own.flatMap(s => Array.from({ length: s.nights }, (_, k) => addDays(s.check_in, k))));
+  const out: Stay[] = [];
+  for (const s of stays) {
+    if (s.who) { if (isMine(s.who)) out.push(s); continue; }
+    // Runs of this stay's nights that nobody's own stay has taken.
+    const runs: string[][] = [];
+    for (let k = 0; k < s.nights; k++) {
+      const night = addDays(s.check_in, k);
+      if (taken.has(night)) { runs.push([]); continue; }
+      if (!runs.length) runs.push([]);
+      runs[runs.length - 1].push(night);
+    }
+    const best = runs.reduce<string[]>((a, r) => (r.length > a.length ? r : a), []);
+    if (!best.length) continue;
+    out.push(best.length === s.nights ? s : { ...s, check_in: best[0], nights: best.length });
+  }
+  return out.sort((a, b) => a.check_in.localeCompare(b.check_in) || a.sort_order - b.sort_order);
+}
+
+/** The stays the whole trip shows (and any part without `who`). */
+export function wholeTripStays(trip: Trip, stays: Stay[]): Stay[] {
+  const theirs = partTravellers(trip);
+  return staysFor(stays, who => !theirs.has(who));
+}
+
+/** Great-circle km between two points; near enough for "same city". */
+function km(aLat: number, aLng: number, bLat: number, bLng: number): number {
+  const r = Math.PI / 180;
+  const x = Math.sin(((bLat - aLat) * r) / 2) ** 2
+    + Math.cos(aLat * r) * Math.cos(bLat * r) * Math.sin(((bLng - aLng) * r) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(x));
+}
+
 export function slicePart<T extends { trip: Trip; days: Day[]; stays: Stay[]; logistics: Logistics[] }>(
   data: T,
   part: TripPart,
 ): T {
   const { trip } = data;
-  if (!trip.date_start) return data;
+  const beds = part.who ? staysFor(data.stays, who => who === part.who) : wholeTripStays(trip, data.stays);
+  if (!trip.date_start) return { ...data, stays: beds };
   const { from, to } = part;
 
   // Days are one per date, in order from date_start.
   // A part for one person drops the stops marked for someone else, so the
   // day the trip splits ends with their own journey, not the other's evening.
   const mine = (s: { who?: string | null }) => !part.who || !s.who || s.who === part.who;
-  const days = data.days
-    .filter((_, i) => {
-      const date = addDays(trip.date_start!, i);
-      return date >= from && date <= to;
-    })
-    .map(d => (part.who && d.stops ? { ...d, stops: d.stops.filter(mine) } : d));
+  const dated = data.days
+    .map((d, i) => ({ d, date: addDays(trip.date_start!, i) }))
+    .filter(({ date }) => date >= from && date <= to)
+    .map(({ d, date }) => ({ date, d: part.who && d.stops ? { ...d, stops: d.stops.filter(mine) } : d }));
 
   // A stay counts if any of its nights falls before the last day; clip it to
   // the part so the strip and headings say "3 nights", not the whole run.
-  const stays = data.stays
+  const stays = beds
     .filter(s => s.check_in < to && addDays(s.check_in, s.nights) > from)
     .map(s => {
       const start = s.check_in < from ? from : s.check_in;
@@ -74,9 +129,44 @@ export function slicePart<T extends { trip: Trip; days: Day[]; stays: Stay[]; lo
       return { ...s, check_in: start, nights: daysBetween(start, end) };
     });
 
+  // Weather follows the traveller to their own bed. The days around one of
+  // their own stays that has coordinates take its place: every night there,
+  // and the morning after unless another stay opens that day (that day is the
+  // next stay's, as everywhere else in the app: the day you move belongs to
+  // where you sleep). Day rows are shared, so on the whole trip they stay
+  // the other traveller's. The zone comes from the trip's nearest
+  // day within 50 km of the stay, when there is one, so the driver card and
+  // the stay mark use that city's script.
+  const swap = new Map<string, Stay>();
+  if (part.who) {
+    for (const s of stays) {
+      if (s.who !== part.who || s.lat == null || s.lng == null || s.nights < 1) continue;
+      for (let k = 0; k < s.nights; k++) swap.set(addDays(s.check_in, k), s);
+      const out = addDays(s.check_in, s.nights);
+      if (!stays.some(o => o.check_in === out)) swap.set(out, s);
+    }
+  }
+  const zoneNear = (lat: number, lng: number): string | null => {
+    let best: { tz: string; d: number } | null = null;
+    for (const d of data.days) {
+      if (d.lat == null || d.lng == null || !d.tz) continue;
+      const dist = km(lat, lng, Number(d.lat), Number(d.lng));
+      if (dist < 50 && (!best || dist < best.d)) best = { tz: d.tz, d: dist };
+    }
+    return best?.tz ?? null;
+  };
+  const days = dated.map(({ d, date }) => {
+    const s = swap.get(date);
+    if (!s) return d;
+    const lat = Number(s.lat), lng = Number(s.lng);
+    return { ...d, lat, lng, location_label: s.place, tz: zoneNear(lat, lng) ?? d.tz };
+  });
+
   // Logistics keep undated rows and rows that touch the part, with a day of
   // grace before it for the flights that get everyone there. The book-ahead
   // list is the owner's to-do list, so a shared part leaves it out.
+  const kept = new Set(stays.map(s => s.id));
+  const gone = data.stays.filter(s => !kept.has(s.id) && s.check_in >= from && s.check_in < to);
   const year = Number(trip.date_start.slice(0, 4));
   const grace = addDays(from, -1);
   const logistics = data.logistics.filter(l => {
@@ -85,7 +175,12 @@ export function slicePart<T extends { trip: Trip; days: Day[]; stays: Stay[]; lo
     if (!r) return true;
     // A hotel run that starts on the last day is the next leg, not this one;
     // a flight on the last day is how this part ends.
-    return r.end >= grace && (r.range ? r.start < to : r.start <= to);
+    if (!(r.end >= grace && (r.range ? r.start < to : r.start <= to))) return false;
+    // On a part for one traveller, a hotel row for a stay that is someone
+    // else's bed here (the hotel the other traveller checks into the day
+    // they part) goes with it: same town at the start of the label, same
+    // check-in date. Rows aren't linked to stays, so that pair is the match.
+    return !(part.who && l.category === 'hotel' && gone.some(g => r.start === g.check_in && l.label.trim().startsWith(g.place)));
   });
 
   const nights = daysBetween(from, to);

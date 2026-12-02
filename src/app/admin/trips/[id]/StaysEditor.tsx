@@ -38,6 +38,7 @@ function F({ label, value, onChange, type = 'text', rows }: {
 type Draft = {
   place: string; local_name: string; check_in: string; nights: string; color: StayColor;
   hotel: string; hotel_query: string; booked: boolean; desk_hours: string; intro_md: string; photo_url: string; photo_focus: string;
+  who: string;
 };
 
 function toDraft(s: Stay): Draft {
@@ -45,6 +46,7 @@ function toDraft(s: Stay): Draft {
     place: s.place, local_name: s.local_name ?? '', check_in: s.check_in, nights: String(s.nights), color: s.color,
     hotel: s.hotel ?? '', hotel_query: s.hotel_query ?? '', booked: s.booked, desk_hours: s.desk_hours ?? '',
     intro_md: s.intro_md ?? '', photo_url: s.photo_url ?? '', photo_focus: s.photo_focus ?? '',
+    who: s.who ?? '',
   };
 }
 
@@ -55,6 +57,9 @@ function fromDraft(d: Draft, was?: Stay): Partial<Stay> {
     // Only send photo_focus when there is one to set or clear, so the editor
     // keeps saving on a database that hasn't had the column added yet.
     ...(focus || was?.photo_focus ? { photo_focus: focus } : {}),
+    // Same for who: lat/lng aren't edited here and are never sent, so a save
+    // leaves them as SQL set them.
+    ...(d.who.trim() || was?.who ? { who: n(d.who) } : {}),
     place: d.place.trim() || 'Somewhere', local_name: n(d.local_name), check_in: d.check_in,
     nights: Math.max(1, parseInt(d.nights) || 1), color: d.color, hotel: n(d.hotel), hotel_query: n(d.hotel_query),
     booked: d.booked, desk_hours: n(d.desk_hours), intro_md: n(d.intro_md), photo_url: n(d.photo_url),
@@ -136,7 +141,7 @@ function StayRow({ stay, onSave, onDelete }: {
           {d.place} {d.local_name && <span style={{ color: 'var(--ink-4)' }}>{d.local_name}</span>}
         </span>
         <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--ink-4)' }}>
-          {d.check_in} · {d.nights}n
+          {d.check_in} · {d.nights}n{d.who.trim() ? ` · ${d.who.trim()}` : ''}
         </span>
         <span style={{ fontSize: 12, color: 'var(--ink-4)' }}>{open ? '▲' : '▼'}</span>
       </button>
@@ -172,6 +177,9 @@ function StayRow({ stay, onSave, onDelete }: {
             <F label="Maps search (optional)" value={d.hotel_query} onChange={v => set('hotel_query', v)} />
           </div>
           <F label="Desk hours" value={d.desk_hours} onChange={v => set('desk_hours', v)} />
+          {/* A trip that splits: the one traveller who sleeps here ("Ana"), as on stops.
+              Empty = everyone. Their part shows it; the whole trip doesn't (lib/parts). */}
+          <F label="Only for (when the trip splits)" value={d.who} onChange={v => set('who', v)} />
           <F label="Intro (Markdown)" value={d.intro_md} onChange={v => set('intro_md', v)} rows={2} />
           <F label="Photo URL" value={d.photo_url} onChange={v => set('photo_url', v)} />
           {d.photo_url.trim() && (

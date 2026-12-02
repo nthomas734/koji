@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getTrips, getStays } from '@/lib/supabase';
+import { wholeTripStays } from '@/lib/parts';
 import type { Stay, Trip } from '@/lib/supabase';
 import { STAY_PALETTE, heroIsLight, readableOn } from '@/lib/stayColors';
 import { OpenBookingsChip } from '@/components/OpenBookingsChip';
@@ -199,7 +200,7 @@ export default async function HomePage() {
   const big = [next, ...later.filter(isAbroad)].filter((t): t is Trip => !!t);
   const staysFor = new Map(big.map((t, i) => [t.id, i]));
   const stayLists = await Promise.all(big.map(t => getStays(t.id)));
-  const staysOf = (t: Trip) => stayLists[staysFor.get(t.id)!] ?? [];
+  const staysOf = (t: Trip) => wholeTripStays(t, stayLists[staysFor.get(t.id)!] ?? []);
   // Later trips in date order: each abroad one is a card, runs of the others
   // stay a tile grid between them.
   const runs: (Trip | Trip[])[] = [];

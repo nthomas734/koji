@@ -184,3 +184,20 @@ begin
     create index if not exists koji_bookings_stop_id_idx on koji_bookings(stop_id);
   end if;
 end $$;
+
+-- ---------- 8. koji_stays.who / lat / lng ----------
+-- A stay for one traveller on a trip that splits (sql/2026-12-02-stay-who.sql,
+-- added live 2026-12-02). who null = everyone; lat/lng are only read for a
+-- traveller's own stay, for the weather on their part page (src/lib/parts.ts).
+-- koji_stays itself is created by sql/2026-11-09-koji-stays.sql, not here, so
+-- this is guarded like section 7.
+
+do $$
+begin
+  if to_regclass('public.koji_stays') is not null then
+    alter table public.koji_stays
+      add column if not exists who text,
+      add column if not exists lat numeric,
+      add column if not exists lng numeric;
+  end if;
+end $$;

@@ -189,6 +189,13 @@ export interface Stay {
   /** CSS object-position for the stay photo ("50% 30%"); null = centre. See Stays.tsx. */
   photo_focus?: string | null;
   sort_order:  number;
+  /** On a trip that splits: the one traveller who sleeps here ("Ana"). Null =
+   *  everyone. Resolved per page by `staysFor` / `wholeTripStays` in lib/parts. */
+  who?:        string | null;
+  /** Where the stay is. Only a traveller's own stay uses them: on their part
+   *  page, the days they spend there take its weather (lib/parts). */
+  lat?:        number | null;
+  lng?:        number | null;
 }
 
 // ── DINNER VOTES ────────────────────────────────────────────────────────────
@@ -490,7 +497,9 @@ export async function getTrips(): Promise<Trip[]> {
   return data ?? [];
 }
 
-/** One trip's stays, for the home page's next-trip card. Empty on any error. */
+/** One trip's stays, for the home page's next-trip card. Empty on any error.
+ *  Every row, one-traveller stays included: pass them through `wholeTripStays`
+ *  or `slicePart` (lib/parts) before showing them. */
 export async function getStays(tripId: number): Promise<Stay[]> {
   const { data } = await supabase
     .from('koji_stays')
