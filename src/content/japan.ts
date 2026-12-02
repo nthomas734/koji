@@ -1046,7 +1046,7 @@ export const GUIDE_SECTIONS: GuideSection[] =
       },
       {
         "ph": "Ohayō Gozaimasu",
-        "pr": "oh-hah-yoh",
+        "pr": "oh-hah-yoh goh-zah-ee-mas",
         "use": "Polite; use just おはよう (Ohayō) for casual situations.",
         "en": "Good morning",
         "ja": "おはようございます"
