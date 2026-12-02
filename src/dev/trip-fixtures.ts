@@ -169,6 +169,145 @@ function worst(real: TripData): TripData {
   return { trip, days, stays, logistics, reserved };
 }
 
+
+// ── worst, China (break-ui on china-2027, 2026-12-01) ──────────────────────
+// Built from the real china-2027 rows. Simplified and Traditional names,
+// mixed Chinese/English hotel names, pinyin with tone marks, ¥/RMB and HK$,
+// the Dec 1 SHA→HKG flight with a long service line, a 12306-style sleeper and
+// seat line, Chinese station names, long Show it phrases, a Great Firewall
+// note, a pasted Maps URL and a 25-day trip (the real length).
+
+const ZH_LONG = 'Hyatt Regency Liberation Square Chongqing 重庆解放碑凯悦酒店';
+const ZH_URL = 'https://www.google.com/maps/place/Hongyadong/@29.5634172,106.5768411,17z/data=!3m1!4b1!4m6!3m5!1s0x36933552c6d4c1b5:0x4e5f0c1c3b2a1d9e!8m2!3d29.5634172!4d106.579416!16s%2Fm%2F0gwz8qk';
+
+function worstChina(real: TripData): TripData {
+  nextId = 900_000;
+  const r = clone(real);
+  const trip: Trip = {
+    ...r.trip,
+    title: 'China and Hong Kong: Shanghai, Suzhou, Chongqing, Yangshuo and Guangzhou',
+    subtitle: 'with Dez through Yangshuo, then Nathan solo on the Li River, Guangzhou and a last night in Hong Kong',
+    eyebrow: 'Winter 2027 - 24 nights - 8 stays - 2 currencies',
+    meta: 'Shanghai 上海 → Suzhou 苏州 → Hong Kong 香港 → Chongqing 重庆 → Wulong 武隆 → Yulong River 遇龙河 → Li River 漓江 → Guangzhou 广州 → Hong Kong 香港',
+  };
+  const days = r.days;
+
+  // Day 0: the Thanksgiving flight, landing the next calendar day.
+  const flight0 = days[0].stops?.find(s => s.tag === 'Flight');
+  if (flight0) {
+    flight0.title = 'UA 857, Los Angeles to Shanghai Pudong (PVG) 上海浦东国际机场';
+    flight0.service_label = 'United UA 857 · Boeing 787-10 Dreamliner';
+    flight0.seat_label = 'Polaris, row 3, seats 3D and 3G';
+    flight0.body_md += ' Confirmation **K7QX2M**; e-ticket 0162384919274. 🛫';
+  }
+
+  // Day 1 (Shanghai): the 16-stop day, filled with China worst cases.
+  const d1 = days[1];
+  const keep = (d1.stops ?? []).slice(0, 4);
+  d1.label = 'Fri, Nov 26 - Land at Pudong after dark, Maglev to Longyang Road, check in at Xintiandi, then the Bund and Lujiazui lit up until 11';
+  d1.stops = [
+    ...keep,
+    stop(d1, 100, { title: '茶', tag: 'Tea', tag_color: 'emerald', time_label: null, body_md: 'Six seats. 现金或支付宝。' }),
+    stop(d1, 110, { title: '南翔馒头店（豫园老街店）', tag: 'Lunch', tag_color: 'amber', time_label: '11:00am',
+      body_md: '蟹粉小笼两笼，¥88（RMB）。Line out the door by 11:30; the takeaway window is faster.',
+      say_local: '请给我们两笼蟹粉小笼包，再来一碗酸辣汤，谢谢', say_reading: 'Qǐng gěi wǒmen liǎng lóng xièfěn xiǎolóngbāo, zài lái yì wǎn suānlàtāng, xièxie', say_gloss: 'Two baskets of crab soup dumplings and a hot and sour soup, please' }),
+    stop(d1, 120, { title: ZH_LONG, tag: 'Hotel check-in and the rooftop bar', tag_color: 'navy', time_label: '3:00pm–11:30pm',
+      body_md: `Ask for a river-facing room above the 30th floor 🏙️. Pasted from Maps: ${ZH_URL}` }),
+    stop(d1, 130, { title: 'Hóngyádòng 洪崖洞 and the Qiansimen Bridge at night, from the Jiāngběi side', tag: 'Explore', tag_color: 'green', time_label: 'all day',
+      body_md: 'Lights 6:30pm–11pm. Cross on foot; Jiěfàngbēi is 15 minutes up the stairs.' }),
+    stop(d1, 140, { title: 'Tianzifang 田子坊', tag: 'Shopping', tag_color: 'pink', time_label: 'from 2pm', body_md: '' }),
+    stop(d1, 150, {
+      title: 'Fuxing bullet train to Guangzhou South', tag: 'Travel', tag_color: 'gray', time_label: '9:12am',
+      duration_label: '6 h 51 · 1 change', service_label: 'G1307 复兴号 CR400AF-Z 智能动车组 Shanghai Hongqiao to Guangzhou South via Changsha South',
+      from_name: 'Shanghai Hongqiao', to_name: 'Guangzhou South', from_local: '上海虹桥站', to_local: '广州南站',
+      seat_label: '05车 12F号 一等座 · First class, car 5, seats 12F and 12D · 订单号 EA12345678',
+      body_md: 'Passport is the ticket. ¥1,268.50 each (RMB), about $175.80. Gate B12–B14; check in closes 5 minutes before departure.',
+      say_local: '请问G1307次列车在哪个检票口检票？', say_reading: 'Qǐngwèn G yāo-sān-líng-qī cì lièchē zài nǎge jiǎnpiàokǒu jiǎnpiào?', say_gloss: 'Excuse me, which gate is the G1307 boarding from?',
+    }),
+    stop(d1, 160, {
+      title: 'Walk from the Bund to the Yuyuan Garden through the old lanes behind Zhonghua Road', tag: 'Travel', tag_color: 'gray', time_label: '4:40pm',
+      hop_mode: 'walk', duration_label: '25 min', hop_line: 'South along Zhongshan East Road past the Shiliupu wharf, then right into the lanes behind Zhonghua Road to the Yuyuan bazaar',
+      body_md: 'Flat, about a mile.',
+    }),
+    stop(d1, 170, {
+      title: 'Splurge dinner in Hong Kong', tag: 'Dinner', tag_color: 'amber', time_label: '7:30pm',
+      body_md: 'Tasting menu for two, HK$4,880 (about $627.40) plus 10% service. ¥ not accepted; Octopus or card. Conf **HKG-7QX2M9PLR4TB**.',
+      say_local: '唔該，我哋有訂位，兩位，姓Thomas', say_reading: 'M̀h gōi, ngóhdeih yáuh dehngwái, léuhng wái, sing Thomas', say_gloss: 'Hi, we have a booking for two under Thomas',
+      who: 'Nathan',
+    }),
+    stop(d1, 180, {
+      title: 'D941 sleeper to Guangzhou', tag: 'Travel', tag_color: 'gray', time_label: '8:06pm', duration_label: '11 h 18',
+      service_label: 'D941 动卧 overnight sleeper', from_name: 'Shanghai Hongqiao', to_name: 'Guangzhou South', from_local: '上海虹桥', to_local: '广州南',
+      seat_label: '9车 023号下铺 · Soft sleeper, car 9', body_md: 'Overnight, 8:06pm to 7:24am. Hot water in every car; bring cup noodles. ¥929 (RMB).',
+    }),
+    stop(d1, 190, {
+      title: 'Ideas: a teahouse if it rains', tag: 'Tea', tag_color: 'emerald', time_label: null, is_optional: true,
+      fit_label: 'about 1½ h · fits after the museum if the rain holds off, closed Mondays and on 国庆 holidays',
+      body_md: 'Three to pick from, all within ten minutes of the hotel.',
+    }),
+    stop(d1, 200, {
+      title: 'Great Firewall: before you land', tag: 'Info', tag_color: 'sky', time_label: null,
+      body_md: 'Google Maps, Gmail, WhatsApp and Instagram don\'t load on hotel Wi-Fi. Roaming data (Verizon TravelPass) routes through the US and works; keep an eSIM with a Hong Kong IP as backup. Download 高德地图 (Amap) and the offline map before boarding.',
+    }),
+    stop(d1, 210, { title: 'Ferry to Tsim Sha Tsui', tag: 'Travel', tag_color: 'gray', time_label: '10:15pm', hop_mode: 'boat', duration_label: '9 min',
+      hop_line: 'Star Ferry 天星小輪 from Central Pier 7, HK$4.00 upper deck by Octopus', body_md: '' }),
+  ].slice(0, 16);
+
+  if (days[2]) { days[2].stops = []; days[2].label = 'Sat, Nov 27 - Nothing planned'; }
+
+  // Dec 1: the real SHA→HKG flight, with the worst service and seat lines.
+  const dec1 = days.find(d => /Dec 1\b/.test(d.label));
+  const fl = dec1?.stops?.find(s => s.tag === 'Flight');
+  if (fl) {
+    fl.service_label = 'China Eastern MU5017 · Airbus A330-300 · codeshare Delta DL7701';
+    fl.seat_label = '经济舱 Economy, row 31, seats 31A and 31C · 票号 781-2384919274';
+    fl.body_md += ' Terminal 1, not Terminal 2. ¥1,880 (RMB) for two; HK$ for the Airport Express on landing.';
+  }
+
+  // A stop with no time on most days (never a journey: the tickets stay tickets).
+  for (const d of days.slice(3)) {
+    const s = d.stops?.find((x, i) => i >= 1 && !x.service_label && !x.from_name && x.tag !== 'Flight');
+    if (s) { s.time_label = null; s.body_md += ' 🥟'; }
+  }
+
+  // Stays: the real eight with the longest realistic hotel fields.
+  const stays = r.stays.map(s => ({ ...s }));
+  const cq = stays.find(s => s.place === 'Chongqing');
+  if (cq) {
+    cq.hotel = ZH_LONG;
+    cq.hotel_ja = '重庆解放碑凯悦酒店（渝中区邹容路68号大都会商厦）';
+    cq.address_ja = '重庆市渝中区解放碑街道邹容路68号大都会商厦A座（近解放碑步行街，轨道交通2号线较场口站8号出口）';
+    cq.address_en = '68 Zourong Road, Jiefangbei, Yuzhong District, Chongqing 400010, China';
+    cq.phone = '023-6370 1234';
+    cq.desk_hours = 'desk 24 h; luggage 7am - 11pm';
+    cq.intro_md = 'Three nights by Jiěfàngbēi. ' + ZH_URL;
+  }
+  const hk = stays.find(s => s.place === 'Hong Kong');
+  if (hk) {
+    hk.hotel_ja = '香港尖沙咀凱悅酒店（河內道18號K11購物藝術館樓上）';
+    hk.address_ja = '香港九龍尖沙咀河內道18號K11購物藝術館（港鐵尖沙咀站N4出口）';
+    hk.phone = '2311 1234';
+  }
+  const yl = stays.find(s => s.place === 'Yulong River');
+  if (yl) { yl.place = 'Yulong River and the Ten-Mile Gallery'; yl.local_name = '遇龙河十里画廊'; }
+
+  const L = (o: Partial<Logistics>): Logistics => ({ id: id(), trip_id: trip.id, column_key: 'logistics', category: 'other', label: '', value_md: '', sort_order: 0, ...o });
+  const logistics: Logistics[] = [
+    ...r.logistics,
+    L({ category: 'flight', label: 'Shanghai Hongqiao to Hong Kong, China Eastern, morning', sort_order: 1, value_md: '**MU5017** - Wed, Dec 1 - SHA T1 to HKG T1 - Departs 9:15am - Arrives 12:00pm - ¥1,880 (RMB) for two - Conf K7QX2M9PLR4TB' }),
+    L({ category: 'train', label: 'G1307 复兴号 · ≈1,790 km · 7 h door to door', sort_order: 2, value_md: 'G1307 - Fri, Nov 26 - 上海虹桥 Shanghai Hongqiao to 广州南 Guangzhou South - Departs 9:12am - Arrives 4:03pm - 05车 12F号 一等座 - ¥1,268.50 each - 订单号 EA12345678' }),
+    L({ category: 'hotel', label: 'Chongqing', sort_order: 3, value_md: 'Dec 5-8 - [' + ZH_LONG + '](' + GM('Hyatt Regency Chongqing Jiefangbei') + ') - ¥2,388 (RMB, $329.40) a night - Conf K7QX2M9PLR4TB' }),
+    L({ category: 'info', label: 'Great Firewall, phones and the internet in mainland China', sort_order: 4, value_md: 'Google, Gmail, WhatsApp, Instagram and this site\'s Google Maps links don\'t load on mainland Wi-Fi. Roaming data works. Backup: ' + ZH_URL }),
+    L({ category: 'info', label: 'Money: ¥ in the mainland, HK$ in Hong Kong', sort_order: 5, value_md: 'Alipay and WeChat Pay in the mainland (¥, RMB); Octopus and cards in Hong Kong (HK$). ¥100 ≈ HK$108 ≈ $13.80.' }),
+    L({ category: 'info', label: 'Q', sort_order: 6, value_md: '' }),
+  ];
+
+  const reserved = { ...r.reserved };
+  d1.stops!.forEach((s, i) => { reserved[s.id] = i % 2 ? 'booked' : 'needed'; });
+
+  return { trip, days, stays, logistics, reserved };
+}
+
 // ── empty / one / huge ──────────────────────────────────────────────────────
 
 function empty(real: TripData): TripData {
@@ -183,7 +322,7 @@ function one(real: TripData): TripData {
   const st = { ...r.stays[0], check_in: r.trip.date_start!, nights: 1 };
   return {
     trip: { ...r.trip, date_end: r.trip.date_start, eyebrow: 'Winter 2027 - 1 night', parts: [] },
-    days: [{ ...d, label: 'Thu, Feb 11 - Tokyo' }], stays: [st],
+    days: [{ ...d, label: r.trip.slug.startsWith('china') ? 'Thu, Nov 25 - Shanghai' : 'Thu, Feb 11 - Tokyo' }], stays: [st],
     logistics: r.logistics.slice(0, 1), reserved: {},
   };
 }
@@ -221,7 +360,7 @@ function huge(real: TripData): TripData {
 
 export function tripFixture(set: TripDataSet, real: TripData): TripData {
   switch (set) {
-    case 'worst': return worst(real);
+    case 'worst': return real.trip.slug.startsWith('china') ? worstChina(real) : worst(real);
     case 'empty': return empty(real);
     case 'one': return one(real);
     case 'huge': return huge(real);
@@ -247,7 +386,7 @@ export function ownerFixture(set: TripDataSet, fx: TripData): { verdicts: Verdic
   }));
   const d1 = fx.days[1];
   if (set === 'worst' && d1) {
-    ['Bar Q', '喫茶ランブル (the second branch, by the station)', LONG_NAME + ' annex shop'].forEach((title, i) => verdicts.push({
+    (fx.trip.slug.startsWith('china') ? ['茶', '南翔馒头店（豫园老街店）the second branch, by the station', ZH_LONG + ' rooftop bar'] : ['Bar Q', '喫茶ランブル (the second branch, by the station)', LONG_NAME + ' annex shop']).forEach((title, i) => verdicts.push({
       id: 760_000 + i, client_key: `x:dev-${i}`, trip_id: tripId, day_id: d1.id, stop_id: null, title,
       maps_url: GM(title), source_url: i === 2 ? PASTED_URL : null, verdict: VERDICTS[i % 3], note: null,
       source: 'app', visited_on: null, created_at: now, updated_at: now,
@@ -256,7 +395,7 @@ export function ownerFixture(set: TripDataSet, fx: TripData): { verdicts: Verdic
 
   // koma: twelve big shots on one stop of day 1, long titles, plus loose ones.
   const shots: Shot[] = [];
-  const target = d1?.stops?.find(s => s.title === LONG_NAME) ?? d1?.stops?.[0];
+  const target = d1?.stops?.find(s => s.title === LONG_NAME || s.title === ZH_LONG) ?? d1?.stops?.[0];
   const base = (n: number, over: Partial<Shot>): Shot => ({
     id: 600_000 + n, trip_id: tripId, roll_id: null, day_id: d1?.id ?? null, stop_id: null, title: '', subtitle: null,
     shot_type: 'detail', lens: '20-70', focal_hint: null, light: 'golden', in_itinerary: true, at_time: null,
@@ -284,7 +423,10 @@ export function ownerFixture(set: TripDataSet, fx: TripData): { verdicts: Verdic
     allStops.slice(0, set === 'huge' ? 120 : 1).forEach(({ d, s }, i) => shots.push(base(i, { day_id: d.id, stop_id: s.id, title: 'Frame ' + (i + 1) })));
   }
 
-  const book: Logistics[] = set === 'worst' ? [
+  const book: Logistics[] = set === 'worst' && fx.trip.slug.startsWith('china') ? [
+    { id: 690_011, trip_id: tripId, column_key: 'book', category: 'other', label: '12306 tickets: G1307 Shanghai Hongqiao to Guangzhou South (two, first class, 05车 12F/12D)', value_md: 'Opens 15 days out at 3:30pm Beijing time. ¥1,268.50 each (RMB); 订单号 EA12345678. Passport names exactly as printed. ' + ZH_URL, sort_order: 1 },
+    { id: 690_012, trip_id: tripId, column_key: 'book', category: 'other', label: 'Q', value_md: '', sort_order: 2 },
+  ] : set === 'worst' ? [
     { id: 690_001, trip_id: tripId, column_key: 'book', category: 'other', label: 'Kaiseki at the inn, Ōmihachiman (two at the counter, sake pairing)', value_md: 'Sat 13 at 7:30pm. ¥128,400 ($1,284.50). Deposit by card on TableCheck; Conf K7QX2M9PLR4TB. ' + PASTED_URL, sort_order: 1 },
     { id: 690_002, trip_id: tripId, column_key: 'book', category: 'other', label: 'Q', value_md: '', sort_order: 2 },
   ] : [];
