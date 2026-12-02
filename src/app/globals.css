@@ -191,7 +191,7 @@ input, textarea, select {
 
 /* Paragraphs set their last line with more than one word in it (no word
    alone on the last line). Chrome and Safari 17.4+; elsewhere a no-op. */
-.body-content { text-wrap: pretty; }
+.body-content { text-wrap: pretty; overflow-wrap: anywhere; }
 .body-content a {
   color: #2D6B4A;
   text-decoration: underline;
@@ -837,6 +837,9 @@ input, textarea, select {
   .day-head-row > :first-child { flex-basis: 100% !important; }
   .fold-row { gap: 6px !important; }
   .fold-wx, .fold-today-label { display: none !important; }
+  /* Folded stops ("Now"): the title wraps under a long time instead of
+     ellipsizing to a word. */
+  .folded-title { white-space: normal !important; }
   /* Journey tickets (JourneyTicket.tsx): the two ends stack, departure
      first and the arrival under the route; the check-in band and the
      station sign wrap instead of cutting. */

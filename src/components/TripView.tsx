@@ -482,7 +482,7 @@ function formatTripDateRange(start: string | null, end: string | null): string {
   const e = end ? new Date(end + 'T00:00') : null;
   const monthsSame = e && s.getMonth() === e.getMonth();
   const fmtMonth = (d: Date) => d.toLocaleDateString('en-US', { month: 'short' });
-  if (!e) return `${fmtMonth(s)} ${s.getDate()}`;
+  if (!e || +e === +s) return `${fmtMonth(s)} ${s.getDate()}`;
   if (monthsSame) return `${fmtMonth(s)} ${s.getDate()}–${e.getDate()}`;
   return `${fmtMonth(s)} ${s.getDate()} – ${fmtMonth(e)} ${e.getDate()}`;
 }
@@ -993,7 +993,8 @@ function StopRow({ stop, stamp, footer, accent, tz, dress = null, dawn = false, 
           <span style={{
             display: 'inline-flex', alignItems: 'center', gap: 5,
             fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 500, letterSpacing: '0.1em',
-            textTransform: 'uppercase', padding: '2px 9px', borderRadius: 999,
+            // 10px is a pill on one line and a rounded box when a long tag wraps.
+            textTransform: 'uppercase', padding: '2px 9px', borderRadius: 10,
             background: tagColor.bg, color: tagColor.text,
           }}>
             <TagIcon tag={stop.tag} />
@@ -1051,7 +1052,7 @@ function FoldedStop({ stop, children }: { stop: Stop; children: React.ReactNode 
       scrollMarginTop: 'calc(env(safe-area-inset-top, 0px) + 64px)',
     }}>
       <span className="num" style={{ fontFamily: 'var(--font-mono)', fontSize: 12, width: 62, flex: 'none' }}>{stop.time_label}</span>
-      <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{stop.title}</span>
+      <span className="folded-title" style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{stop.title}</span>
     </button>
   );
 }
@@ -1397,7 +1398,10 @@ function DayBlock({
                 {/* Three pieces that each hold together: "Day 2 of 17", "· Tokyo"
                     and "today" wrap as wholes, never a word at a time. */}
                 <span style={{ whiteSpace: 'nowrap' }}>Day {dayIndex + 1} of {dayTotal}</span>
-                {stay && <span style={{ whiteSpace: 'nowrap' }}>· {stay.place}</span>}
+                {stay && (stay.place.length <= 16
+                  ? <span style={{ whiteSpace: 'nowrap' }}>· {stay.place}</span>
+                  // A long place ("Yulong River and the Ten-Mile Gallery") wraps between its words.
+                  : <span style={{ minWidth: 0 }}>·{'\u00a0'}{tieLabel(stay.place)}</span>)}
                 {isToday && (
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>
                     <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--brass)', boxShadow: '0 0 0 3px rgba(184,148,78,0.22)' }} />

@@ -51,7 +51,7 @@ export function TonightCard({ stay, label, tz, prev, next }: { stay: Stay; label
         {label} · {stay.place}
       </div>
         )}
-      <div style={{ fontSize: 19, fontWeight: 600, marginTop: 4, color: 'var(--ink)' }}>{stay.hotel}</div>
+      <div style={{ fontSize: 19, fontWeight: 600, marginTop: 4, color: 'var(--ink)', overflowWrap: 'anywhere' }}>{keepCjk(stay.hotel ?? '')}</div>
       {stay.address_en && <div style={{ fontSize: 14, color: 'var(--ink-2)', marginTop: 4, lineHeight: 1.45, textWrap: 'pretty' }}>{tieLabel(stay.address_en)}</div>}
       {stay.address_ja && <div style={{ fontSize: 14, color: 'var(--ink-2)', marginTop: 2 }} lang={lang}>{stay.address_ja}</div>}
       <div style={{ fontSize: 13, color: 'var(--ink-3)', marginTop: 6, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
@@ -125,6 +125,14 @@ function PlatformSign({ stay, label, dress, tone, prev, next }: {
       </div>
     </div>
   );
+}
+
+/** The characters in a mixed name ("Hyatt Regency … 重庆解放碑凯悦酒店") move
+ *  as one piece, breaking only at the space before them (anywhere if they
+ *  alone are wider than the card). A name with none renders as before. */
+function keepCjk(s: string): React.ReactNode {
+  return s.split(/([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々・（）]+)/u).map((part, i) =>
+    i % 2 ? <span key={i} style={{ wordBreak: 'keep-all' }}>{part}</span> : part);
 }
 
 /** Without the segmenter: block numbers and postcodes ("2-7-2", "〒160-0023")
