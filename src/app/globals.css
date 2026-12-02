@@ -809,6 +809,14 @@ input, textarea, select {
    wraps inside itself. */
 .cjk-w { display: inline-block; max-width: 100%; }
 
+/* The Show it characters (SayIt.tsx): as big as the card allows for a line
+   --say-w em wide (about five characters); under 260px about three. */
+.say-local {
+  font-size: min(128px, calc((100vw - 76px) / var(--say-w)));
+  max-width: calc(var(--say-w) * 1em + 0.1em);
+}
+@media (max-width: 259px) { .say-local { --say-w: var(--say-w-narrow) !important; } }
+
 /* Hero tabs on a small phone (320px): "ITINERARY" keeps clear of its pill's
    edges. */
 @media (max-width: 359px) {

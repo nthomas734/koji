@@ -84,19 +84,24 @@ function PhraseCard({ stop, dress, onClose }: { stop: Stop; dress: CjkDress; onC
   // three and one left over), broken only between words (cjkWords:
   // "可以用 / 支付宝吗？", never "可以用支 / 付宝吗？"). The line is as wide as
   // it must be for the words to fit in that many lines, and the size follows.
+  // Under 260px (200% zoom) the target is three a line instead, so the
+  // characters stay bigger than the reading under them (globals.css, .say-local).
   const words = cjkWords(local, dress);
   const chars = [...local].length;
-  const lines = Math.ceil(chars / 5);
-  const perLine = words ? lineWidthFor(words, lines) : Math.ceil(chars / lines);
+  const widthFor = (n: number) => {
+    const lines = Math.ceil(chars / n);
+    return words ? lineWidthFor(words, lines) : Math.ceil(chars / lines);
+  };
+  const em = (n: number) => (widthFor(n) * 1.06).toFixed(2);
   // No small kana, ー or closing punctuation at the start of a line. Without
   // the segmenter, a phrase typed with spaces breaks only at them.
   const jaBreak: React.CSSProperties = { lineBreak: 'strict', wordBreak: !words && /\s/.test(local) ? 'keep-all' : undefined };
   const localHuge = (
-    <div lang={dress} style={{
+    <div lang={dress} className="say-local" style={{
+      '--say-w': em(5), '--say-w-narrow': em(3),
       fontFamily: cjkFont(dress), fontWeight: 700, lineHeight: 1.2, letterSpacing: '0.04em',
-      fontSize: `min(128px, calc((100vw - 76px) / ${(perLine * 1.06).toFixed(2)}))`,
-      maxWidth: `${perLine * 1.06 + 0.1}em`, overflowWrap: 'anywhere', textWrap: 'balance', ...jaBreak,
-    }}>{cjkWordSpans(local, words)}</div>
+      overflowWrap: 'anywhere', textWrap: 'balance', ...jaBreak,
+    } as React.CSSProperties}>{cjkWordSpans(local, words)}</div>
   );
   const localSmall = (
     <div lang={dress} style={{ fontFamily: cjkFont(dress), fontSize: 'clamp(22px, 6.5vw, 34px)', lineHeight: 1.45, letterSpacing: '0.04em', opacity: 0.85, textWrap: 'balance', ...jaBreak }}>
