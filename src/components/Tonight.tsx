@@ -7,7 +7,7 @@ import { appleDirectionsUrl, cjkDress, dressFor, driverLang, type CjkDress } fro
 import { cjkFont } from '@/lib/dress';
 import { useAppleMaps } from './MapsContext';
 import { Placard, PlacardRule } from './Placard';
-import { tieLabel } from '@/lib/textFit';
+import { cjkWordSpans, cjkWords, longestWordChars, tieLabel } from '@/lib/textFit';
 
 // Logistics opens on where you sleep tonight (review D), with the two things
 // you need at a taxi rank: directions, and the address in Japanese to show.
@@ -82,13 +82,22 @@ function PlatformSign({ stay, label, dress, tone, prev, next }: {
 }) {
   const ja = dress === 'ja';
   const font = cjkFont(dress);
+  // Each end is one line, the characters first in from the arrow. When the
+  // English name won't fit beside them it drops to a second line that the
+  // side clips, so the sign shows only the characters ("◀ 遇龙河"), never
+  // "Yulong …": the characters are what you match on the platform, and the
+  // English is in the card's title. (Right side: row-reverse, so the English
+  // is still the item that drops.)
   const side = (st: Stay | null | undefined, dir: 'l' | 'r') => {
     if (!st) return <span />;
     const local = st.local_name && <b lang={dress} style={{ fontFamily: font, fontWeight: 700, fontSize: 14, margin: '0 4px' }}>{st.local_name}</b>;
-    const latin = <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{st.place}</span>;
+    const latin = st.place && <span>{st.place}</span>;
     return (
-      <span style={{ display: 'flex', alignItems: 'baseline', minWidth: 0, justifyContent: dir === 'l' ? 'flex-start' : 'flex-end' }}>
-        {dir === 'l' ? <>◀{local}{latin}</> : <>{latin}{local}▶</>}
+      <span style={{
+        display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', minWidth: 0, height: 20, lineHeight: '20px', overflow: 'hidden',
+        flexDirection: dir === 'l' ? 'row' : 'row-reverse', justifyContent: 'flex-start',
+      }}>
+        <span aria-hidden>{dir === 'l' ? '◀' : '▶'}</span>{local}{latin}
       </span>
     );
   };
@@ -118,32 +127,57 @@ function PlatformSign({ stay, label, dress, tone, prev, next }: {
   );
 }
 
-/** Block numbers and postcodes ("2-7-2", "〒160-0023") never split across lines. */
+/** Without the segmenter: block numbers and postcodes ("2-7-2", "〒160-0023")
+ *  never split across lines. */
 function keepNumbers(s: string): React.ReactNode {
   return s.split(/(〒?[0-9０-９]+(?:[-－‐ー][0-9０-９]+)+)/).map((part, i) =>
     i % 2 ? <span key={i} style={{ whiteSpace: 'nowrap' }}>{part}</span> : part);
 }
 
+/** The hotel's name and, when it has one, the bracketed part after it
+ *  ("（豫园老街店）", "(Xintiandi)"), which goes on its own smaller line: the
+ *  driver needs the hotel first and the building second. */
+function splitBracket(s: string): [string, string] {
+  const m = /^(.+?)\s*([（(].*)$/.exec(s);
+  return m ? [m[1], m[2]] : [s, ''];
+}
+
 /** Full screen on the shared placard, big enough to hold up to a taxi window. */
 export function DriverCard({ stay, lang = 'ja', onClose }: { stay: Stay; lang?: keyof typeof DRIVER_ASK; onClose: () => void }) {
   const font = cjkFont(lang);
-  const hotel = stay.hotel_ja || stay.hotel || '';
-  // A driver reads the hotel whole: it breaks only at its spaces ("ハイアット /
-  // リージェンシー / 東京"), never with a small kana or ー first on a line, and
-  // steps down in size so its longest word fits the card (76px of frame).
+  const [hotel, hotelSub] = splitBracket(stay.hotel_ja || stay.hotel || '');
+  const address = stay.address_ja ?? '';
+  // A driver reads the hotel whole: it breaks only between words
+  // (cjkWords: "上海新天地 / 安达仕酒店", never "安达 / 仕"; a Japanese name
+  // typed with spaces at its spaces), never with a small kana, ー or closing
+  // punctuation first on a line. It is sized so its longest word fits the
+  // card (76px of frame), but never under 24px: past that it wraps instead.
   // Counted per character, wide (CJK) or not, so Latin names are sized safely too.
-  const longest = Math.max(1, ...hotel.split(/\s+/).map(w => [...w].length));
-  const strict: React.CSSProperties = { lineBreak: 'strict' };
+  const hotelWords = cjkWords(hotel, lang);
+  const subWords = hotelSub ? cjkWords(hotelSub, lang) : null;
+  const addressWords = cjkWords(address, lang);
+  const longest = longestWordChars(hotelWords, hotel);
+  const strict: React.CSSProperties = { lineBreak: 'strict', overflowWrap: 'anywhere' };
+  // Without the segmenter: the old rule, breaks only at spaces.
+  const keepAll: React.CSSProperties = hotelWords ? {} : { wordBreak: 'keep-all' };
   return (
     <Placard label={`Show to driver\u00a0· ${stay.place}`} seal={lang === 'zh-Hans' ? '车' : '車'} sealLang={lang} sealFont={font} onClose={onClose}>
       <div style={{ fontSize: 17, opacity: 0.7, fontFamily: font }} lang={lang}>{DRIVER_ASK[lang]}</div>
       <div lang={lang} style={{
-        fontFamily: font, fontWeight: 700, lineHeight: 1.25, ...strict, wordBreak: 'keep-all', overflowWrap: 'anywhere',
-        fontSize: `max(16px, min(clamp(30px, 9vw, 52px), calc((100vw - 76px) / ${longest})))`,
-      }}>{hotel}</div>
+        fontFamily: font, fontWeight: 700, lineHeight: 1.25, ...strict, ...keepAll, textWrap: 'balance',
+        fontSize: `max(24px, min(clamp(30px, 9vw, 52px), calc((100vw - 76px) / ${longest})))`,
+      }}>
+        {cjkWordSpans(hotel, hotelWords)}
+        {hotelSub && (
+          <span style={{ display: 'block', fontSize: '0.62em', lineHeight: 1.35, marginTop: 4, textWrap: 'balance', ...(subWords ? {} : { wordBreak: 'keep-all' }) }}>
+            {cjkWordSpans(hotelSub, subWords)}
+          </span>
+        )}
+      </div>
       <PlacardRule />
-      {/* An address has no spaces to break at, so it keeps the normal CJK breaks. */}
-      <div lang={lang} style={{ fontFamily: font, fontSize: 'clamp(22px, 6.5vw, 36px)', lineHeight: 1.45, ...strict }}>{keepNumbers(stay.address_ja ?? '')}</div>
+      {/* An address breaks between its words, its numbers whole with their unit
+          ("上海市 / 黄浦区 / 嵩山路 / 88号"). */}
+      <div lang={lang} style={{ fontFamily: font, fontSize: 'clamp(22px, 6.5vw, 36px)', lineHeight: 1.45, ...strict }}>{addressWords ? cjkWordSpans(address, addressWords) : keepNumbers(address)}</div>
       {stay.phone && (
         <div style={{ display: 'flex', gap: 10, alignItems: 'baseline' }}>
           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, letterSpacing: '0.16em', textTransform: 'uppercase', opacity: 0.45 }}>Tel</span>
