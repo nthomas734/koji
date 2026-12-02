@@ -3,7 +3,7 @@ import { Fragment } from 'react';
 import Link from 'next/link';
 import { GUIDE_PAGE, GUIDE_STRIP, SHARE, type GuideRow, type GuideSection } from '@/content/japan';
 import { getJapanData } from '@/lib/japan-data';
-import { count, hasLongWord, hueVars, tie } from '@/lib/japan';
+import { count, fill, hasLongWord, hueVars, tie } from '@/lib/japan';
 import { SectionStrip, ShareButtons, Speaker } from '@/components/japan/JapanBits';
 import { STUDY_GUIDE_180, homeScreen } from '../icon-data';
 
@@ -22,9 +22,12 @@ function Blanks({ s, whole = false }: { s: string; whole?: boolean }) {
   return <>{parts.map((p, i) => (/^_{2,}$/.test(p) ? <span key={i} className="bl">{p}</span> : whole ? <NoBreakHyphens key={i} s={p} /> : p))}</>;
 }
 
-function SpeakBtn({ say }: { say: string }) {
+/** `phrase` (the romaji) names the button for VoiceOver, so every row's
+ *  button is told apart; a `___` blank is read as "blank". */
+function SpeakBtn({ say, phrase }: { say: string; phrase: string }) {
+  const label = fill(GUIDE_PAGE.listen, { phrase: phrase.replace(/_{2,}/g, 'blank').replace(/\?$/, '') });
   return (
-    <button className="speak" type="button" data-say={say} aria-label={GUIDE_PAGE.listen}>
+    <button className="speak" type="button" data-say={say} aria-label={label}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M16.5 8.5a5 5 0 010 7" /></svg>
     </button>
   );
@@ -41,7 +44,7 @@ function Rows({ rows }: { rows: GuideRow[] }) {
             <span className="en"><span>{tie(r.en, 20)}</span><span className="nat" lang="ja"><Blanks s={r.ja} /></span></span>
             {r.use && <span className="use">{tie(r.use, 22)}</span>}
           </div>
-          <SpeakBtn say={r.ja} />
+          <SpeakBtn say={r.ja} phrase={r.ph} />
         </li>
       ))}
     </ul>
@@ -114,7 +117,7 @@ export default async function StudyGuidePage({ searchParams }: { searchParams?: 
                         <td className="pm">{p.reading}</td>
                         <td>{p.use}</td>
                         <td><span lang="ja">{p.exJa}</span> <span className="xr">({p.ex})</span></td>
-                        <td className="sp"><SpeakBtn say={p.exJa} /></td>
+                        <td className="sp"><SpeakBtn say={p.exJa} phrase={p.ex} /></td>
                       </tr>
                     ))}
                   </tbody>
@@ -126,7 +129,7 @@ export default async function StudyGuidePage({ searchParams }: { searchParams?: 
                       <span className="pm">{p.reading}</span>
                       <span className="pu">{p.use}</span>
                       <span className="px"><span className="ph2"><Blanks s={p.ex} whole /></span><span className="nat" lang="ja"><Blanks s={p.exJa} /></span></span>
-                      <SpeakBtn say={p.exJa} />
+                      <SpeakBtn say={p.exJa} phrase={p.ex} />
                     </li>
                   ))}
                 </ul>

@@ -2177,10 +2177,15 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
     const idx = compute();
     // Open on the current day unless the URL points somewhere specific
     const hash = window.location.hash.replace('#', '');
-    if (!TAB_HASHES[hash] && !hash.startsWith('day-') && !hash.startsWith('stop-') && idx > 0) {
+    if (!TAB_HASHES[hash] && !hash.startsWith('day-') && !hash.startsWith('stop-') && !hash.startsWith('stay-') && idx > 0) {
       pendingDay.current = idx;
     } else if (TAB_HASHES[hash]) {
       setActiveTabState(TAB_HASHES[hash]);
+    } else if (/^stay-\d+$/.test(hash)) {
+      // Back from the Japan map (#stay-N): land on that stay's heading once
+      // fonts and the sticky bar have laid out.
+      requestAnimationFrame(() => requestAnimationFrame(() =>
+        document.getElementById(hash)?.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior })));
     }
     // Recompute when the phone wakes up on a new day
     const onVisible = () => { if (document.visibilityState === 'visible') compute(); };
@@ -2678,7 +2683,7 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
               const timeline = all.map(st => (st.is_optional && isAdded(st) ? { ...st, added: true } : st));
               return (
               <Fragment key={day.id}>
-              {opens && stay && <StayHeading stay={stay} dress={dayDress(i)} firstNight={firstNight} />}
+              {opens && stay && <StayHeading stay={stay} dress={dayDress(i)} firstNight={firstNight} mapBack={`t:${trip.slug}${part ? `/${part.key}` : ''}`} />}
               <DayBlock
                 day={day}
                 stay={stay}

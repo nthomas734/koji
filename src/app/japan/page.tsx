@@ -202,7 +202,7 @@ export default async function JapanPage({ searchParams }: { searchParams?: Promi
                 <span className="more">{fill(FAVORITES_CARD.more, vals)}</span>
               </Link>
               <div className="allp">
-                <Link className="art" href="/japan/places" aria-hidden="true" tabIndex={-1}>
+                <Link className="art" href="/japan/places?back=guide" aria-hidden="true" tabIndex={-1}>
                   <i style={{ left: '12%', top: '30%', '--c': '#7A4A2A' } as React.CSSProperties}>☕</i>
                   <i style={{ left: '34%', top: '52%', '--c': '#C0391F' } as React.CSSProperties}>🍜</i>
                   <i style={{ left: '55%', top: '24%', '--c': '#9A5B00' } as React.CSSProperties}>⛩️</i>
@@ -220,7 +220,7 @@ export default async function JapanPage({ searchParams }: { searchParams?: Promi
                     ))}
                   </div>
                   <div className="acts">
-                    <Link className="act" href="/japan/places">{SAVED_CARD.explore}</Link>
+                    <Link className="act" href="/japan/places?back=guide">{SAVED_CARD.explore}</Link>
                     {ONE_MAP_URL
                       ? <a className="act" href={ONE_MAP_URL} target="_blank" rel="noopener noreferrer">{SAVED_CARD.oneMap} ›</a>
                       : <span className="act off">{SAVED_CARD.oneMap} <span className="tbc-tag">{SAVED_CARD.toCome}</span></span>}

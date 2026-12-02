@@ -573,7 +573,7 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
   // The choice is mirrored into the query string with replaceState, so a tab
   // iOS reloads (coming back from Google Maps) opens on the same list:
   //   ?from=c:Kyoto | p:<place slug> | me | japan  &walk=15|30|0
-  //   &kind=<group key> &sub=<kind> &q=<search> &towns=1
+  //   &kind=<group key> &sub=<kind> &q=<search> &towns=1  (&back= is kept as is)
   // Places go by a slug of their name, never an array index, and "me" never
   // stores where you are (the page asks for your location again). The plain
   // /japan/places, before any choice, is the ideas view.
@@ -624,6 +624,10 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
       if (st.q) p.push('q=' + encodeURIComponent(st.q));
       if (st.pc === 'Elsewhere' && !st.a.startsWith('p:')) p.push('towns=1');
     }
+    // Where the back link goes (?back=, MapBackLink) is not a choice made
+    // here: it rides along untouched, so a reload or a new filter keeps it.
+    const back = new URLSearchParams(window.location.search).get('back');
+    if (back) p.push('back=' + encodeURIComponent(back));
     // Dev only: keep the break-ui ?data= switch (src/lib/japan-data.ts).
     if (process.env.NODE_ENV === 'development') { const d = new URLSearchParams(window.location.search).get('data'); if (d) p.push('data=' + encodeURIComponent(d)); }
     const next = window.location.pathname + (p.length ? '?' + p.join('&') : '') + window.location.hash;
@@ -771,7 +775,7 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
         map.on('resize', () => layoutRef.current());
         setReady(true);
       });
-    })().catch(() => setMsg('The map couldn’t load. The list below still works.'));
+    })().catch(() => setMsg('The map couldn’t load. You can still browse the places list.'));
     return () => { gone = true; };
   }, [data]);
 
@@ -1302,7 +1306,11 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
                 <ul className="plist">{ng.top.map(rowEl)}</ul>
               </li>
             )) : <li className="empty">Nothing to eat, drink or see within this walk. Try a longer one.</li>)
-            : shown.length ? shown.map(rowEl) : data ? <li className="empty">Nothing here yet. Try a longer walk, or another kind.</li> : null}
+            : shown.length ? shown.map(rowEl)
+            // A search that finds nothing offers to clear just the search: the
+            // city, starting point, walk and kind stay as they were.
+            : data && dq ? <li className="empty">Nothing here matches “{dq}”.<button className="restart" type="button" onClick={() => { setZoomed(false); setSt(s => ({ ...s, q: '', sel: -1 })); }}>Clear search</button></li>
+            : data ? <li className="empty">Nothing here yet. Try a longer walk, or another kind.</li> : null}
           </ul>
         </div>
         <div className="ev-foot">

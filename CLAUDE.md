@@ -1223,6 +1223,15 @@ hotels.
   `ja` (tz Asia/Tokyo) ends with "Nathan’s Japan Map: places in <place> ›"
   linking `/japan/places?from=c:<stay.place>` (`StayHeading` in
   `Stays.tsx`), same tab, by town name only, never the hotel.
+- **The back link** (`MapBackLink`, 2026-12-02) reads `back=` and says where
+  it goes: `guide` (‹ Japan, also the default for a bare or shared link and
+  anything that doesn't parse), `fav` (‹ Favorites), or
+  `t:<slug>[/<part>]@<stay id>` (‹ Itinerary, back to that trip or part page
+  at `#stay-<id>`; `TripView` scrolls there instead of to today). `mapBack()`
+  in `src/lib/japan.ts` builds the href from the matched pieces only, so the
+  value can never send anyone off koji. The query-string writer in
+  `PlacesApp` carries `back` along unchanged. The page stays static, so the
+  link is read in the browser and is hidden until then.
 - **Phone layout and the place card**: below the 900px container, once
   anything is chosen the controls fold into one line ("Restaurants · 15 min
   walk / from Gion, Kyoto", "Change") so the list starts right under the map;

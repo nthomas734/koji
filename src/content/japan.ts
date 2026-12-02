@@ -972,7 +972,9 @@ export interface PlacesPick {
 export const PLACES_PAGE = {
   title: 'Nathan’s Japan Map',
   line: '{places} places we saved in Japan. Pick where you’re starting from and see what’s a nice walk away.',
-  back: '‹ Favorites',
+  /** The back link, by where the map was opened from (?back=, MapBackLink). A
+   *  link with no origin, or a shared one, goes to the guide. */
+  back: { trip: '‹ Itinerary', guide: '‹ Japan', fav: '‹ Favorites' },
   ideas: 'Ideas to start with',
   startOver: 'Start over',
   startFrom: 'Start from',
@@ -1003,7 +1005,8 @@ export const GUIDE_PAGE = {
   title: 'Japanese study guide',
   line: 'The phrases for a trip, with how to say each one and when to use it. Greetings, restaurants, shopping, hotels, trains and cafés, then numbers and a little grammar. Even a handful of basic phrases makes the trip better: it’s easier to ask for what you need, people appreciate the effort, and you can be polite.',
   hear: 'What you might hear',
-  listen: 'Hear it in Japanese',
+  /** The speaker button's label, so each one is told apart: `{phrase}` is the row's romaji. */
+  listen: 'Hear {phrase} in Japanese',
   order: { lead: 'Basic order', parts: ['Subject', 'Particle', 'Information', 'Verb'], after: 'The verb almost always comes last.', example: 'Example' },
   particleHead: ['Particle', 'Written', 'Pronounced', 'Use', 'Example'],
 };
@@ -1044,7 +1047,7 @@ export const GUIDE_SECTIONS: GuideSection[] =
       },
       {
         "ph": "Ohayō Gozaimasu",
-        "pr": "oh-hah-yoh",
+        "pr": "oh-hah-yoh goh-zah-ee-mas",
         "use": "Polite; use just おはよう (Ohayō) for casual situations.",
         "en": "Good morning",
         "ja": "おはようございます"
