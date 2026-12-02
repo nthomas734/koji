@@ -1005,7 +1005,8 @@ export const GUIDE_PAGE = {
   title: 'Japanese study guide',
   line: 'The phrases for a trip, with how to say each one and when to use it. Greetings, restaurants, shopping, hotels, trains and cafés, then numbers and a little grammar. Even a handful of basic phrases makes the trip better: it’s easier to ask for what you need, people appreciate the effort, and you can be polite.',
   hear: 'What you might hear',
-  listen: 'Hear it in Japanese',
+  /** The speaker button's label, so each one is told apart: `{phrase}` is the row's romaji. */
+  listen: 'Hear {phrase} in Japanese',
   order: { lead: 'Basic order', parts: ['Subject', 'Particle', 'Information', 'Verb'], after: 'The verb almost always comes last.', example: 'Example' },
   particleHead: ['Particle', 'Written', 'Pronounced', 'Use', 'Example'],
 };
