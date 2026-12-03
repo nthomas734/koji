@@ -1255,6 +1255,24 @@ hotels.
   value can never send anyone off koji. The query-string writer in
   `PlacesApp` carries `back` along unchanged. The page stays static, so the
   link is read in the browser and is hidden until then.
+- **Near me from the trip page** (2026-12-02): today's day header on a day
+  whose zone is Asia/Tokyo (`dressFor(day.tz || trip.tz) === 'ja'`, as the
+  stay heading's link) carries a "Near me ›" pill under the weather, and the
+  same words before the weather in the folded row. It links
+  `nearMeHref('t:<slug>[/<part>]')` (`lib/japan.ts`): `from=me&walk=15`, no
+  stay id, so "‹ Itinerary" lands back on today. Today is `todayIdx`, which
+  is only set on the client after mount, so the server HTML never has the
+  link; `?now=<YYYY-MM-DD>T<HH:MM>` (lib/now) shows it ahead of time. The visible pill is
+  small and `.hit-44` (globals.css) gives it a 44px tap box; under 260px the
+  folded copy goes (`.fold-near`). At 393px it added no height on any day
+  checked: the left column is always taller than the two pills.
+- **Arriving on `from=me`**: until the phone answers, the list is replaced
+  by "Finding where you are…" (no heading, fold line "Near you"). A refused
+  permission keeps "Location is off, so pick a place to start from
+  instead."; a timeout or no fix says "Couldn’t find where you are." with
+  Try again. Near you with nothing in 15 minutes offers "Try a 30-minute
+  walk" (the same change as the A longer wander button); nothing in 30 says
+  so and offers "Pick a city", which opens the folded controls.
 - **Phone layout and the place card**: below the 900px container, once
   anything is chosen the controls fold into one line ("Restaurants · 15 min
   walk / from Gion, Kyoto", "Change") so the list starts right under the map;
