@@ -414,6 +414,11 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
   const [mh, setMh] = useState(260);
   const [allSpots, setAllSpots] = useState(false); // E1: the grid shows every starting place
   const [open, setOpen] = useState(false); // A1: the folded controls, opened by "Change"
+  // Arriving on ?from=me: no list until the phone says where it is (or can't).
+  const [finding, setFinding] = useState(false);
+  const findCold = useRef(false);
+  // The location timed out or wasn't available (not refused): offer to ask again.
+  const [retry, setRetry] = useState(false);
 
   useEffect(() => {
     let gone = false;
@@ -554,11 +559,17 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
   const listRef = useRef<HTMLUListElement>(null);
   const lhRef = useRef<HTMLParagraphElement>(null);
 
-  function nearMe(done?: () => void) {
+  /** `cold`: the page opened on ?from=me, so it shows "Finding where you are…"
+   *  instead of the all-of-Japan list while it waits. */
+  function nearMe(done?: () => void, cold = false) {
     setMsg('');
-    if (!navigator.geolocation) { setMsg('This browser can’t share your location.'); done?.(); return; }
+    setRetry(false);
+    findCold.current = cold;
+    if (cold) setFinding(true);
+    const end = () => { setFinding(false); done?.(); };
+    if (!navigator.geolocation) { setMsg('This browser can’t share your location.'); end(); return; }
     navigator.geolocation.getCurrentPosition(pos => {
-      done?.();
+      end();
       const la = pos.coords.latitude, lo = pos.coords.longitude;
       let best: { d: number; c: string } | null = null;
       for (const r of PL) { const d = dist(la, lo, r[1], r[2]); if (!best || d < best.d) best = { d, c: r[7] }; }
@@ -566,7 +577,13 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
       const city = best.c;
       setZoomed(false);
       setSt(s => ({ ...s, me: [la, lo], meCity: city, pc: city, cut: s.cut || 15, a: 'me', started: true, local: true, sel: -1 }));
-    }, () => { done?.(); setMsg('Location is off, so pick a place to start from instead.'); }, { timeout: 10000 });
+    }, err => {
+      end();
+      // Refused is one thing; a timeout or no fix is another, worth a retry.
+      if (err.code === err.PERMISSION_DENIED) { setMsg('Location is off, so pick a place to start from instead.'); return; }
+      setMsg('Couldn’t find where you are.');
+      setRetry(true);
+    }, { timeout: 10000 });
   }
 
   // ── where you were, in the address ────────────────────────────────────────
@@ -599,7 +616,7 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
     const base = { g, k, q: p.get('q') ?? '', started: true, sel: -1 };
     if (from === 'me') {
       setSt(s => ({ ...s, ...base, cut: cut || 15 }));
-      nearMe(() => { holdUrl.current = false; });
+      nearMe(() => { holdUrl.current = false; }, true);
       return;
     }
     holdUrl.current = false;
@@ -1072,6 +1089,7 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
     : A.kind === 'place' ? `from ${A.label}${fromCity}` : '';
   if (A.id === 'me' && !kindName) { foldTitle = 'Near you'; foldWalk = st.cut === 30 ? 'within a 30 min wander' : st.cut ? `within a ${st.cut} min walk` : foldWalk; }
   if (st.q) foldFrom = [foldFrom, `matching “${st.q}”`].filter(Boolean).join(', ');
+  if (finding) { foldTitle = 'Near you'; foldWalk = st.cut === 30 ? 'within a 30 min wander' : `within a ${st.cut || 15} min walk`; foldFrom = ''; }
   const foldGi = st.g === -2 ? (sightIdx[0] ?? 4) : st.g;
   const foldEmoji = st.g === -2 ? '⛩️' : st.k && KIND_EMOJI[st.k] ? KIND_EMOJI[st.k] : GROUP_EMOJI[st.g];
 
@@ -1121,7 +1139,7 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
   // the place card. In full screen they stack above the summary bar.
   const mapLower = <>
     {A.kind === 'place' && !cardRow && <span className="startlab" aria-hidden="true">{A.id === 'me' ? 'You’re here' : `Starting from ${A.label}`}</span>}
-    <p className={msg ? 'msg on' : 'msg'} role="status">{msg}</p>
+    <p className={msg ? 'msg on' : 'msg'} role="status">{msg}{msg && retry && <button className="restart" type="button" onClick={() => nearMe(undefined, findCold.current)}>Try again</button>}</p>
     {cardRow && (() => {
       const m = cardX ? Math.round(cardX.d / WALK_M_PER_MIN) : 0;
       const where = walking && cardX
@@ -1297,15 +1315,22 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
           {st.started && <button className="restart" type="button" onClick={() => { setMsg(''); setZoomed(false); setOpen(false); setSt(START); if (scroller.current) scroller.current.scrollTop = 0; }}>{copy.startOver}</button>}
           </div>
 
-          <p className="lh" ref={lhRef}>{data ? <><span className="long">{heading}</span><span className="short">{count(shown.length, 'place')}</span></> : ' '}</p>
-          <p className="lh-note">{data ? note : ''}</p>
+          <p className="lh" ref={lhRef}>{data && !finding ? <><span className="long">{heading}</span><span className="short">{count(shown.length, 'place')}</span></> : ' '}</p>
+          <p className="lh-note">{data && !finding ? note : ''}</p>
           <ul className="plist" ref={listRef} onMouseOver={onListHover}>
-            {nearGroups ? (nearGroups.length ? nearGroups.map(ng => (
+            {finding ? <li className="empty" role="status">Finding where you are…</li>
+            : nearGroups ? (nearGroups.length ? nearGroups.map(ng => (
               <li key={ng.title} className="grp">
                 <h4>{ng.title} {ng.n > ng.top.length && <button type="button" className="more" onClick={() => go({ g: ng.g, k: null })}>More ({num(ng.n)}) ›</button>}</h4>
                 <ul className="plist">{ng.top.map(rowEl)}</ul>
               </li>
-            )) : <li className="empty">Nothing to eat, drink or see within this walk. Try a longer one.</li>)
+            )) : A.id === 'me' && st.cut === 15
+              // Near you, nothing within 15 minutes: one step out, as the
+              // "A longer wander" button does.
+              ? <li className="empty">Nothing to eat, drink or see within a 15-minute walk.<button className="restart" type="button" onClick={() => go({ cut: 30, started: true })}>Try a 30-minute walk</button></li>
+              : A.id === 'me' && st.cut === 30
+              ? <li className="empty">Nothing to eat, drink or see within a 30-minute walk.<button className="restart" type="button" onClick={() => { setOpen(true); if (scroller.current) scroller.current.scrollTop = 0; }}>Pick a city</button></li>
+              : <li className="empty">Nothing to eat, drink or see within this walk. Try a longer one.</li>)
             : shown.length ? shown.map(rowEl)
             // A search that finds nothing offers to clear just the search: the
             // city, starting point, walk and kind stay as they were.

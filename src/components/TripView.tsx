@@ -43,6 +43,7 @@ import { CORNER_ROOM, ReservedCorner, ReservedProvider, useReserved } from '@/co
 import { MaybeCard, MaybeRunHead, RemoveFromPlan, StayHeading, StaysStrip, stayForDate, stayTone } from '@/components/Stays';
 import { LIGHT_TAB_CREAM, heroIsLight, themeInk } from '@/lib/stayColors';
 import { emergencyRows } from '@/lib/emergency';
+import { nearMeHref } from '@/lib/japan';
 
 // ── THEME ───────────────────────────────────────────────────────────────────
 const THEMES: Record<string, { bg: string; fg: string }> = {
@@ -1160,7 +1161,10 @@ function DayBlock({
   stopDress = null,
   dawn = false,
   checkIn = null,
+  nearMe = null,
 }: {
+  /** Today on a Japan day only: the saved-places map on Near me (nearMeHref). */
+  nearMe?: string | null;
   /** The day before ended on a night train: its first stop gets a sunrise. */
   dawn?: boolean;
   /** The day a stay opens: its first check-in stop gets the night-band card. */
@@ -1349,6 +1353,13 @@ function DayBlock({
                 <span className="fold-today-label">today</span>
               </button>
             )}
+            {nearMe && (
+              <a href={nearMe} className="tap hit-44 fold-near" onClick={e => e.stopPropagation()} style={{
+                flexShrink: 0, fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--ink-2)', whiteSpace: 'nowrap',
+              }}>
+                Near me{'\u00a0'}›
+              </a>
+            )}
             {foldedWeather}
             <span aria-hidden style={{
               width: 7, height: 7, flexShrink: 0,
@@ -1440,7 +1451,31 @@ function DayBlock({
                 </div>
               )}
             </div>
-            {weatherPill && <span style={{ marginTop: 2, display: 'inline-flex' }}>{weatherPill}</span>}
+            {/* Today on a Japan day, "Near me" sits under the weather in the
+                same pill shape: the left column is always taller than the
+                two, so the header keeps its height. */}
+            {(weatherPill || nearMe) && (
+              <span style={{ marginTop: 2, display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
+                {weatherPill}
+                {nearMe && (
+                  <a href={nearMe} className="tap hit-44" style={{
+                    flexShrink: 0,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 11,
+                    color: 'var(--ink-2)',
+                    background: 'var(--surface)',
+                    border: '0.5px solid var(--border)',
+                    borderRadius: 999,
+                    padding: '3px 9px',
+                    whiteSpace: 'nowrap',
+                  }}>
+                    Near me{'\u00a0'}›
+                  </a>
+                )}
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -2463,6 +2498,8 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
   const tripActive = todayIdx >= 0;
   // How tall the weather pill came out, for the next load's shimmer (lib/hold.ts)
   const pageKey = part ? `${trip.slug}/${part.key}` : trip.slug;
+  // This page as the Japan map's back value (mapBack in lib/japan).
+  const mapBackTo = `t:${pageKey}`;
   const wxRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!weatherLoading && wxRef.current) rememberHeight(pageKey, 'w', wxRef.current.getBoundingClientRect().height);
@@ -2686,7 +2723,7 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
               const timeline = all.map(st => (st.is_optional && isAdded(st) ? { ...st, added: true } : st));
               return (
               <Fragment key={day.id}>
-              {opens && stay && <StayHeading stay={stay} dress={dayDress(i)} firstNight={firstNight} mapBack={`t:${trip.slug}${part ? `/${part.key}` : ''}`} />}
+              {opens && stay && <StayHeading stay={stay} dress={dayDress(i)} firstNight={firstNight} mapBack={mapBackTo} />}
               <DayBlock
                 day={day}
                 stay={stay}
@@ -2737,6 +2774,9 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
                 dayTotal={days.length}
                 themeColor={theme}
                 isToday={i === todayIdx}
+                // The saved-places map is Japan only: a day on Tokyo time
+                // (dressFor, as the stay heading's map link), and only today.
+                nearMe={i === todayIdx && dayDress(i) === 'ja' ? nearMeHref(mapBackTo) : null}
                 nowMin={i === todayIdx ? nowMin : null}
                 showToday={tripActive && i !== todayIdx}
                 onToday={goToday}

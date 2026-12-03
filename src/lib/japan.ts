@@ -64,6 +64,13 @@ export function mapBack(v: string | null | undefined): MapBack | null {
   return { to: 'trip', href: `/trips/${m[1]}${m[2] ? `/${m[2]}` : ''}${m[3] ? `#stay-${m[3]}` : ''}` };
 }
 
+/** The map opened on Near me with the 15 minute walk, its back link going to
+ *  `back` (a value mapBack reads: "t:<slug>" or "t:<slug>/<part>"). Today's
+ *  day header on a Japan trip links here. */
+export function nearMeHref(back: string): string {
+  return `/japan/places?from=me&walk=15&back=${encodeURIComponent(back)}`;
+}
+
 /** "{fav} favorites" → "52 favorites". */
 export function fill(s: string, vals: Record<string, string | number>): string {
   return s.replace(/\{(\w+)\}/g, (_, k) => String(vals[k] ?? ''));
