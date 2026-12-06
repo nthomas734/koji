@@ -80,7 +80,8 @@ export const FAVORITE_PHOTOS: Record<string, JapanPhoto> = {
   // Added with the four new favorites (2026-12-06).
   'Tokyo Tower': P('tokyo-tower', 'Tokyo Tower at sunrise', 1067, 1600, '50% 40%'),
   // The keep sits in the top of this tall frame: keep it whole.
-  'Osaka Castle': P('osaka-castle', 'Osaka Castle', 1038, 1600, '50% 10%'),
+  // The frame through the branches, from his prints (his pick, 2026-12-06).
+  'Osaka Castle': P('osaka-castle-branches', 'Osaka Castle through bare branches', 1280, 1600, '50% 38%'),
 };
 
 /** A favorite's photo by exact name. Names in japan.ts may carry a no-break
