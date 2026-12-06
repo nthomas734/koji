@@ -58,6 +58,13 @@ export interface Trip {
   dinner_choosers?: Record<string, string>;
   /** Shareable slices of the trip; /trips/<slug>/<key> shows only those dates. */
   parts?: TripPart[];
+  /** On: once the trip is over, its link opens on the family version
+   *  (FinishedTrip). Null/false: the trip page is unchanged. */
+  finished_view?: boolean | null;
+  /** The photo album, a link out; null hides the album button. */
+  album_url?:  string | null;
+  /** The planner version's name. Set: /trips/<slug>/plan is public. Null: owner only. */
+  plan_title?: string | null;
 }
 
 export interface TripPart {
