@@ -884,6 +884,15 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 .jp-root .fav .pl.ph > .bd { grid-row: 2 / span 3; }
 .jp-root .fav .mlist li.ph { padding-top: 8px; }
 .jp-root .fav .mlist .pin { margin-bottom: 6px; border-radius: 8px; }
+/* A city with one or two photos (.solo): the photographed places come first in
+   the markup for the desktop columns, so on one column a flex column and each
+   row's `order` put the list back in its written order. */
+.jp-root .fav .places.solo { display: flex; flex-direction: column; }
+.jp-root .fav .places.solo > .pl:first-child { border-top: 1px solid var(--border); }
+.jp-root .fav .places.solo > .pl.first { border-top: 0; }
+/* Day trips: a small square beside each, like the city tiles up top. */
+.jp-root .dlist li.ph { display: grid; grid-template-columns: 56px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 11px; padding: 7px 0; }
+.jp-root .dlist .dth { grid-row: 1 / span 2; display: block; width: 56px; height: 56px; object-fit: cover; border-radius: 8px; margin-top: 2px; background: var(--border); }
 
 @container kp (min-width: 900px) {
   /* Desktop: the card shares a row with the Japanese column, and nine photo
@@ -906,6 +915,13 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
   .jp-root .fav .pin { display: none; }
   .jp-root .fav .pl.ph > .bd { grid-row: 1 / span 3; }
   .jp-root .fav .mlist li.ph { padding-top: 3px; }
+  /* One or two photos: no row above. Each photo heads a column, whole column
+     wide, with its own place under it and the rest of the list beside it. */
+  .jp-root .fav .places.solo { display: block; }
+  .jp-root .fav .places.solo > .pl:first-child { border-top: 0; }
+  .jp-root .fav .places.solo .pin { display: block; margin: 5px 0 10px; }
+  .jp-root .fav .places.solo .pl.ph > .bd { grid-row: 2 / span 3; }
+  .jp-root .fav .places.solo > .pl.brk { break-before: column; }
   /* No scroll container here: a sideways-scrolling box under the pointer was
      catching the page's own scroll. */
   .jp-root .fav .frow { display: flex; gap: 8px; margin: 10px 0 8px; max-width: calc(var(--R) * 320px + 40px); }

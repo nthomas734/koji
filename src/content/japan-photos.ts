@@ -44,6 +44,7 @@ export const CITY_PHOTOS: Record<string, JapanPhoto> = {
  *  kept here for when day trips get photos again. */
 export const DAY_TRIP_PHOTOS: Record<string, JapanPhoto> = {
   'Kamakura and Enoshima': P('kamakura-great-buddha', 'The Great Buddha at Kamakura', 1067, 1600),
+  Kawagoe: P('kawagoe-warehouse', 'A cyclist passing an old rusted warehouse in Kawagoe', 1600, 1067, '52% 50%'),
   Koganei: P('koganei-park-blossoms', 'Cherry blossoms in Koganei Park', 1067, 1600),
   Hiroshima: P('hiroshima-dome', 'The Atomic Bomb Dome across the river', 1067, 1600),
   Dazaifu: P('dazaifu-iris-pond', 'An iris pond and wooden bridges at Dazaifu', 1600, 1067),
@@ -104,6 +105,11 @@ export function photoProps(p: JapanPhoto, eager = false) {
 /** The whole photo at its own shape, for the city's row on /japan/favorites:
  *  no crop, so no object-position. Width and height give the box its shape
  *  before the file loads. */
+/** A day trip's photo, by exact name. */
+export function dayTripPhoto(name: string): JapanPhoto | undefined {
+  return DAY_TRIP_PHOTOS[name.replace(/\u00a0/g, ' ')];
+}
+
 export function wholePhotoProps(p: JapanPhoto) {
   return {
     src: p.src, alt: p.alt, width: p.w, height: p.h,
