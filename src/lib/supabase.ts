@@ -105,6 +105,22 @@ export interface Day {
   stops?:         Stop[];
 }
 
+/** A photo on a stop, finished trips only (koji_photos, getStopPhotos). Only
+ *  these fields reach the page: never the frame time or the table's id. */
+export interface StopPhoto {
+  /** The 900px copy, for the card. */
+  src:    string;
+  /** The 2000px copy, for the tap-to-open view. */
+  large:  string;
+  width:  number;
+  height: number;
+  /** CSS object-position for a crop; null = centre. */
+  focus:  string | null;
+  alt:    string;
+  /** Scenery only (no people): may show on the planner version. */
+  planner: boolean;
+}
+
 export interface Stop {
   id:          number;
   day_id:      number;
@@ -163,6 +179,8 @@ export interface Stop {
   hop_mode?:      HopMode | null;
   hop_line?:      string | null;
   line_color?:    string | null;
+  /** Finished trips only, attached on the server (lib/finished). */
+  photos?:        StopPhoto[];
 }
 
 export type HopMode = 'train' | 'metro' | 'bus' | 'taxi' | 'car' | 'walk' | 'boat';
@@ -637,6 +655,37 @@ export async function getReservedFlags(stopIds: number[]): Promise<Record<number
     }
   } catch {
     return {};
+  }
+  return out;
+}
+
+// ── STOP PHOTOS ─────────────────────────────────────────────────────────────
+// koji_photos (sql/2026-12-06-koji-stop-photos.sql) is RLS on with no
+// policies, so it is read here with the service key and only the public
+// fields go on. Finished trips only: the pages call this behind showFinished.
+const PHOTO_BASE = `${url}/storage/v1/object/public/koji-photos/`;
+
+export async function getStopPhotos(tripId: number): Promise<Map<number, StopPhoto[]>> {
+  const out = new Map<number, StopPhoto[]>();
+  if (!process.env.SUPABASE_SERVICE_KEY) return out;
+  try {
+    const { data, error } = await supabaseAdmin()
+      .from('koji_photos')
+      .select('stop_id, title, storage_path, width, height, focus, sort_order, on_planner')
+      .eq('trip_id', tripId)
+      .not('stop_id', 'is', null)
+      .order('sort_order');
+    if (error || !data) return out;
+    for (const r of data as { stop_id: number; title: string | null; storage_path: string; width: number; height: number; focus: string | null; on_planner: boolean }[]) {
+      const large = PHOTO_BASE + r.storage_path;
+      const photo: StopPhoto = {
+        src: large.replace('/2000/', '/900/'), large,
+        width: r.width, height: r.height, focus: r.focus, alt: r.title ?? '', planner: r.on_planner,
+      };
+      out.set(r.stop_id, [...(out.get(r.stop_id) ?? []), photo]);
+    }
+  } catch {
+    return new Map();
   }
   return out;
 }

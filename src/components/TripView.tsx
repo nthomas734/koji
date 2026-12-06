@@ -46,6 +46,7 @@ import { emergencyRows } from '@/lib/emergency';
 import { nearMeHref } from '@/lib/japan';
 import { FinishedProvider, firstMapsUrl, useFinished, type Finished } from '@/components/FinishedContext';
 import { FinishedPlaces } from '@/components/FinishedPlaces';
+import { StopPhotos } from '@/components/StopPhotos';
 
 // ── THEME ───────────────────────────────────────────────────────────────────
 const THEMES: Record<string, { bg: string; fg: string }> = {
@@ -989,6 +990,10 @@ function StopRow({ stop, stamp, footer, accent, tz, dress = null, dawn = false, 
         borderRadius: 4,
         opacity: faded ? 0.4 : 1,
       }} />
+      {/* A finished trip's photos run edge to edge across the top (StopPhotos). */}
+      {stop.photos?.length ? (
+        <StopPhotos photos={stop.photos} style={{ gridColumn: '1 / -1', margin: '-12px -14px 4px -18px', position: 'relative', zIndex: 1 }} />
+      ) : null}
       {reserved && <ReservedCorner flag={reserved} />}
       <div style={{ minWidth: 0 }}>
         {/* With a reserved corner the meta row stops short of it; the title below already clears it. */}
@@ -1203,6 +1208,7 @@ function DayBlock({
 }) {
   const { headline, subtitle } = parseDayLabel(day.label);
   const all = stops ?? day.stops ?? [];
+  const basedAt = useFinished()?.mode === 'plan';
   // Un-added maybes are placed by kind (review G): a day swap goes to the top,
   // an "instead" goes right under the stop it replaces, an extra stays in time
   // order. Once added to the plan, a stop is just a stop.
@@ -1453,6 +1459,14 @@ function DayBlock({
                   textWrap: 'balance',
                 }}>
                   {tieLabel(subtitle)}
+                </div>
+              )}
+              {basedAt && stay?.hotel && (
+                // The planner version: where the day starts and ends, linked.
+                <div style={{ marginTop: 4, fontSize: 13, color: 'var(--ink-3)', lineHeight: 1.4 }}>
+                  Based at{' '}
+                  <a href={mapsSearchUrl(stay.hotel_query || [stay.hotel, stay.place].join(' '))} target="_blank" rel="noopener noreferrer"
+                    style={{ color: 'var(--ink-2)', textDecoration: 'none', borderBottom: '1px solid var(--border-mid)' }}>{stay.hotel}</a>
                 </div>
               )}
             </div>

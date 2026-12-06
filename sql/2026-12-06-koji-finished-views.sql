@@ -11,7 +11,7 @@
 --                           London"). Setting it turns /trips/<slug>/plan on for
 --                           everyone; null keeps that page owner-only.
 --
--- The code is src/lib/finished.ts and src/components/FinishedTrip.tsx.
+-- The code is src/lib/finished.ts and TripView (the finished prop).
 alter table public.koji_trips
   add column if not exists finished_view boolean,
   add column if not exists album_url text,

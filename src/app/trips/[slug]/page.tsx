@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { getTripBySlug, getTripSlugs } from '@/lib/supabase';
+import { getStopPhotos, getTripBySlug, getTripSlugs } from '@/lib/supabase';
 import { TripView } from '@/components/TripView';
 import { familyDays, showFinished } from '@/lib/finished';
 import { wholeTripStays } from '@/lib/parts';
@@ -33,7 +33,7 @@ export default async function TripPage({
   // options nobody took, shortlists, logistics, bookings or clock times.
   if (showFinished(trip)) {
     return (
-      <TripView trip={trip} logistics={[]} days={familyDays(days)} stays={stays}
+      <TripView trip={trip} logistics={[]} days={familyDays(days, await getStopPhotos(trip.id))} stays={stays}
         finished={{ mode: 'family', planOpen: !!trip.plan_title, albumUrl: trip.album_url ?? null }} />
     );
   }

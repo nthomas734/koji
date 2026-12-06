@@ -13,6 +13,7 @@ import { useAppleMaps } from './MapsContext';
 import { ReservedChip, useReserved } from './Reserved';
 import { WhoChip } from './WhoChip';
 import { useFinished } from './FinishedContext';
+import { StopPhotos } from './StopPhotos';
 
 // ── THE CHECK-IN CARD (night band) ──────────────────────────────────────────
 // The first hotel check-in of each stay. A band runs from dusk on the left,
@@ -113,6 +114,7 @@ export function CheckInCard({ stop, checkIn, bodyHtml, dirHref, dress, stamp, fo
           <Moon style={{ display: 'block', color: NIGHT.parch }} />
         </span>
       </div>
+      {stop.photos?.length ? <StopPhotos photos={stop.photos} /> : null}
       <div>
         <div style={{ padding: '10px 14px 0 18px', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>

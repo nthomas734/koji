@@ -4,7 +4,7 @@
 // trips". Pure helpers, safe for server and client: no Supabase import.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import type { Day, Stay, Stop, Trip } from './supabase';
+import type { Day, Stay, Stop, StopPhoto, Trip } from './supabase';
 
 /** The trip has `finished_view` on and its last day is more than a day behind
  *  the server's UTC date, so it is over everywhere on earth. Server side, like
@@ -168,13 +168,18 @@ const TICKET_FIELDS = ['from_name', 'to_name', 'from_local', 'to_local', 'arrive
 /** The family version: what happened. No flights, no options nobody took, no
  *  open shortlists; clock times soften ("2:25pm" → "afternoon") and travel
  *  legs lose their tickets, so nothing reads like a booking. */
-export function familyDays(days: Day[]): Day[] {
+/** Up to three frames on a stop, as the mockup draws them. */
+const FRAMES = 3;
+
+export function familyDays(days: Day[], photos: Map<number, StopPhoto[]> = new Map()): Day[] {
   return days.map(day => ({
     ...day,
     stops: (day.stops ?? []).filter(tookPlace).map(stop => {
       // Its own words, less the sentences about places nobody went to.
       const s: Stop = { ...stop, time_label: softTime(stop.time_label), body_md: visitedText(stop.body_md), alert_md: null };
       for (const k of TICKET_FIELDS) (s as unknown as Record<string, unknown>)[k] = null;
+      const mine = photos.get(stop.id);
+      if (mine?.length) s.photos = mine.slice(0, FRAMES);
       return s;
     }),
   }));
@@ -212,28 +217,42 @@ export function withoutNames(text: string, names: string[]): string {
 }
 
 /** The planner version: the itinerary as it ran, for someone else. No flights
- *  (numbers) and no who; options stay, marked as the dashed maybes they were.
- *  Each day is "A Saturday - Stroud market…": the weekday, never the date. */
-export function planDays(days: Day[], stays: Stay[], dateStart: string | null): Day[] {
+ *  (numbers) and no who; options stay, marked as the dashed maybes they were,
+ *  and an open dinner shortlist becomes one of them ("dinner ideas"). Days
+ *  left empty at either end (the flights) go, so the count is the trip on the
+ *  ground. Each day is "A Saturday - Stroud market…": the weekday, never the
+ *  date. Photos: scenery only, up to three a stop. */
+export function planShape(trip: Trip, days: Day[], stays: Stay[], photos: Map<number, StopPhoto[]> = new Map()): { trip: Trip; days: Day[]; stays: Stay[] } {
   const names = travellerNames(days, stays);
-  return days.map((day, i) => {
+  const shaped = days.map((day, i) => {
     const head = withoutNames(dayHeadline(day.label), names);
-    const lead = dateStart ? `A ${weekdayName(dateOfDay(dateStart, i))}` : `Day ${i + 1}`;
+    const lead = trip.date_start ? `A ${weekdayName(dateOfDay(trip.date_start, i))}` : `Day ${i + 1}`;
     return {
       ...day,
       label: head && head !== day.label ? `${lead} - ${head}` : lead,
-      stops: (day.stops ?? []).filter(plannerStop).map(stop => ({
-        ...stop, who: null, alert_md: null, title: withoutNames(stop.title, names),
-      })),
+      stops: (day.stops ?? []).filter(plannerStop).map(stop => {
+        const s: Stop = { ...stop, who: null, alert_md: null, title: withoutNames(stop.title, names) };
+        if (isShortlist(stop) && !stop.is_optional) Object.assign(s, { is_optional: true, added: false, maybe_kind: 'extra', maybe_head: 'dinner ideas' });
+        const scenery = (photos.get(stop.id) ?? []).filter(p => p.planner);
+        if (scenery.length) s.photos = scenery.slice(0, FRAMES);
+        return s;
+      }),
     };
   });
-}
-
-/** The planner's trip: named by plan_title, the subtitle a length, not a date. */
-export function planTrip(trip: Trip, days: Day[]): Trip {
-  return { ...trip, title: trip.plan_title || 'Untitled plan', subtitle: `${days.length} days` };
-}
-
-export function planStays(stays: Stay[]): Stay[] {
-  return stays.map(s => ({ ...s, who: null }));
+  let first = 0, last = shaped.length - 1;
+  while (first < last && !shaped[first].stops.length) first++;
+  while (last > first && !shaped[last].stops.length) last--;
+  const kept = shaped.slice(first, last + 1);
+  const start = trip.date_start ? dateOfDay(trip.date_start, first) : null;
+  return {
+    trip: {
+      ...trip,
+      title: trip.plan_title || 'Untitled plan',
+      subtitle: `${kept.length} days`,
+      date_start: start,
+      date_end: start ? dateOfDay(start, kept.length - 1) : trip.date_end,
+    },
+    days: kept,
+    stays: stays.map(s => ({ ...s, who: null })),
+  };
 }
