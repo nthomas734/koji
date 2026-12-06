@@ -57,13 +57,15 @@ export function SectionStrip({ items, className, label }: {
   );
 }
 
-/** "How to use our trips": shut on phones until tapped; always open on desktop (CSS). */
-export function NoteToggle({ open: openLabel, close, children, lead }: {
-  open: string; close: string; lead: string; children: React.ReactNode;
+/** "How to use our trips": shut on every screen until tapped. `ctx` says
+ *  whose trips these are, for someone opening the page cold. */
+export function NoteToggle({ open: openLabel, close, children, ctx, lead }: {
+  open: string; close: string; ctx?: string; lead: string; children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <div className={open ? 'howwe open' : 'howwe'} id="note">
+      {ctx && <p className="ctx-who">{ctx}</p>}
       <p className="lead">{lead}</p>
       <button className="hw-toggle" type="button" aria-expanded={open} aria-controls="hw-body" onClick={() => setOpen(o => !o)}>
         {open ? close : openLabel}

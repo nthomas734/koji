@@ -150,7 +150,7 @@ export default async function JapanPage({ searchParams }: { searchParams?: Promi
 
         <section className="s-trips">
           <h2 className="mark" id="trips" style={{ '--sc': 'var(--s-trips)' } as React.CSSProperties}>{SECTIONS[0].title}</h2>
-          <NoteToggle lead={NOTE.lead} open={NOTE.open} close={NOTE.close}>
+          <NoteToggle ctx={NOTE.ctx} lead={NOTE.lead} open={NOTE.open} close={NOTE.close}>
             <div className="parts">
               {NOTE.parts.map((p, i) => <p key={i}><R r={p} /></p>)}
               <div className="skip">
