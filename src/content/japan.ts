@@ -563,6 +563,22 @@ export const FAVORITE_CITIES: FavCity[] =
         "e": "🍸",
         "g": 3,
         "why": "Great gin, good enough that we brought some home as souvenirs, plus cocktails with small bites."
+      },
+      {
+        "name": "Yasaka Pagoda",
+        "query": "Yasaka Pagoda Hokanji Kyoto",
+        "kind": "Temples and shrines",
+        "e": "⛩️",
+        "g": 4,
+        "why": "A five-story pagoda above the old lanes of Higashiyama. It’s just pretty."
+      },
+      {
+        "name": "Pizzeria Brown Blossom",
+        "query": "Pizzeria Brown Blossom Kyoto",
+        "kind": "Pizza",
+        "e": "🍕",
+        "g": 0,
+        "why": "Good Neapolitan pizza."
       }
     ],
     "marshall": [],
@@ -959,6 +975,30 @@ export const FAVORITE_CITIES: FavCity[] =
         "g": 6,
         "why": "Quiet viewpoint over the harbor.",
         "prac": "To try. Free, ~10 min uphill from Glover Garden"
+      },
+      {
+        "name": "Shinchi Chinatown",
+        "query": "Nagasaki Shinchi Chinatown",
+        "kind": "Neighborhood",
+        "e": "🏘️",
+        "g": 8,
+        "why": "A lively Chinatown with plenty of street snacks and good restaurants."
+      },
+      {
+        "name": "Dejima Wharf",
+        "query": "Nagasaki Dejima Wharf",
+        "kind": "Harbor",
+        "e": "⚓",
+        "g": 8,
+        "why": "Restaurants and bars on a boardwalk along the harbor."
+      },
+      {
+        "name": "Dutch Slope",
+        "query": "Dutch Slope Nagasaki",
+        "kind": "Historic street",
+        "e": "🏘️",
+        "g": 8,
+        "why": "A stone-paved slope lined with Western-style wooden houses, in the hillside quarter where foreign traders lived after the port opened in 1859. Locals called all Westerners “Dutch” back then, which is where the name comes from."
       }
     ],
     "marshall": [],
