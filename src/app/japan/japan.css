@@ -610,6 +610,9 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 @container kp (min-width: 1500px) {
   .jp-root .fav .kin, .jp-root .guide .kin { max-width: 1320px; }
   .jp-root .fav .places { columns: 3; }
+  /* A city whose photo heads a column stays at two: with three, the photo
+     column outweighs the rest and the third sits nearly empty. */
+  .jp-root .fav .places.solo { columns: 2; }
 }
 
 /* ===== study guide ===== */
