@@ -4,7 +4,7 @@ import { FAVORITES_PAGE, PLACES_SKEW, SHARE, type FavPlace } from '@/content/jap
 import { anywhereCountOf, cityCountOf, getJapanData, shownCitiesOf } from '@/lib/japan-data';
 import { count, fill, hasLongWord, hueVars, mapsSearch, placeTotal, tie, tieLast, type PlacesData } from '@/lib/japan';
 import { ShareButtons } from '@/components/japan/JapanBits';
-import { favoritePhoto, photoProps, wholePhotoProps } from '@/content/japan-photos';
+import { dayTripPhoto, favoritePhoto, photoProps, wholePhotoProps } from '@/content/japan-photos';
 
 export const metadata: Metadata = {
   title: 'Our favorites · Japan',
@@ -62,10 +62,34 @@ function PhotoRow({ names }: { names: string[] }) {
   );
 }
 
-function PlaceRow({ p, PLACES }: { p: FavPlace; PLACES: PlacesData }) {
+/** A city with one or two photographed favorites has no photo row on desktop:
+ *  a lone frame in a wide card leaves a hole beside it. Each photo sits at the
+ *  top of a column instead, with its own place right under it. So the
+ *  photographed places come first in the markup (CSS columns follow markup
+ *  order), and each row carries its original index as `order`, which the
+ *  one-column phone layout (a flex column) uses to put them back. Returns null
+ *  for every other city. */
+type Slot = { p: FavPlace; order: number; brk: boolean };
+function soloSlots(places: FavPlace[], marshall: { name: string }[]): Slot[] | null {
+  const all = places.map((p, order) => ({ p, order, brk: false }));
+  const lead = all.filter(s => favoritePhoto(s.p.name));
+  if (lead.length < 1 || lead.length > 2 || marshall.some(m => favoritePhoto(m.name))) return null;
+  const rest = all.filter(s => !favoritePhoto(s.p.name));
+  if (lead.length === 1) return [lead[0], ...rest];
+  // Two photos: the second starts the next column, after about half the text.
+  const h = (s: Slot) => 50 + Math.ceil((s.p.why.length + (s.p.prac?.length ?? 0)) / 48) * 20;
+  const half = (lead.reduce((t, s) => t + h(s), 0) + rest.reduce((t, s) => t + h(s), 0)) / 2;
+  let col = h(lead[0]);
+  let k = 0;
+  while (k < rest.length && col + h(rest[k]) / 2 <= half) col += h(rest[k++]);
+  return [lead[0], ...rest.slice(0, k), { ...lead[1], brk: true }, ...rest.slice(k)];
+}
+
+function PlaceRow({ p, PLACES, slot }: { p: FavPlace; PLACES: PlacesData; slot?: Slot }) {
   const ph = favoritePhoto(p.name);
+  const cls = ['pl', ph && 'ph', slot?.order === 0 && 'first', slot?.brk && 'brk'].filter(Boolean).join(' ');
   return (
-    <li className={ph ? 'pl ph' : 'pl'}>
+    <li className={cls} style={slot ? { order: slot.order } : undefined}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {ph && <img className="pin" {...photoProps(ph)} />}
       <span className="bd" style={{ '--c': PLACES.groups[p.g][2] } as React.CSSProperties} aria-hidden="true">{p.e}</span>
@@ -133,6 +157,9 @@ export default async function FavoritesPage({ searchParams }: { searchParams?: P
 
         {FAVORITE_CITIES.map(c => {
           const n = cityCountOf(c);
+          const solo = soloSlots(c.places, c.marshall);
+          // A row of day trips is all photos or none.
+          const dayPh = c.days.length > 0 && c.days.every(d => dayTripPhoto(d.name));
           return (
             <section key={c.id} className="city" id={c.id} style={hueVars(c.hue) as React.CSSProperties}>
               <header className="ch">
@@ -143,10 +170,16 @@ export default async function FavoritesPage({ searchParams }: { searchParams?: P
                 </div>
               </header>
               <div className="cb">
-                <PhotoRow names={[...c.places.map(p => p.name), ...c.marshall.map(m => m.name)]} />
-                <ul className="places">
-                  {c.places.map(p => <PlaceRow key={p.name} p={p} PLACES={PLACES} />)}
-                </ul>
+                {solo
+                  ? <ul className="places solo">
+                      {solo.map(s => <PlaceRow key={s.p.name} p={s.p} PLACES={PLACES} slot={s} />)}
+                    </ul>
+                  : <>
+                      <PhotoRow names={[...c.places.map(p => p.name), ...c.marshall.map(m => m.name)]} />
+                      <ul className="places">
+                        {c.places.map(p => <PlaceRow key={p.name} p={p} PLACES={PLACES} />)}
+                      </ul>
+                    </>}
                 {c.marshall.length > 0 && (
                   <div className="marsh">
                     <h3>{FAVORITES_PAGE.marshall}</h3>
@@ -170,7 +203,9 @@ export default async function FavoritesPage({ searchParams }: { searchParams?: P
                     <h3>{tie(FAVORITES_PAGE.days)}</h3>
                     <ul className="dlist" style={{ '--n': Math.min(c.days.length, 3) } as React.CSSProperties}>
                       {c.days.map(d => (
-                        <li key={d.name}>
+                        <li key={d.name} className={dayPh ? 'ph' : undefined}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          {dayPh && <img className="dth" {...photoProps(dayTripPhoto(d.name)!)} />}
                           <span className="dn">
                             <a href={mapsSearch(d.query)} target="_blank" rel="noopener noreferrer">{d.name}</a>
                             <span className="dt">{d.time}</span>
