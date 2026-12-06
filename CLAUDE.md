@@ -1019,8 +1019,14 @@ table, `koji_photos` (`sql/2026-12-06-koji-stop-photos.sql`).
   shows the first three with `on_planner` (scenery, no people). `StopPhotos`
   sets them in one justified row inside the card's padding, every frame whole
   at its own shape: the row is as tall as fills the card's width, capped at
-  240px on a phone rising to 320px at 820px and up, and a row that would be
-  taller stops short, left-aligned with the text. So a lone portrait is
+  240px on a phone (to 430px wide) rising to 320px at 820px and up, and a
+  row that would be taller stops short, left-aligned with the text. On a
+  phone, where one row would be under 130px (wide frames: three landscapes
+  come out about 75px at 393px), the frames go over two rows, each justified
+  and whole, split where the rows come out closest in height (the first frame
+  alone on a tie), with the same 3px gap between rows as between frames. Each
+  row writes its own container query for that width, so nothing shifts; at
+  820px and up it is always one row. So a lone portrait is
   240px tall and 160px wide on a phone, never stretched across the card.
   Nathan has turned down tall photos and then hard crops (Dec 6: a lone
   portrait cropped to a 240px band across an 800px card), so keep both:

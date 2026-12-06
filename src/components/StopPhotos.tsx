@@ -12,53 +12,99 @@
 // unfinished), reserves its height from the frames' shapes, loads lazily, and
 // opens the whole photo on a tap. Nathan turned down tall photos and then
 // hard crops: keep CAP where it is and keep the frames whole.
+//
+// On a phone a row of wide frames comes out short (three landscapes are
+// about 75px tall at 393px). Where one row would be under SPLIT_UNDER high,
+// the frames go over two rows instead, each justified to the card and whole,
+// split where the two rows come out closest in height (the first frame takes
+// the single-frame row on a tie). Each instance writes its own container
+// query for the width at which that happens, so the server render is already
+// right and nothing shifts. Phones only: at 820px and up it is one row.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { StopPhoto } from '@/lib/supabase';
 
 const GAP = 3;
-/** Row height at most: 240px on a phone, rising to 320px at 820px wide and up. */
-const CAP = 'clamp(240px, calc(240px + (100vw - 393px) * 0.1874), 320px)';
+/** Row height at most: 240px on any phone (to 430px wide), rising to 320px at 820px wide and up. */
+const CAP = 'clamp(240px, calc(240px + (100vw - 430px) * 0.20513), 320px)';
+/** A phone row shorter than this goes over two rows. */
+const SPLIT_UNDER = 130;
+/** Each of the two rows is at most this high. */
+const SPLIT_CAP = 240;
+
+/** Where to break the frames into two rows: the split whose rows come out
+ *  closest in height (a row's height goes as 1 / its frames' summed shapes),
+ *  the earlier break on a tie, so the first frame leads alone. */
+export function splitAt(shapes: number[]): number {
+  let best = 1, diff = Infinity;
+  for (let k = 1; k < shapes.length; k++) {
+    const a = shapes.slice(0, k).reduce((x, y) => x + y, 0);
+    const b = shapes.slice(k).reduce((x, y) => x + y, 0);
+    const d = Math.abs(1 / a - 1 / b);
+    if (d < diff - 1e-9) { best = k; diff = d; }
+  }
+  return best;
+}
+
+const sumOf = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+const capWidth = (cap: string, shapes: number[]) => `calc(${cap} * ${sumOf(shapes).toFixed(4)} + ${GAP * (shapes.length - 1)}px)`;
 
 export function StopPhotos({ photos, style }: { photos: StopPhoto[]; style?: React.CSSProperties }) {
   const [open, setOpen] = useState<StopPhoto | null>(null);
+  const cls = 'sp' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
   if (!photos.length) return null;
   const shapes = photos.map(p => p.width / p.height);
-  const sum = shapes.reduce((a, b) => a + b, 0);
+  const k = photos.length > 1 ? splitAt(shapes) : photos.length;
+  // One row is under SPLIT_UNDER high while the card is narrower than this.
+  const splitBelow = Math.ceil(SPLIT_UNDER * sumOf(shapes) + GAP * (photos.length - 1));
+  const css = `
+.${cls}{container:${cls}/inline-size}
+.${cls}>div{display:flex;flex-direction:column;align-items:flex-start;gap:${GAP}px}
+.${cls}>div>div{display:flex;align-items:flex-start;gap:${GAP}px;width:100%;border-radius:8px;overflow:hidden}
+.${cls}>div>div:first-child{max-width:${capWidth(`${SPLIT_CAP}px`, shapes.slice(0, k))}}
+.${cls}>div>div:last-child{max-width:${capWidth(`${SPLIT_CAP}px`, shapes.slice(k))}}
+`;
+  const oneRow = `
+.${cls}>div{flex-direction:row;width:100%;max-width:${capWidth(CAP, shapes)};border-radius:8px;overflow:hidden}
+.${cls}>div>div{display:contents}
+`;
+  const rules = k < photos.length
+    // Two rows only on a phone-width page whose card is too narrow for one tall enough.
+    ? `${css}@media (min-width:820px){${oneRow}}@container ${cls} (width >= ${splitBelow}px){${oneRow}}`
+    : `${css}${oneRow}`;
+  const frame = (p: StopPhoto, i: number) => (
+    <button
+      key={p.src}
+      type="button"
+      onClick={() => setOpen(p)}
+      aria-label={p.alt ? `Open the photo: ${p.alt}` : 'Open the photo'}
+      style={{
+        // Grow by shape, x100 so the factors sum past 1 and a lone frame fills its row.
+        flex: `${(shapes[i] * 100).toFixed(2)} ${(shapes[i] * 100).toFixed(2)} 0`, minWidth: 0, aspectRatio: `${p.width} / ${p.height}`,
+        padding: 0, border: 'none', background: 'var(--border)', cursor: 'zoom-in', display: 'block',
+      }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={p.src}
+        srcSet={`${p.src} 900w, ${p.large} 2000w`}
+        sizes={`(min-width: 820px) ${Math.round(320 * shapes[i])}px, ${Math.round(240 * shapes[i])}px`}
+        width={p.width}
+        height={p.height}
+        alt={p.alt}
+        loading="lazy"
+        decoding="async"
+        style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
+      />
+    </button>
+  );
   return (
-    <div style={style}>
-      <div style={{
-        display: 'flex', alignItems: 'flex-start', gap: GAP,
-        width: '100%', maxWidth: `calc(${CAP} * ${sum.toFixed(4)} + ${GAP * (photos.length - 1)}px)`,
-        borderRadius: 8, overflow: 'hidden',
-      }}>
-        {photos.map((p, i) => (
-          <button
-            key={p.src}
-            type="button"
-            onClick={() => setOpen(p)}
-            aria-label={p.alt ? `Open the photo: ${p.alt}` : 'Open the photo'}
-            style={{
-              // Grow by shape, x100 so the factors sum past 1 and a lone frame fills its row.
-              flex: `${(shapes[i] * 100).toFixed(2)} ${(shapes[i] * 100).toFixed(2)} 0`, minWidth: 0, aspectRatio: `${p.width} / ${p.height}`,
-              padding: 0, border: 'none', background: 'var(--border)', cursor: 'zoom-in', display: 'block',
-            }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={p.src}
-              srcSet={`${p.src} 900w, ${p.large} 2000w`}
-              sizes={`(min-width: 820px) ${Math.round(320 * shapes[i])}px, ${Math.round(240 * shapes[i])}px`}
-              width={p.width}
-              height={p.height}
-              alt={p.alt}
-              loading="lazy"
-              decoding="async"
-              style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
-            />
-          </button>
-        ))}
+    <div className={cls} style={style}>
+      <style>{rules}</style>
+      <div>
+        <div>{photos.slice(0, k).map((p, i) => frame(p, i))}</div>
+        {k < photos.length && <div>{photos.slice(k).map((p, i) => frame(p, k + i))}</div>}
       </div>
       {open && createPortal(<PhotoView photo={open} onClose={() => setOpen(null)} />, document.body)}
     </div>
