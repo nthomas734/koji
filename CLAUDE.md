@@ -1209,12 +1209,20 @@ hotels.
   (iPad portrait); on desktop (900px) the square sits beside the name, three
   across, because nine with names under them don't fit and three rows of big
   squares left a gap beside the Japanese column. "Anywhere" is a blank square.
-  A favorite's photo runs across the top of its row (2:1); the featured pick
-  on `/japan` shows it as a 54px square in place of the badge; a day trip's
-  sits under its line (desktop rows line up through subgrid). Crops are
-  object-position per photo: Osaka `50% 12%` on the tile, and the Osaka
-  Castle favorite is 4:3 from `50% 5%` so the whole keep shows; Hakone
-  `58% 100%` (the digger); Fukuoka `40% 78%` (the person in the tree). A
+  On `/japan/favorites` (2026-12-06, approved in
+  `~/Documents/Code/mockups/japan-favorites-strip-2026-12-06.html`): from
+  900px each city card opens with one row of its favorites' photos (`.frow`),
+  each whole at its own shape, 190px tall, the place name under it, in the
+  order the rows appear (places, then Marshall's picks); the list below is
+  plain text, and a row wider than the card scrolls sideways with no
+  scrollbar. Below 900px there is no row: each photo sits above its own list
+  row (`.pin`, inside the `<li>` so the pair has one divider), all 4:3,
+  cropped by the photo's `pos`. Day trips show no photos there for now
+  (`DAY_TRIP_PHOTOS` is kept). Gion District has no photo (that frame is not
+  Gion; the Kyoto tile keeps it). Crops are object-position per photo: Osaka
+  `50% 12%` on the tile; Hakone `58% 100%` (the digger); Fukuoka `40% 78%`
+  (the person in the tree); favorites' 4:3 positions are in
+  `FAVORITE_PHOTOS`. A
   favorite gets a photo only when it is of that place, never a city photo as
   a stand-in. No photos of Nathan, Dez or family. No hero, gallery or photo
   section: the page is about planning.
