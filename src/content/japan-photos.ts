@@ -49,6 +49,11 @@ export const DAY_TRIP_PHOTOS: Record<string, JapanPhoto> = {
   Koganei: P('koganei-park-blossoms', 'Cherry blossoms in Koganei Park', 1067, 1600),
   Hiroshima: P('hiroshima-dome', 'The Atomic Bomb Dome across the river', 1067, 1600),
   Dazaifu: P('dazaifu-iris-pond', 'An iris pond and wooden bridges at Dazaifu', 1600, 1067),
+  // So a row of day trips is all photos or none (2026-12-06).
+  Nara: P('nara-deer', 'A deer in Nara Park', 1067, 1600),
+  Osaka: P('osaka-castle', 'Osaka Castle', 1038, 1600, OSAKA_CASTLE_POS),
+  Kyoto: P('kyoto-gion-lanterns', 'A lantern-lit Kyoto street at night in the rain', 1067, 1600),
+  Nagasaki: P('nagasaki-round-gate', 'A round gate in Nagasaki', 1067, 1600),
 };
 
 /** Favorites (and Marshall's picks) with a photo of that place, by exact
@@ -58,12 +63,13 @@ export const FAVORITE_PHOTOS: Record<string, JapanPhoto> = {
   'Coffee Camp': P('coffee-camp', 'The counter at Coffee Camp', 1600, 1067),
   'Omoide Yokocho': P('omoide-yokocho', 'A man walking through the lantern-lit alley of Omoide Yokocho', 1067, 1600, '50% 38%'),
   'Sapporo Beer Museum': P('sapporo-beer-museum', 'The red-brick Sapporo Beer Museum at dusk', 1600, 1067),
-  'Edo-Tokyo Open Air Architectural Museum': P('edo-tokyo-museum-house', 'An old wooden house at the Edo-Tokyo Open Air Architectural Museum', 1600, 1067),
+  'Edo-Tokyo Open Air Architectural Museum': P('edo-tokyo-museum-house', 'An old wooden house at the Edo-Tokyo Open Air Architectural Museum', 1600, 1067, '50% 12%'),
   'Iwatayama Monkey Park': P('iwatayama-monkey', 'A macaque at Iwatayama Monkey Park', 1067, 1600),
   'Gion District': P('kyoto-gion-lanterns', 'A lantern-lit street in Gion at night in the rain', 1067, 1600),
   Dotonbori: P('dotonbori-canal', 'The Dotonbori canal at dusk', 1600, 1067),
-  'Osaka Aquarium Kaiyukan': P('kaiyukan-jellyfish', 'Jellyfish at the Osaka Aquarium', 1600, 1067),
-  Shinsekai: P('shinsekai-tsutenkaku', 'Tsutenkaku tower above a Shinsekai street', 1067, 1600),
+  'Osaka Aquarium Kaiyukan': P('kaiyukan-whale-shark', 'The whale shark at the Osaka Aquarium', 1600, 1067),
+  // The tower's top is at the top of this tall frame: keep it, in a 4:3 box.
+  Shinsekai: P('shinsekai-tsutenkaku', 'Tsutenkaku tower above a Shinsekai street', 1067, 1600, '50% 4%', '4 / 3'),
   'Todai-ji': P('todaiji-hall', 'The great hall at Todai-ji', 1600, 1067),
   'Nara Park': P('nara-deer', 'A deer in Nara Park', 1067, 1600),
   'Ohori Park': P('ohori-park-pavilion', 'The red pavilion on the lake at Ohori Park', 1067, 1600),
