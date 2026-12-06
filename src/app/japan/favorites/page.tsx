@@ -47,9 +47,12 @@ function PhotoRow({ names }: { names: string[] }) {
   const photos = cityPhotos(names);
   if (photos.length === 0) return null;
   return (
-    <div className="frow">
+    // A justified row: every photo whole, all one height, filling the card's
+    // width. --R (the sum of the aspect ratios) caps that height in CSS, so a
+    // city with one or two photos gets a shorter row, not giant frames.
+    <div className="frow" style={{ '--R': photos.reduce((t, { ph }) => t + ph.w / ph.h, 0).toFixed(3) } as React.CSSProperties}>
       {photos.map(({ name, ph }) => (
-        <figure key={ph.src} style={{ width: Math.round((190 * ph.w) / ph.h) }}>
+        <figure key={ph.src} style={{ '--r': (ph.w / ph.h).toFixed(4) } as React.CSSProperties}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img {...wholePhotoProps(ph)} />
           <figcaption>{name}</figcaption>
