@@ -20,8 +20,6 @@ export interface JapanPhoto {
 const P = (file: string, alt: string, w: number, h: number, pos?: string): JapanPhoto =>
   ({ src: `/japan/photos/${file}.jpg`, alt, w, h, ...(pos ? { pos } : {}) });
 
-// The castle keep sits in the top 40% of this tall frame: keep the top.
-const OSAKA_CASTLE_POS = '50% 12%';
 
 /** The city tiles under "Places we like" on /japan, by city id: a square
  *  photo with nothing over it, the name and count underneath. Positions are
@@ -29,7 +27,7 @@ const OSAKA_CASTLE_POS = '50% 12%';
 export const CITY_PHOTOS: Record<string, JapanPhoto> = {
   tokyo: P('tokyo-tower', 'Tokyo Tower at sunrise', 1067, 1600),
   kyoto: P('kyoto-gion-lanterns', 'A lantern-lit Kyoto street at night in the rain', 1067, 1600),
-  osaka: P('osaka-castle', 'Osaka Castle', 1038, 1600, OSAKA_CASTLE_POS),
+  osaka: P('osaka-castle-branches', 'Osaka Castle through bare branches', 1280, 1600, '50% 38%'),
   nara: P('nara-deer', 'A deer in Nara Park', 1067, 1600),
   // Keep the bottom of the frame so the digger shows.
   hakone: P('hakone-snow-digger', 'Snow on the mountains above Hakone, with a digger in front', 1600, 1067, '58% 100%'),
@@ -50,7 +48,7 @@ export const DAY_TRIP_PHOTOS: Record<string, JapanPhoto> = {
   Dazaifu: P('dazaifu-iris-pond', 'An iris pond and wooden bridges at Dazaifu', 1600, 1067),
   // So a row of day trips is all photos or none (2026-12-06).
   Nara: P('nara-deer', 'A deer in Nara Park', 1067, 1600),
-  Osaka: P('osaka-castle', 'Osaka Castle', 1038, 1600, OSAKA_CASTLE_POS),
+  Osaka: P('osaka-castle-branches', 'Osaka Castle through bare branches', 1280, 1600, '50% 38%'),
   // The lantern street reads as a black square at 56px.
   Kyoto: P('iwatayama-monkey', 'A macaque at Iwatayama Monkey Park', 1067, 1600, '50% 72%'),
   Nagasaki: P('nagasaki-round-gate', 'A round gate in Nagasaki', 1067, 1600),
@@ -64,7 +62,7 @@ export const DAY_TRIP_PHOTOS: Record<string, JapanPhoto> = {
 export const FAVORITE_PHOTOS: Record<string, JapanPhoto> = {
   'NORR Coffee': P('norr-coffee', 'A barista at work, seen through the window of NORR Coffee', 1067, 1600, '50% 20%'),
   'Coffee Camp': P('coffee-camp', 'The counter at Coffee Camp', 1600, 1067, '50% 50%'),
-  'Omoide Yokocho': P('omoide-yokocho', 'A man walking through the lantern-lit alley of Omoide Yokocho', 1067, 1600, '50% 30%'),
+  'Omoide Yokocho': P('omoide-yokocho-2', 'A man walking through the lantern-lit alley of Omoide Yokocho', 1067, 1600, '50% 30%'),
   'Sapporo Beer Museum': P('sapporo-beer-museum', 'The red-brick Sapporo Beer Museum at dusk', 1600, 1067, '50% 50%'),
   'Edo-Tokyo Open Air Architectural Museum': P('edo-tokyo-museum-house', 'An old wooden house at the Edo-Tokyo Open Air Architectural Museum', 1600, 1067, '50% 50%'),
   'Iwatayama Monkey Park': P('iwatayama-monkey', 'A macaque at Iwatayama Monkey Park', 1067, 1600, '50% 80%'),

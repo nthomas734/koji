@@ -891,7 +891,8 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Castle ruins",
         "e": "🏯",
         "g": 4,
-        "why": "The stone walls of the old castle, in Maizuru Park right next to Ohori Park."
+        "why": "The ruins are interesting, but the park is the reason to go.",
+        "prac": "In Maizuru Park, right next to Ohori Park"
       },
       {
         "name": "Nakasu Food Stalls",
@@ -951,7 +952,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "why": "Sobering, and worth the time. A short walk from Peace Park."
       },
       {
-        "name": "Mt. Nabekanmuri (Nabekanmuriyama Park)",
+        "name": "Mt. Nabekanmuri",
         "query": "Nabekanmuriyama Park Nagasaki",
         "kind": "Viewpoint",
         "e": "📷",
@@ -993,7 +994,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Ramen",
         "e": "🍜",
         "g": 0,
-        "why": "A favorite in Sapporo.",
+        "why": "Great ramen and fried rice, but expect a line.",
         "prac": "The Minami 6-jo branch"
       },
       {
@@ -1002,7 +1003,7 @@ export const FAVORITE_CITIES: FavCity[] =
         "kind": "Coffee",
         "e": "☕",
         "g": 1,
-        "why": "A favorite coffee stop in Sapporo."
+        "why": "Good drip coffee where you can sample the different roasts before you order."
       }
     ],
     "marshall": [],
