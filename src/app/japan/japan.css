@@ -846,3 +846,58 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
   .jp-root .rows li { column-gap: 8px; }
   .jp-root .speak { width: 32px; height: 32px; }
 }
+
+/* ── Photos (2026-12-06, ~/Documents/Code/mockups/japan-page-photos-2026-12-06.html)
+   Small, and only where the page already talks about that place. Every <img>
+   carries its file's width/height and the box below sets the shown aspect, so
+   nothing moves when a photo loads. Crops are object-position, set inline per
+   photo (src/content/japan-photos.ts). */
+
+/* City tiles on /japan: a square photo with nothing over it, the name and
+   count underneath on the card. "Anywhere" keeps the shape as a blank square. */
+.jp-root .favlead .cphotos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; margin: 6px 0 4px; }
+.jp-root .cphotos .ct { display: flex; flex-direction: column; min-width: 0; }
+.jp-root .cphotos .ct img, .jp-root .cphotos .ct .blank { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: color-mix(in srgb, var(--green) 12%, var(--surface)); }
+.jp-root .cphotos .ct b { font-family: var(--serif); font-weight: 500; font-size: 15px; line-height: 1.15; color: var(--ink); margin-top: 6px; overflow-wrap: break-word; hyphens: auto; }
+.jp-root .cphotos .ct.long b { font-size: 13.5px; }
+.jp-root .cphotos .ct small { font-family: var(--mono); font-size: 11px; letter-spacing: 0.01em; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@container fl (min-width: 560px) {
+  .jp-root .favlead .cphotos { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px 6px; }
+  .jp-root .cphotos .ct img, .jp-root .cphotos .ct .blank { border-radius: 8px; }
+  .jp-root .cphotos .ct b { font-size: 13px; letter-spacing: -0.01em; margin-top: 5px; }
+  .jp-root .cphotos .ct small { font-size: 10px; letter-spacing: 0; }
+}
+
+/* A featured favorite on the /japan card: a small square in place of its badge. */
+.jp-root .favlead .fr.ph { grid-template-columns: 54px minmax(0, 1fr); }
+.jp-root .favlead .fth { display: block; width: 54px; height: 54px; object-fit: cover; border-radius: 8px; background: var(--border); }
+
+/* Favorites: the photo across the top of the row, then the place as before. */
+.jp-root .pl > .pph { grid-column: 1 / -1; grid-row: 1; }
+.jp-root .pl.ph > .bd { grid-row: 2 / span 3; }
+.jp-root .pph, .jp-root .dph { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 10px; background: var(--border); }
+.jp-root .pl > .pph { margin-bottom: 10px; }
+.jp-root .mlist li.ph .pph { margin: 4px 0 6px; border-radius: 8px; }
+/* Day trips: under the line, like a stop on a day plan. */
+.jp-root .dlist .dph { margin-top: 7px; border-radius: 8px; }
+
+@container kp (min-width: 900px) {
+  /* Desktop: the card shares a row with the Japanese column, and nine photo
+     squares with names under them would need 3x the height the text tiles
+     had (a gap opens beside it) or names too small to fit. So the square sits
+     beside the name, three across, about the old tiles' height. */
+  .jp-root .favlead .cphotos { gap: 10px 10px; margin: 6px 0 4px; }
+  .jp-root .cphotos .ct { display: grid; grid-template-columns: 56px minmax(0, 1fr); grid-template-rows: 1fr 1fr; column-gap: 10px; align-items: center; }
+  .jp-root .cphotos .ct img, .jp-root .cphotos .ct .blank { grid-row: 1 / span 2; width: 56px; border-radius: 8px; }
+  .jp-root .cphotos .ct b { margin-top: 0; align-self: end; }
+  .jp-root .cphotos .ct small { align-self: start; margin-top: 1px; }
+  .jp-root .favlead .fr.ph { grid-template-columns: 54px minmax(0, 1fr); }
+  .jp-root .favlead .fr.ph .fth { width: 54px; height: 54px; }
+  /* Keep the three picks' text lined up when one has a photo. */
+  .jp-root .favlead .fx:has(.ph) .fr { grid-template-rows: minmax(54px, auto) auto; }
+  .jp-root .fav .pl > .pph { margin-bottom: 8px; }
+  /* Each day trip spans three rows of the list, so names, lines and photos
+     line up across the row whether or not a trip has a photo. */
+  .jp-root .dlist { grid-auto-rows: auto; }
+  .jp-root .dlist li { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; }
+}

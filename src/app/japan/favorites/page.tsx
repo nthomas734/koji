@@ -4,6 +4,7 @@ import { FAVORITES_PAGE, PLACES_SKEW, SHARE, type FavPlace } from '@/content/jap
 import { anywhereCountOf, cityCountOf, getJapanData, shownCitiesOf } from '@/lib/japan-data';
 import { count, fill, hasLongWord, hueVars, mapsSearch, placeTotal, tie, tieLast, type PlacesData } from '@/lib/japan';
 import { ShareButtons } from '@/components/japan/JapanBits';
+import { DAY_TRIP_PHOTOS, favoritePhoto, photoProps } from '@/content/japan-photos';
 
 export const metadata: Metadata = {
   title: 'Our favorites · Japan',
@@ -25,8 +26,11 @@ function SeeArt() {
 }
 
 function PlaceRow({ p, PLACES }: { p: FavPlace; PLACES: PlacesData }) {
+  const ph = favoritePhoto(p.name);
   return (
-    <li className="pl">
+    <li className={ph ? 'pl ph' : 'pl'}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {ph && <img className="pph" {...photoProps(ph)} />}
       <span className="bd" style={{ '--c': PLACES.groups[p.g][2] } as React.CSSProperties} aria-hidden="true">{p.e}</span>
       <span className="nm">
         <a href={mapsSearch(p.query)} target="_blank" rel="noopener noreferrer">{tie(p.name, 24)}</a>
@@ -110,7 +114,9 @@ export default async function FavoritesPage({ searchParams }: { searchParams?: P
                     <h3>{FAVORITES_PAGE.marshall}</h3>
                     <ul className="mlist">
                       {c.marshall.map(m => (
-                        <li key={m.name}>
+                        <li key={m.name} className={favoritePhoto(m.name) ? 'ph' : undefined}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          {favoritePhoto(m.name) && <img className="pph" {...photoProps(favoritePhoto(m.name)!)} />}
                           <a href={mapsSearch(m.query)} target="_blank" rel="noopener noreferrer">{m.name}</a>
                           {m.note && <> <span>{tieLast(m.note)}</span></>}
                         </li>
@@ -131,6 +137,8 @@ export default async function FavoritesPage({ searchParams }: { searchParams?: P
                           {d.to
                             ? <a className="dl to" href={`#${d.to}`}>{fill(d.line, { dir: dirTo(SECTION_INDEX, c.id, d.to) })}&nbsp;›</a>
                             : <span className="dl">{tieLast(d.line)}</span>}
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          {DAY_TRIP_PHOTOS[d.name] && <img className="dph" {...photoProps(DAY_TRIP_PHOTOS[d.name])} />}
                         </li>
                       ))}
                     </ul>

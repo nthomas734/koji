@@ -402,6 +402,22 @@ export const FAVORITE_CITIES: FavCity[] =
         "g": 5,
         "why": "Great exhibits, and odd and different from a traditional art museum. Really cool modern stuff. High up, with good views.",
         "prac": "Top of Mori Tower, Roppongi Hills"
+      },
+      {
+        "name": "Tokyo Tower",
+        "query": "Tokyo Tower",
+        "kind": "Tower",
+        "e": "🗼",
+        "g": 6,
+        "why": "Fun to see, and good for photos. It was modeled on the Eiffel Tower, and I prefer it. We didn’t go up."
+      },
+      {
+        "name": "Shibuya Loft",
+        "query": "Shibuya Loft Tokyo",
+        "kind": "Shop",
+        "e": "🛍️",
+        "g": 7,
+        "why": "Insane. Giant, floor after floor. If you like crafts and stationery, it’s worth the visit."
       }
     ],
     "marshall": [
@@ -638,6 +654,22 @@ export const FAVORITE_CITIES: FavCity[] =
         "g": 1,
         "why": "My favorite coffee in Nakazakicho. Three floors, each with a different vibe, good coffee, and some good sizeable breakfast options.",
         "prac": "A few minutes’ walk from Nakazakicho Station."
+      },
+      {
+        "name": "Osaka Castle",
+        "query": "Osaka Castle",
+        "kind": "Castle",
+        "e": "🏯",
+        "g": 4,
+        "why": "Cool to see, with pretty surroundings and a lot of history."
+      },
+      {
+        "name": "Kuromon Ichiba Market",
+        "query": "Kuromon Ichiba Market Osaka",
+        "kind": "Market",
+        "e": "🐟",
+        "g": 7,
+        "why": "A covered market street of seafood and snack stalls. Go before evening."
       }
     ],
     "marshall": [

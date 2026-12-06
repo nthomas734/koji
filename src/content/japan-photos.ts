@@ -1,0 +1,94 @@
+// Nathan's photos on the public Japan pages (approved 2026-12-06, from
+// ~/Documents/Code/mockups/japan-page-photos-manifest.json). The files are in
+// public/japan/photos/: long edge 1600px, JPEG quality 80, metadata stripped.
+//
+// Photos stay small and only where the page already talks about that place:
+// the city tiles on /japan, the day trips, and a favorite whose photo is of
+// that exact place (matched by exact name). Never a city photo as a stand-in.
+// No photo has Nathan, Dez or family as its subject.
+
+export interface JapanPhoto {
+  src: string;
+  alt: string;
+  /** The file's own size, so the box is known before it loads. */
+  w: number;
+  h: number;
+  /** CSS object-position for the point that must survive the crop. */
+  pos?: string;
+  /** A shown aspect other than the slot's own (CSS aspect-ratio), for a
+   *  subject too tall for it. */
+  aspect?: string;
+}
+
+const P = (file: string, alt: string, w: number, h: number, pos?: string, aspect?: string): JapanPhoto =>
+  ({ src: `/japan/photos/${file}.jpg`, alt, w, h, ...(pos ? { pos } : {}), ...(aspect ? { aspect } : {}) });
+
+// The castle keep sits in the top 40% of this tall frame: keep the top.
+const OSAKA_CASTLE_POS = '50% 12%';
+
+/** The city tiles under "Places we like" on /japan, by city id: a square
+ *  photo with nothing over it, the name and count underneath. Positions are
+ *  for that square crop. "Anywhere" has none and keeps a blank square. */
+export const CITY_PHOTOS: Record<string, JapanPhoto> = {
+  tokyo: P('tokyo-tower', 'Tokyo Tower at sunrise', 1067, 1600),
+  kyoto: P('kyoto-gion-lanterns', 'A lantern-lit Kyoto street at night in the rain', 1067, 1600),
+  osaka: P('osaka-castle', 'Osaka Castle', 1038, 1600, OSAKA_CASTLE_POS),
+  nara: P('nara-deer', 'A deer in Nara Park', 1067, 1600),
+  // Keep the bottom of the frame so the digger shows.
+  hakone: P('hakone-snow-digger', 'Snow on the mountains above Hakone, with a digger in front', 1600, 1067, '58% 100%'),
+  // The person sitting in the tree, lower left of center.
+  fukuoka: P('fukuoka-castle-blossoms', 'Cherry blossoms through a tree at the castle ruins', 1067, 1600, '40% 78%'),
+  nagasaki: P('nagasaki-round-gate', 'A round gate in Nagasaki', 1067, 1600),
+  sapporo: P('sapporo-beer-museum', 'The Sapporo Beer Museum at dusk', 1600, 1067),
+};
+
+/** Day trips, by exact name. Hiroshima sits under two cities and uses the
+ *  same photo in both. */
+export const DAY_TRIP_PHOTOS: Record<string, JapanPhoto> = {
+  'Kamakura and Enoshima': P('kamakura-great-buddha', 'The Great Buddha at Kamakura', 1067, 1600),
+  Koganei: P('koganei-park-blossoms', 'Cherry blossoms in Koganei Park', 1067, 1600),
+  Hiroshima: P('hiroshima-dome', 'The Atomic Bomb Dome across the river', 1067, 1600),
+  Dazaifu: P('dazaifu-iris-pond', 'An iris pond and wooden bridges at Dazaifu', 1600, 1067),
+};
+
+/** Favorites (and Marshall's picks) with a photo of that place, by exact
+ *  name. Every other favorite stays text only. */
+export const FAVORITE_PHOTOS: Record<string, JapanPhoto> = {
+  'NORR Coffee': P('norr-coffee', 'A barista at work, seen through the window of NORR Coffee', 1067, 1600, '50% 30%'),
+  'Coffee Camp': P('coffee-camp', 'The counter at Coffee Camp', 1600, 1067),
+  'Omoide Yokocho': P('omoide-yokocho', 'A man walking through the lantern-lit alley of Omoide Yokocho', 1067, 1600, '50% 38%'),
+  'Sapporo Beer Museum': P('sapporo-beer-museum', 'The red-brick Sapporo Beer Museum at dusk', 1600, 1067),
+  'Edo-Tokyo Open Air Architectural Museum': P('edo-tokyo-museum-house', 'An old wooden house at the Edo-Tokyo Open Air Architectural Museum', 1600, 1067),
+  'Iwatayama Monkey Park': P('iwatayama-monkey', 'A macaque at Iwatayama Monkey Park', 1067, 1600),
+  'Gion District': P('kyoto-gion-lanterns', 'A lantern-lit street in Gion at night in the rain', 1067, 1600),
+  Dotonbori: P('dotonbori-canal', 'The Dotonbori canal at dusk', 1600, 1067),
+  'Osaka Aquarium Kaiyukan': P('kaiyukan-jellyfish', 'Jellyfish at the Osaka Aquarium', 1600, 1067),
+  Shinsekai: P('shinsekai-tsutenkaku', 'Tsutenkaku tower above a Shinsekai street', 1067, 1600),
+  'Todai-ji': P('todaiji-hall', 'The great hall at Todai-ji', 1600, 1067),
+  'Nara Park': P('nara-deer', 'A deer in Nara Park', 1067, 1600),
+  'Ohori Park': P('ohori-park-pavilion', 'The red pavilion on the lake at Ohori Park', 1067, 1600),
+  // One of Marshall's picks; the photo is Nathan's.
+  'Ameya Yokocho': P('ameya-yokocho', 'A seafood stall at Ameya Yokocho', 1067, 1600),
+  // Added with the four new favorites (2026-12-06).
+  'Tokyo Tower': P('tokyo-tower', 'Tokyo Tower at sunrise', 1067, 1600),
+  // The keep fills the top 46% of the frame, more than a 2:1 strip can hold,
+  // so this one row is 4:3 from the top of the frame, and the keep shows whole.
+  'Osaka Castle': P('osaka-castle', 'Osaka Castle', 1038, 1600, '50% 5%', '4 / 3'),
+};
+
+/** A favorite's photo by exact name. Names in japan.ts may carry a no-break
+ *  space to keep words together ("Architectural\u00a0Museum"); that is still
+ *  the same name, so spaces compare as spaces. */
+export function favoritePhoto(name: string): JapanPhoto | undefined {
+  return FAVORITE_PHOTOS[name.replace(/\u00a0/g, ' ')];
+}
+
+/** One <img> for any of the above: fixed box from the file's own size (CSS
+ *  sets the shown aspect), lazy unless `eager`. */
+export function photoProps(p: JapanPhoto, eager = false) {
+  return {
+    src: p.src, alt: p.alt, width: p.w, height: p.h,
+    loading: eager ? undefined : ('lazy' as const), decoding: 'async' as const,
+    style: p.pos || p.aspect ? { ...(p.pos ? { objectPosition: p.pos } : {}), ...(p.aspect ? { aspectRatio: p.aspect } : {}) } : undefined,
+  };
+}

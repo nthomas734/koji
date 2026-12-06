@@ -8,9 +8,10 @@ import {
   ONE_MAP_URL, PHRASEBOOK_URL, SAVED_CARD, SECTIONS, SHARE, TRIPS_COPY, YOUTUBE, type Rich,
 } from '@/content/japan';
 import { anywhereCountOf, cityCountOf, favoriteCountOf, getJapanData, picksOf, shownCitiesOf, type JapanData, type TripCardData } from '@/lib/japan-data';
-import { count, fill, hasLongWord, hueVars, num, numberWord, placeTotal, tie, tieLast, type PlacesData } from '@/lib/japan';
+import { count, fill, hasLongWord, num, numberWord, placeTotal, tie, tieLast, type PlacesData } from '@/lib/japan';
 import { NoteToggle, SectionStrip, ShareButtons, ToTop } from '@/components/japan/JapanBits';
 import { JAPAN_GLYPHS, JAPAN_TRIPS_180, LEARN_ICON_180, homeScreen } from './icon-data';
+import { CITY_PHOTOS, favoritePhoto, photoProps } from '@/content/japan-photos';
 
 export const revalidate = 60;
 
@@ -176,26 +177,36 @@ export default async function JapanPage({ searchParams }: { searchParams?: Promi
                 <b>{FAVORITES_CARD.title}</b>
                 <span className="d">{tieLast(fill(FAVORITES_CARD.line, { cities }))}</span>
                 {picks.length > 0 && <span className="fx">
-                  {picks.map(p => (
-                    <span className="fr" key={p.place.name}>
-                      <span className="bd" style={{ '--c': PLACES.groups[p.place.g][2] } as React.CSSProperties} aria-hidden="true">{p.place.e}</span>
+                  {picks.map(p => {
+                    const ph = favoritePhoto(p.place.name);
+                    return (
+                    <span className={ph ? 'fr ph' : 'fr'} key={p.place.name}>
+                      {ph
+                        // eslint-disable-next-line @next/next/no-img-element
+                        ? <img className="fth" {...photoProps(ph)} />
+                        : <span className="bd" style={{ '--c': PLACES.groups[p.place.g][2] } as React.CSSProperties} aria-hidden="true">{p.place.e}</span>}
                       <span className="ft">
                         <span className="fn"><b>{tie(p.place.name)}</b><em>{p.city}</em></span>
                         <small>{tieLast(p.short)}</small>
                       </span>
                     </span>
-                  ))}
+                    );
+                  })}
                 </span>}
-                <span className="stays tight" style={{ '--cols': 3, '--t': 'var(--green)' } as React.CSSProperties}>
+                <span className="cphotos">
                   {FAVORITE_CITIES.map(c => {
                     const n = cityCountOf(c);
+                    const ph = CITY_PHOTOS[c.id];
                     return (
-                      <span className={hasLongWord(c.name, 9) ? 'st long' : 'st'} key={c.id} style={{ '--sc': hueVars(c.hue)['--c'] } as React.CSSProperties}>
+                      <span className={hasLongWord(c.name, 9) ? 'ct long' : 'ct'} key={c.id}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {ph ? <img {...photoProps(ph)} /> : <span className="blank" aria-hidden="true" />}
                         <b>{c.name}</b><small>{count(n, 'place')}</small>
                       </span>
                     );
                   })}
-                  {anywhereCount() > 0 && <span className="st" style={{ '--sc': hueVars(ANYWHERE.hue)['--c'] } as React.CSSProperties}>
+                  {anywhereCount() > 0 && <span className="ct">
+                    <span className="blank" aria-hidden="true" />
                     <b>{ANYWHERE.tile}</b><small>{count(anywhereCount(), 'place')}</small>
                   </span>}
                 </span>
