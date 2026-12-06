@@ -906,9 +906,10 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
   .jp-root .fav .pin { display: none; }
   .jp-root .fav .pl.ph > .bd { grid-row: 1 / span 3; }
   .jp-root .fav .mlist li.ph { padding-top: 3px; }
-  .jp-root .fav .frow { display: flex; gap: 8px; margin: 10px 0 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-  .jp-root .fav .frow::-webkit-scrollbar { display: none; }
-  .jp-root .fav .frow figure { flex: none; margin: 0; min-width: 0; }
-  .jp-root .fav .frow img { display: block; height: 190px; width: auto; max-width: none; border-radius: 8px; background: var(--border); }
+  /* No scroll container here: a sideways-scrolling box under the pointer was
+     catching the page's own scroll. */
+  .jp-root .fav .frow { display: flex; gap: 8px; margin: 10px 0 8px; max-width: calc(var(--R) * 320px + 40px); }
+  .jp-root .fav .frow figure { flex: var(--r) 1 0; margin: 0; min-width: 0; }
+  .jp-root .fav .frow img { display: block; width: 100%; height: auto; aspect-ratio: var(--r); border-radius: 8px; background: var(--border); }
   .jp-root .fav .frow figcaption { font-size: 12px; font-weight: 700; line-height: 1.3; color: var(--ink-3); margin-top: 5px; overflow-wrap: break-word; text-wrap: balance; }
 }
