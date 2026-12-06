@@ -11,7 +11,7 @@ import { anywhereCountOf, cityCountOf, favoriteCountOf, getJapanData, picksOf, s
 import { count, fill, hasLongWord, num, numberWord, placeTotal, tie, tieLast, type PlacesData } from '@/lib/japan';
 import { NoteToggle, SectionStrip, ShareButtons, ToTop } from '@/components/japan/JapanBits';
 import { JAPAN_GLYPHS, JAPAN_TRIPS_180, LEARN_ICON_180, homeScreen } from './icon-data';
-import { CITY_PHOTOS, favoritePhoto, photoProps } from '@/content/japan-photos';
+import { CITY_PHOTOS, photoProps } from '@/content/japan-photos';
 
 export const revalidate = 60;
 
@@ -177,21 +177,15 @@ export default async function JapanPage({ searchParams }: { searchParams?: Promi
                 <b>{FAVORITES_CARD.title}</b>
                 <span className="d">{tieLast(fill(FAVORITES_CARD.line, { cities }))}</span>
                 {picks.length > 0 && <span className="fx">
-                  {picks.map(p => {
-                    const ph = favoritePhoto(p.place.name);
-                    return (
-                    <span className={ph ? 'fr ph' : 'fr'} key={p.place.name}>
-                      {ph
-                        // eslint-disable-next-line @next/next/no-img-element
-                        ? <img className="fth" {...photoProps(ph)} />
-                        : <span className="bd" style={{ '--c': PLACES.groups[p.place.g][2] } as React.CSSProperties} aria-hidden="true">{p.place.e}</span>}
+                  {picks.map(p => (
+                    <span className="fr" key={p.place.name}>
+                      <span className="bd" style={{ '--c': PLACES.groups[p.place.g][2] } as React.CSSProperties} aria-hidden="true">{p.place.e}</span>
                       <span className="ft">
                         <span className="fn"><b>{tie(p.place.name)}</b><em>{p.city}</em></span>
                         <small>{tieLast(p.short)}</small>
                       </span>
                     </span>
-                    );
-                  })}
+                  ))}
                 </span>}
                 <span className="cphotos">
                   {FAVORITE_CITIES.map(c => {
@@ -206,7 +200,7 @@ export default async function JapanPage({ searchParams }: { searchParams?: Promi
                     );
                   })}
                   {anywhereCount() > 0 && <span className="ct">
-                    <span className="blank" aria-hidden="true" />
+                    <span className="blank sun" aria-hidden="true" />
                     <b>{ANYWHERE.tile}</b><small>{count(anywhereCount(), 'place')}</small>
                   </span>}
                 </span>

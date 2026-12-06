@@ -858,6 +858,8 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 .jp-root .favlead .cphotos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; margin: 6px 0 4px; }
 .jp-root .cphotos .ct { display: flex; flex-direction: column; min-width: 0; }
 .jp-root .cphotos .ct img, .jp-root .cphotos .ct .blank { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: color-mix(in srgb, var(--green) 12%, var(--surface)); }
+/* Anywhere has no city photo: a small flag, the page's own red sun on paper. */
+.jp-root .cphotos .ct .blank.sun { background: radial-gradient(circle at 50% 50%, var(--sun) 0 29%, transparent 30.5%), var(--paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent); }
 .jp-root .cphotos .ct b { font-family: var(--serif); font-weight: 500; font-size: 15px; line-height: 1.15; color: var(--ink); margin-top: 6px; overflow-wrap: break-word; hyphens: auto; }
 .jp-root .cphotos .ct.long b { font-size: 13.5px; }
 .jp-root .cphotos .ct small { font-family: var(--mono); font-size: 11px; letter-spacing: 0.01em; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
