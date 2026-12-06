@@ -972,6 +972,46 @@ flags once the trip's last day is more than a day behind the server's UTC date,
 so every phone already counts the trip as over; "Reserved" corners stay. Stay
 headings read their nights ("nights 6–9"; they said "stayed" until 2026-11-29, when the owner asked for the nights back). Upcoming and current trips are unchanged.
 
+## Finished trips: family and planner versions (2026-12-06)
+
+Opt-in per trip, two versions of a trip that is over
+(`mockups/koji-two-versions-2026-12-05.html`). Three nullable columns on
+`koji_trips` (`sql/2026-12-06-koji-finished-views.sql`); all null renders as
+before, and only Mom's 70th has `finished_view` on.
+
+- **`finished_view`** on, and the last day more than a day behind the server's
+  UTC date (`showFinished` in `lib/finished.ts`): `/trips/<slug>` renders
+  `FinishedTrip` in family mode instead of `TripView`. Decided on the server, so
+  the prerendered HTML is already the family page.
+- **Family** ("what we did"): ink hero, Days / Places. Drops flights (tag
+  `Flight`: their titles are flight numbers), optional stops not `added`, and
+  stops whose body opens a sentence with "in the running" (an undecided
+  shortlist; "…were the others in the running" mid-sentence stays). Clock times
+  soften to morning / midday / afternoon / late afternoon / evening / night
+  (`softTime`). Stops show their own `body_md`; nothing is rewritten. A stay's
+  existing photo and `intro_md` open the day it starts. Places lists the Maps
+  links of the stops that happened, by area, skipping Travel stops and
+  sentences about places nobody went to ("in the running", "pencilled in").
+- **`album_url`**: the album button in the family hero; null hides it. It is a
+  link out. **Never put photos in this repo or upload them for this.**
+- **Planner** at `/trips/<slug>/plan` (`force-dynamic`, reads the cookie):
+  named `plan_title`, days as "day N of M" and a weekday (no dates), real
+  times and tags, a Maps link (the first in the body), options as dashed cards
+  marked "option", Itinerary / Places / Getting around (stays, Travel and
+  `hop_mode` stops). No flights, no who-chips, no stay photos. Verdict stamps
+  for the owner only. **`plan_title` null = owner only** (404 for anyone
+  else); setting it is the switch that makes the link public. Never use the
+  part key `plan` (the static route wins over `[part]`).
+- **Switching.** The foot of the family page links "The full itinerary" when
+  the planner is public or for the owner; the planner links back "What we did".
+  The owner keeps the old planning tool on the family link: `#plan`,
+  `#verdicts` and `#koma` render `TripView` for a phone holding the admin
+  cookie ("Planning tools" at the foot sets `#plan`). Anyone else gets the
+  family page whatever the hash.
+- `TripView` is untouched apart from exporting `THEMES`. The route's First Load
+  JS went from 202 kB to 207 kB for every trip page (`FinishedTrip` is in the
+  route's client bundle; a `next/dynamic` import did not split it out).
+
 ## Trip alerts copy (2026-11-11)
 
 `koji_stops.alert_md / alert_lead / alert_off` shape each stop's push (see the

@@ -64,6 +64,13 @@ create table if not exists koji_trips (
 -- Shareable slices of a trip: [{key, label, from, to, subtitle?}].
 -- /trips/<slug>/<key> shows only those dates (src/lib/parts.ts).
 alter table koji_trips add column if not exists parts jsonb not null default '[]'::jsonb;
+-- Finished-trip views (sql/2026-12-06-koji-finished-views.sql). finished_view:
+-- once over, /trips/<slug> opens on the family version. album_url: the album
+-- button (null hides it). plan_title: names /trips/<slug>/plan and opens it to
+-- everyone (null = owner only).
+alter table koji_trips add column if not exists finished_view boolean;
+alter table koji_trips add column if not exists album_url text;
+alter table koji_trips add column if not exists plan_title text;
 
 create table if not exists koji_days (
   id             bigserial primary key,

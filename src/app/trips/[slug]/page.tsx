@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation';
 import { getTripBySlug, getTripSlugs } from '@/lib/supabase';
 import { TripView } from '@/components/TripView';
+import { FinishedTrip } from '@/components/FinishedTrip';
+import { showFinished } from '@/lib/finished';
 import { wholeTripStays } from '@/lib/parts';
 
 export const revalidate = 60;
@@ -25,6 +27,12 @@ export default async function TripPage({
   // A stay for one traveller who has a part of their own shows on that part,
   // not here (lib/parts).
   const stays = wholeTripStays(trip, data.stays);
+
+  // A finished trip with finished_view on opens on "what we did" (lib/finished).
+  // Every other trip renders exactly as before.
+  if (showFinished(trip)) {
+    return <FinishedTrip mode="family" trip={trip} logistics={logistics} days={days} stays={stays} reserved={reserved} />;
+  }
 
   return <TripView trip={trip} logistics={logistics} days={days} stays={stays} reserved={reserved} />;
 }

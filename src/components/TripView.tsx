@@ -46,7 +46,7 @@ import { emergencyRows } from '@/lib/emergency';
 import { nearMeHref } from '@/lib/japan';
 
 // ── THEME ───────────────────────────────────────────────────────────────────
-const THEMES: Record<string, { bg: string; fg: string }> = {
+export const THEMES: Record<string, { bg: string; fg: string }> = {
   forest:   { bg: '#1C3828', fg: '#C8EBD4' },
   navy:     { bg: '#1C2A3A', fg: '#C8D8EB' },
   plum:     { bg: '#2A1C38', fg: '#DCC8EB' },
