@@ -15,9 +15,10 @@
 //
 // On a phone a row of wide frames comes out short (three landscapes are
 // about 75px tall at 393px). Where one row would be under SPLIT_UNDER high,
-// the frames go over two rows instead, each justified to the card and whole,
-// split where the two rows come out closest in height (the first frame takes
-// the single-frame row on a tie). Each instance writes its own container
+// the frames go over two short rows instead (each at most SPLIT_CAP), whole
+// and justified, at the split that leaves neither row stranded (splitAt).
+// Nathan chose this gentler split: an earlier 130px / 240px version turned a
+// 115px strip into about 470px of photos. Each instance writes its own container
 // query for the width at which that happens, so the server render is already
 // right and nothing shifts. Phones only: at 820px and up it is one row.
 
@@ -28,26 +29,30 @@ import type { StopPhoto } from '@/lib/supabase';
 const GAP = 3;
 /** Row height at most: 240px on any phone (to 430px wide), rising to 320px at 820px wide and up. */
 const CAP = 'clamp(240px, calc(240px + (100vw - 430px) * 0.20513), 320px)';
-/** A phone row shorter than this goes over two rows. */
-const SPLIT_UNDER = 130;
-/** Each of the two rows is at most this high. */
-const SPLIT_CAP = 240;
+const sumOf = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
-/** Where to break the frames into two rows: the split whose rows come out
- *  closest in height (a row's height goes as 1 / its frames' summed shapes),
- *  the earlier break on a tie, so the first frame leads alone. */
+/** A phone row shorter than this goes over two rows. */
+const SPLIT_UNDER = 100;
+/** Each of the two rows is at most this high, so a split stop stays near 300px of photos. */
+const SPLIT_CAP = 150;
+/** A phone card's photo width (393px screen), for judging how full each split row comes out. */
+const PHONE_ROW = 335;
+
+/** Where to break the frames into two rows. Each row, at most SPLIT_CAP high,
+ *  fills some share of the card; take the split whose emptier row is fullest
+ *  (so no lone frame is left stranded beside an empty card when a better
+ *  split exists), and on a tie the one with the fuller first row. */
 export function splitAt(shapes: number[]): number {
-  let best = 1, diff = Infinity;
+  const fill = (xs: number[]) => Math.min(1, (SPLIT_CAP * sumOf(xs) + GAP * (xs.length - 1)) / PHONE_ROW);
+  let best = 1, score = -1, lead = -1;
   for (let k = 1; k < shapes.length; k++) {
-    const a = shapes.slice(0, k).reduce((x, y) => x + y, 0);
-    const b = shapes.slice(k).reduce((x, y) => x + y, 0);
-    const d = Math.abs(1 / a - 1 / b);
-    if (d < diff - 1e-9) { best = k; diff = d; }
+    const a = fill(shapes.slice(0, k)), b = fill(shapes.slice(k));
+    const m = Math.min(a, b);
+    if (m > score + 1e-6 || (Math.abs(m - score) <= 1e-6 && a > lead + 1e-6)) { best = k; score = m; lead = a; }
   }
   return best;
 }
 
-const sumOf = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const capWidth = (cap: string, shapes: number[]) => `calc(${cap} * ${sumOf(shapes).toFixed(4)} + ${GAP * (shapes.length - 1)}px)`;
 
 export function StopPhotos({ photos, style }: { photos: StopPhoto[]; style?: React.CSSProperties }) {
