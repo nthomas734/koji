@@ -975,42 +975,55 @@ headings read their nights ("nights 6–9"; they said "stayed" until 2026-11-29,
 ## Finished trips: family and planner versions (2026-12-06)
 
 Opt-in per trip, two versions of a trip that is over
-(`mockups/koji-two-versions-2026-12-05.html`). Three nullable columns on
-`koji_trips` (`sql/2026-12-06-koji-finished-views.sql`); all null renders as
-before, and only Mom's 70th has `finished_view` on.
+(`mockups/koji-two-versions-2026-12-05.html`). Both are **the trip page
+itself**: `TripView` with a `finished` prop, which wraps the page in a
+`FinishedProvider` (`components/FinishedContext.tsx`). Every change is gated on
+that prop or on `useFinished()`, which is null on every other trip, so
+upcoming and current trips render exactly as before (checked element by
+element against main for Japan 2027 and China 2027 at 393px). Three nullable
+columns on `koji_trips` (`sql/2026-12-06-koji-finished-views.sql`) and one new
+table, `koji_photos` (`sql/2026-12-06-koji-stop-photos.sql`).
 
 - **`finished_view`** on, and the last day more than a day behind the server's
-  UTC date (`showFinished` in `lib/finished.ts`): `/trips/<slug>` renders
-  `FinishedTrip` in family mode instead of `TripView`. Decided on the server, so
-  the prerendered HTML is already the family page.
-- **Family** ("what we did"): ink hero, Days / Places. Drops flights (tag
-  `Flight`: their titles are flight numbers), optional stops not `added`, and
-  stops whose body opens a sentence with "in the running" (an undecided
-  shortlist; "…were the others in the running" mid-sentence stays). Clock times
-  soften to morning / midday / afternoon / late afternoon / evening / night
-  (`softTime`). Stops show their own `body_md`; nothing is rewritten. A stay's
-  existing photo and `intro_md` open the day it starts. Places lists the Maps
-  links of the stops that happened, by area, skipping Travel stops and
-  sentences about places nobody went to ("in the running", "pencilled in").
-- **`album_url`**: the album button in the family hero; null hides it. It is a
-  link out. **Never put photos in this repo or upload them for this.**
+  UTC date (`showFinished` in `lib/finished.ts`): `/trips/<slug>` renders the
+  family version. Decided on the server, so the prerendered HTML is already it.
+- **The data is shaped on the server** (`familyDays`, `planShape`); TripView
+  only swaps tabs and drops dates and planning tools. What a version leaves out
+  never reaches the browser.
+- **Family** ("what we did"): the trip's own hero, weather ("as it was"), stay
+  tabs, day chips, day cards, stay headings, coloured stop cards and who-chips.
+  Tabs Days / Places. Drops flights (tag `Flight`), optional stops not
+  `added`, open shortlists (a sentence opening "in the running"), ticket and
+  stub fields (travel legs become plain cards), the Logistics and Weather
+  tabs, bookings (`reserved` is not passed) and planning notes. Clock times
+  soften (`softTime`); sentences about places nobody went to ("in the
+  running", "pencilled in") are dropped from bodies. Nothing is rewritten.
 - **Planner** at `/trips/<slug>/plan` (`force-dynamic`, reads the cookie):
-  named `plan_title`, days as "day N of M" and a weekday (no dates), real
-  times and tags, a Maps link (the first in the body), options as dashed cards
-  marked "option", Itinerary / Places / Getting around (stays, Travel and
-  `hop_mode` stops). No flights, no who-chips, no stay photos. Verdict stamps
-  for the owner only. **`plan_title` null = owner only** (404 for anyone
-  else); setting it is the switch that makes the link public. Never use the
-  part key `plan` (the static route wins over `[part]`).
-- **Switching.** The foot of the family page links "The full itinerary" when
-  the planner is public or for the owner; the planner links back "What we did".
-  The owner keeps the old planning tool on the family link: `#plan`,
-  `#verdicts` and `#koma` render `TripView` for a phone holding the admin
-  cookie ("Planning tools" at the foot sets `#plan`). Anyone else gets the
-  family page whatever the hash.
-- `TripView` is untouched apart from exporting `THEMES`. The route's First Load
-  JS went from 202 kB to 207 kB for every trip page (`FinishedTrip` is in the
-  route's client bundle; a `next/dynamic` import did not split it out).
+  named `plan_title`, subtitle "N days", the trip's own theme. Empty days at
+  either end (the flights) are dropped, so the count is the trip on the ground.
+  Days read "A Saturday" with "DAY 2 OF 10", day chips "day N", no date range
+  in the hero, stay headings or check-in cards. A "Based at <hotel>" line in
+  each day header. Real times and tags, options as the usual dashed maybes, an
+  open dinner shortlist as a dashed "dinner ideas" maybe. No flights, no
+  who-chips, first names taken out of day labels and stop titles
+  (`withoutNames`; Mom and Dad stay). Tabs Itinerary / Places / Travel (stays
+  and the legs between them). **`plan_title` null = owner only** (404 for
+  anyone else). Never use the part key `plan` (the static route wins).
+- **Links**: on a finished trip, stop and check-in links are the place's own
+  Maps search ("Maps ↗"), not directions (`firstMapsUrl`).
+- **`album_url`**: the album button in the family hero; null hides it.
+- **Photos on stops** (`koji_photos`, RLS on, no policies; read by
+  `getStopPhotos` with the service key): files in the public bucket
+  `koji-photos` at `trips/<slug>/900/` and `/2000/` (`<frame>.jpg`, progressive
+  sRGB, no EXIF). Family shows the first three by `sort_order`; the planner
+  shows the first three with `on_planner` (scenery, no people). `StopPhotos`
+  draws them edge to edge across the top of the card, each frame at its own
+  shape (one row height); a lone portrait is cropped square at `focus`. They
+  reserve their space, load lazily and open larger on a tap. **No photo files
+  in this repo, ever.**
+- **The owner** keeps verdicts on the family page (the owner switch and
+  "Stamp the verdicts" at the foot). Logistics and flights for a finished trip
+  are in admin, not on the page.
 
 ## Trip alerts copy (2026-11-11)
 

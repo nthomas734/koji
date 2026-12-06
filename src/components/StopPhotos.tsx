@@ -3,7 +3,7 @@
 // Photos across the top of a stop card, finished trips only (lib/finished,
 // koji_photos). One to three frames in a row, each at its own shape: the row
 // shares one height and each frame takes the width its proportions need, so
-// nothing is cropped. A lone portrait is the exception, cropped to 4:5 at its
+// nothing is cropped. A lone portrait is the exception, cropped square at its
 // focus point so one frame never runs a screen tall. Every frame reserves its
 // space (aspect-ratio), loads lazily, and opens larger on a tap.
 
@@ -11,7 +11,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { StopPhoto } from '@/lib/supabase';
 
-const PORTRAIT_CAP = 4 / 5;
+const PORTRAIT_CAP = 1;
 
 export function StopPhotos({ photos, style }: { photos: StopPhoto[]; style?: React.CSSProperties }) {
   const [open, setOpen] = useState<StopPhoto | null>(null);
@@ -28,7 +28,8 @@ export function StopPhotos({ photos, style }: { photos: StopPhoto[]; style?: Rea
             type="button"
             onClick={() => setOpen(p)}
             aria-label={p.alt ? `Open the photo: ${p.alt}` : 'Open the photo'}
-            style={{ flex: `${aspect} 1 0`, minWidth: 0, padding: 0, border: 'none', background: 'var(--border)', cursor: 'zoom-in', display: 'block' }}
+            // Grow by shape, scaled so the grow factors sum past 1 and fill the row.
+            style={{ flex: `${aspect * 10} 1 0`, minWidth: 0, padding: 0, border: 'none', background: 'var(--border)', cursor: 'zoom-in', display: 'block' }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
