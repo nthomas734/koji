@@ -114,7 +114,7 @@ export function CheckInCard({ stop, checkIn, bodyHtml, dirHref, dress, stamp, fo
           <Moon style={{ display: 'block', color: NIGHT.parch }} />
         </span>
       </div>
-      {stop.photos?.length ? <StopPhotos photos={stop.photos} /> : null}
+      {stop.photos?.length ? <StopPhotos photos={stop.photos} style={{ padding: '12px 14px 0 18px' }} /> : null}
       <div>
         <div style={{ padding: '10px 14px 0 18px', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>

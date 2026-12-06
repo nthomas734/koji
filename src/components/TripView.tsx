@@ -990,9 +990,9 @@ function StopRow({ stop, stamp, footer, accent, tz, dress = null, dawn = false, 
         borderRadius: 4,
         opacity: faded ? 0.4 : 1,
       }} />
-      {/* A finished trip's photos run edge to edge across the top (StopPhotos). */}
+      {/* A finished trip's photos lead the card, inside its padding (StopPhotos). */}
       {stop.photos?.length ? (
-        <StopPhotos photos={stop.photos} style={{ gridColumn: '1 / -1', margin: '-12px -14px 4px -18px', position: 'relative', zIndex: 1 }} />
+        <StopPhotos photos={stop.photos} style={{ gridColumn: '1 / -1', marginBottom: 4 }} />
       ) : null}
       {reserved && <ReservedCorner flag={reserved} />}
       <div style={{ minWidth: 0 }}>
