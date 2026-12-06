@@ -25,8 +25,12 @@ function SeeArt() {
   );
 }
 
+// Photos are off on this page until they are designed into it, not dropped
+// between rows (Nathan, 2026-12-06). The city tiles on /japan keep theirs.
+const SHOW_PHOTOS = false;
+
 function PlaceRow({ p, PLACES }: { p: FavPlace; PLACES: PlacesData }) {
-  const ph = favoritePhoto(p.name);
+  const ph = SHOW_PHOTOS ? favoritePhoto(p.name) : undefined;
   return (
     <li className={ph ? 'pl ph' : 'pl'}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -114,9 +118,9 @@ export default async function FavoritesPage({ searchParams }: { searchParams?: P
                     <h3>{FAVORITES_PAGE.marshall}</h3>
                     <ul className="mlist">
                       {c.marshall.map(m => (
-                        <li key={m.name} className={favoritePhoto(m.name) ? 'ph' : undefined}>
+                        <li key={m.name} className={SHOW_PHOTOS && favoritePhoto(m.name) ? 'ph' : undefined}>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          {favoritePhoto(m.name) && <img className="pph" {...photoProps(favoritePhoto(m.name)!)} />}
+                          {SHOW_PHOTOS && favoritePhoto(m.name) && <img className="pph" {...photoProps(favoritePhoto(m.name)!)} />}
                           <a href={mapsSearch(m.query)} target="_blank" rel="noopener noreferrer">{m.name}</a>
                           {m.note && <> <span>{tieLast(m.note)}</span></>}
                         </li>
@@ -138,7 +142,7 @@ export default async function FavoritesPage({ searchParams }: { searchParams?: P
                             ? <a className="dl to" href={`#${d.to}`}>{fill(d.line, { dir: dirTo(SECTION_INDEX, c.id, d.to) })}&nbsp;›</a>
                             : <span className="dl">{tieLast(d.line)}</span>}
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          {DAY_TRIP_PHOTOS[d.name] && <img className="dph" {...photoProps(DAY_TRIP_PHOTOS[d.name])} />}
+                          {SHOW_PHOTOS && DAY_TRIP_PHOTOS[d.name] && <img className="dph" {...photoProps(DAY_TRIP_PHOTOS[d.name])} />}
                         </li>
                       ))}
                     </ul>
