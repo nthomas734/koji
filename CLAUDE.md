@@ -1171,7 +1171,7 @@ hotels.
   Nagasaki, Sapporo, then "Anywhere in Japan"
   (`ANYWHERE`, kanji 全国, pink band): sumo, then a "Late night and early
   morning" block with Ichiran and CoCo Ichibanya. All three count toward the
-  favorites total (68 today).
+  favorites total (73 today).
 - Place totals show as "500+" via `placeTotal()`; group and city counts stay exact.
 - Layout bar: no orphan words, no cut-off labels; check 393px and 1300px. The
   side-band titles on favorites and the study guide are sticky on desktop.
@@ -1195,6 +1195,29 @@ hotels.
   too); the KML routes were its source. Visible copy says places "we saved",
   never "from our Google Maps lists" (some were added by hand).
 
+- **Photos** (2026-12-06, approved in
+  `~/Documents/Code/mockups/japan-page-photos-2026-12-06.html`, source list
+  `japan-page-photos-manifest.json` beside it). Files are in
+  `public/japan/photos/` (long edge 1600px, JPEG q80, metadata stripped),
+  shown with plain `<img>` (no next/image, like the rest of koji), with
+  width/height and a CSS aspect so nothing shifts, lazy-loaded.
+  `src/content/japan-photos.ts` maps them: `CITY_PHOTOS` by city id,
+  `DAY_TRIP_PHOTOS` by day-trip name, `FAVORITE_PHOTOS` by exact place name
+  via `favoritePhoto()` (a no-break space in a name counts as a space). City
+  tiles on `/japan` are square photos with nothing over them and the name and
+  count underneath, three across on phones, nine across from a 560px card
+  (iPad portrait); on desktop (900px) the square sits beside the name, three
+  across, because nine with names under them don't fit and three rows of big
+  squares left a gap beside the Japanese column. "Anywhere" is a blank square.
+  A favorite's photo runs across the top of its row (2:1); the featured pick
+  on `/japan` shows it as a 54px square in place of the badge; a day trip's
+  sits under its line (desktop rows line up through subgrid). Crops are
+  object-position per photo: Osaka `50% 12%` on the tile, and the Osaka
+  Castle favorite is 4:3 from `50% 5%` so the whole keep shows; Hakone
+  `58% 100%` (the digger); Fukuoka `40% 78%` (the person in the tree). A
+  favorite gets a photo only when it is of that place, never a city photo as
+  a stand-in. No photos of Nathan, Dez or family. No hero, gallery or photo
+  section: the page is about planning.
 - **Copy** lives in `src/content/japan.ts`, in Nathan's wording from the
   mockup. Counts are not typed there: places and favorites come from the data,
   nights/seasons/stays from `koji_trips` / `koji_stays` (each card uses its

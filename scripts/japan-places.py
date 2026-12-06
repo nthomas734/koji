@@ -69,8 +69,9 @@ PRI = ['Neighborhoods', 'Train Stations', 'Coffee', 'Tea + Boba', 'Bars', 'Sake'
        'Temples + Shrines', 'Museums', 'Parks', 'Photo Locations', 'Market', 'Shopping', 'Soup', 'Sushi',
        'Yakitori', 'Curry', 'Pizza', 'Dumplings']
 # Substrings of saved names that are on the favorites page. Okonomiyaki Sanpei
-# and Shirogane Shokudo came off the page (2026-11-29), so they are not here;
-# nor is Kuromon Ichiba Market (off the page 2026-11-29, stays on the map).
+# and Shirogane Shokudo came off the page (2026-11-29), so they are not here.
+# Kuromon Ichiba Market came back on the page (2026-12-06) with Tokyo Tower,
+# Shibuya Loft and Osaka Castle.
 FAVK = ['glitch coffee', 'hakata menbo akanoren', 'gyozarou', 'koffee mameya', 'epulor', 'new york bar',
         'omoide yokocho', 'tokyo dome', 'shinjuku gyoen', 'tokyo national museum',
         'mori art museum', 'bar seven', 'osaka aquarium kaiyukan', 'sushi hiro', 'shinsekai', 'udon taira', 'no coffee',
@@ -78,7 +79,8 @@ FAVK = ['glitch coffee', 'hakata menbo akanoren', 'gyozarou', 'koffee mameya', '
         'nijo market', 'sapporo beer museum', 'norr', 'kamaiki', 'nara national museum', 'todai',
         'nara park', 'gion', 'sen-no-kaze', 'sen no kaze', 'atomic bomb museum',
         'lao lee', 'edo-tokyo open air', 'sanjusangendo', "philosopher's path", 'monkey park iwatayama',
-        'good morning record bar', 'sicx', 'yatt nakazakicho', 'hakone open-air museum', 'gora brewery']
+        'good morning record bar', 'sicx', 'yatt nakazakicho', 'hakone open-air museum', 'gora brewery',
+        'tokyo tower', 'shibuya loft', 'osaka castle', 'kuromon ichiba']
 EXACT = {'dotonbori', 'gion', 'nijo market', 'nara park', 'ohori park', 'no coffee'}
 # Kamakura (Kotoku-in, Hasedera) and Otaru Canal moved to the day-trip blocks
 # (2026-11-29): not starred. Nakazakicho is a favorite with no saved
