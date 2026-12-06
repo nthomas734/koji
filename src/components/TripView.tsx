@@ -1466,7 +1466,7 @@ function DayBlock({
                 <div style={{ marginTop: 4, fontSize: 13, color: 'var(--ink-3)', lineHeight: 1.4 }}>
                   Based at{' '}
                   <a href={mapsSearchUrl(stay.hotel_query || [stay.hotel, stay.place].join(' '))} target="_blank" rel="noopener noreferrer"
-                    style={{ color: 'var(--ink-2)', textDecoration: 'none', borderBottom: '1px solid var(--border-mid)' }}>{stay.hotel}</a>
+                    style={{ color: 'var(--ink-2)', textDecoration: 'none', borderBottom: '1px solid var(--border-mid)' }}>{tieLabel(stay.hotel)}</a>
                 </div>
               )}
             </div>
@@ -2990,7 +2990,8 @@ export function TripView({ trip, logistics: allLogistics, days, stays = [], part
               </div>
             )}
             {fin && (fin.mode === 'plan' || fin.planOpen || verdicts.owner) && (
-              <a href={plan ? `/trips/${trip.slug}` : `/trips/${trip.slug}/plan`} style={{
+              // A part's two versions link to each other's same part.
+              <a href={`/trips/${trip.slug}${plan ? '' : '/plan'}${part ? `/${part.key}` : ''}`} style={{
                 marginTop: 6, fontFamily: 'var(--font-serif)', fontSize: 16, color: 'var(--ink-2)',
                 textDecoration: 'none', borderBottom: '1px solid var(--border-mid)',
               }}>

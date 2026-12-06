@@ -13,13 +13,17 @@ export function FinishedPlaces({ days, stays, dateStart, theme }: {
   days: Day[]; stays: Stay[]; dateStart: string | null; theme: { bg: string; fg: string };
 }) {
   const groups = placesByArea(days, stays, dateStart);
+  // A hotel already listed in any area (from its check-in stop, under the
+  // day's neighborhood) is not added again under its stay's city.
+  const listed = new Set(groups.flatMap(g => g.places.map(p => p.name.toLowerCase())));
   return (
     <main>
       {groups.map(g => {
         const here = stays.filter(s => s.place === g.area);
         const ink = here[0] ? stayTone(here[0], null) : themeInk(theme, true);
-        const names = new Set(g.places.map(p => p.name.toLowerCase()));
-        const hotels = here.filter(h => h.hotel && !names.has(h.hotel.toLowerCase()));
+        // By its name or its Maps query ("Hyatt Regency Hakone" is linked as
+        // "Hyatt Regency Hakone Resort and Spa" in the check-in stop).
+        const hotels = here.filter(h => h.hotel && !listed.has(h.hotel.toLowerCase()) && !listed.has((h.hotel_query ?? '').toLowerCase()));
         const rows = [
           ...hotels.map(h => ({ name: h.hotel!, url: mapsSearchUrl(h.hotel_query || [h.hotel, h.place].join(' ')) })),
           ...g.places,

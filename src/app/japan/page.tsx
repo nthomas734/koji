@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getStays, getTrips, type Stay, type Trip } from '@/lib/supabase';
 import { findPart, slicePart, wholeTripStays } from '@/lib/parts';
+import { showFinished } from '@/lib/finished';
 import { STAY_PALETTE } from '@/lib/stayColors';
 import {
   BEFORE, COVER, GROUP_EMOJI, GROUP_SHORT, JAPANESE, NOTE,
@@ -53,12 +54,16 @@ async function loadCards({ ITINERARIES, cards: fixture }: JapanData): Promise<Ca
     if (!t0) return;
     let trip = t0;
     let stays = wholeTripStays(t0, staysById.get(t0.id) ?? []);
-    let href = `/trips/${it.slug}`;
+    // A past trip with its planner version open (finished_view and plan_title,
+    // lib/finished) links that: the itinerary as it ran, for someone planning
+    // their own. Every other trip links its page, as before.
+    const plan = showFinished(t0) && !!t0.plan_title ? '/plan' : '';
+    let href = `/trips/${it.slug}${plan}`;
     if (it.part) {
       const part = findPart(t0, it.part);
       if (!part) return;
       ({ trip, stays } = slicePart({ trip: t0, days: [], stays: staysById.get(t0.id) ?? [], logistics: [] }, part));
-      href = `/trips/${it.slug}/${it.part}`;
+      href = `/trips/${it.slug}${plan}/${it.part}`;
     }
     const nights = stays.reduce((n, s) => n + s.nights, 0);
     const season = trip.eyebrow.split(/\s+[-–—·]\s+/)[0];

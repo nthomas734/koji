@@ -36,14 +36,19 @@ export function isFlight(stop: Stop): boolean {
   return /^flight$/i.test(stop.tag ?? '');
 }
 
-/** What happened: no flights, no options nobody took, no open shortlists. */
-export function tookPlace(stop: Stop): boolean {
-  return !isFlight(stop) && !isSkipped(stop) && !isShortlist(stop);
+/** Shifts and meetings (tag `Work`): neither version says anything about work. */
+export function isWork(stop: Stop): boolean {
+  return /^work$/i.test(stop.tag ?? '');
 }
 
-/** The planner keeps options (marked), shortlists included; only flights go. */
+/** What happened: no flights, no work, no options nobody took, no open shortlists. */
+export function tookPlace(stop: Stop): boolean {
+  return !isFlight(stop) && !isWork(stop) && !isSkipped(stop) && !isShortlist(stop);
+}
+
+/** The planner keeps options (marked), shortlists included; flights and work go. */
 export function plannerStop(stop: Stop): boolean {
-  return !isFlight(stop);
+  return !isFlight(stop) && !isWork(stop);
 }
 
 const CLOCK_RE = /(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i;
@@ -185,18 +190,37 @@ export function familyDays(days: Day[], photos: Map<number, StopPhoto[]> = new M
   }));
 }
 
-/** First names from the trip's `who` fields ("Nathan & Dez" → Nathan, Dez).
- *  Mom, Dad and the like are not names, and stay. */
-function travellerNames(days: Day[], stays: Stay[]): string[] {
-  const out = new Set<string>();
+/** koji has one owner. Trips he planned alone never name him in a `who`
+ *  field, but stop titles still say "Nathan and Dez: …". */
+const OWNER = 'Nathan';
+
+const NOT_NAMES = /^(mom|dad|mum|grandma|grandpa)$/i;
+
+/** First names from the trip's `who` fields ("Nathan & Dez" → Nathan, Dez),
+ *  the "with …" list in its subtitle and its parts' subtitles ("solo, with
+ *  Dez, Marshall and Francesca in the middle" → Dez, Marshall, Francesca), and
+ *  the owner. Mom, Dad and the like are not names, and stay. */
+function travellerNames(trip: Trip, days: Day[], stays: Stay[]): string[] {
+  const out = new Set<string>([OWNER]);
   const add = (who: string | null | undefined) => {
     for (const n of (who ?? '').split(/\s*(?:&|,|\band\b)\s*/)) {
       const t = n.trim();
-      if (/^[A-Z][a-z]+$/.test(t) && !/^(mom|dad|mum|grandma|grandpa)$/i.test(t)) out.add(t);
+      if (/^[A-Z][a-z]+$/.test(t) && !NOT_NAMES.test(t)) out.add(t);
+    }
+  };
+  // Only the first word of each piece after "with": "Francesca in the middle".
+  const addWith = (subtitle: string | null | undefined) => {
+    const list = subtitle?.split(/\bwith\b/)[1];
+    if (!list) return;
+    for (const piece of list.split(/\s*(?:&|,|\band\b)\s*/)) {
+      const t = piece.trim().split(/\s+/)[0] ?? '';
+      if (/^[A-Z][a-z]+$/.test(t) && !NOT_NAMES.test(t)) out.add(t);
     }
   };
   for (const d of days) for (const s of d.stops ?? []) add(s.who);
   for (const s of stays) add(s.who);
+  addWith(trip.subtitle);
+  for (const p of trip.parts ?? []) addWith(p.subtitle);
   return [...out];
 }
 
@@ -207,13 +231,18 @@ export function withoutNames(text: string, names: string[]): string {
   const one = `(?:${names.map(n => n.replace(/[^A-Za-z]/g, '')).join('|')})`;
   const group = `${one}(?:\\s*(?:&|,|and)\\s*${one})*`;
   const out = text
+    // "Nathan and Dez: the shinkansen to Hiroshima" → "The shinkansen to Hiroshima"
+    .replace(new RegExp(`\\b${group}\\s*:\\s*`, 'g'), '')
     .replace(new RegExp(`\\s+for\\s+${group}\\b`, 'g'), '')
     .replace(new RegExp(`\\b${group}(?:'s)?\\s+`, 'g'), '')
     .replace(new RegExp(`\\b${group}\\b`, 'g'), '')
     .replace(/\s{2,}/g, ' ')
     .replace(/[\s,]+$/, '')
+    .replace(/^[\s,:;]+/, '')
     .trim();
-  return out ? out.charAt(0).toUpperCase() + out.slice(1) : text;
+  // Untouched labels keep their own case ("teamLab Borderless").
+  if (!out || out === text.trim()) return text;
+  return out.charAt(0).toUpperCase() + out.slice(1);
 }
 
 /** The planner version: the itinerary as it ran, for someone else. No flights
@@ -223,7 +252,7 @@ export function withoutNames(text: string, names: string[]): string {
  *  ground. Each day is "A Saturday - Stroud market…": the weekday, never the
  *  date. Photos: scenery only, up to three a stop. */
 export function planShape(trip: Trip, days: Day[], stays: Stay[], photos: Map<number, StopPhoto[]> = new Map()): { trip: Trip; days: Day[]; stays: Stay[] } {
-  const names = travellerNames(days, stays);
+  const names = travellerNames(trip, days, stays);
   const shaped = days.map((day, i) => {
     const head = withoutNames(dayHeadline(day.label), names);
     const lead = trip.date_start ? `A ${weekdayName(dateOfDay(trip.date_start, i))}` : `Day ${i + 1}`;

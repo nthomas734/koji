@@ -44,6 +44,15 @@ export function findPart(trip: Trip, key: string): TripPart | null {
   return (trip.parts ?? []).find(p => p.key === key) ?? null;
 }
 
+/** Whether a part holds the trip's first and last days. The first and last
+ *  lines of a dressed trip (itte kimasu / tadaima) belong to those days, so a
+ *  part shows them only if it contains them. */
+export function partEnds(trip: Trip, dayCount: number, part: TripPart): { opensTrip: boolean; endsTrip: boolean } {
+  const start = trip.date_start;
+  const lastDate = start ? addDays(start, dayCount - 1) : null;
+  return { opensTrip: !!start && part.from <= start, endsTrip: !!lastDate && part.to >= lastDate };
+}
+
 // ── WHO SLEEPS WHERE ────────────────────────────────────────────────────────
 // On a trip that splits, a stay can belong to one traveller (koji_stays.who),
 // e.g. the night one of them sleeps in another city before flying home.

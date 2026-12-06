@@ -1,15 +1,10 @@
 import { notFound } from 'next/navigation';
-import { getTripBySlug, getTripPartParams } from '@/lib/supabase';
-import { findPart, slicePart } from '@/lib/parts';
+import { getStopPhotos, getTripBySlug, getTripPartParams } from '@/lib/supabase';
+import { findPart, partEnds, slicePart } from '@/lib/parts';
+import { familyDays, showFinished } from '@/lib/finished';
 import { TripView } from '@/components/TripView';
 
 export const revalidate = 60;
-
-function addDays(iso: string, n: number): string {
-  const d = new Date(iso + 'T00:00');
-  d.setDate(d.getDate() + n);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 // One page per part, prerendered like the whole trip. Saved to an iPhone home
 // screen from here, the icon opens straight to this part.
@@ -33,10 +28,17 @@ export default async function TripPartPage({
   // The first and last lines of a dressed trip (itte kimasu / tadaima) belong
   // to the trip's own first and last days, so a part shows them only if it
   // contains those days.
-  const start = data.trip.date_start;
-  const lastDate = start ? addDays(start, data.days.length - 1) : null;
-  const opensTrip = !!start && part.from <= start;
-  const endsTrip = !!lastDate && part.to >= lastDate;
+  const ends = partEnds(data.trip, data.days.length, part);
+
+  // A finished trip's part is the family version of those days, like the
+  // whole trip's link (lib/finished): no flights, bookings or logistics.
+  if (showFinished(data.trip)) {
+    return (
+      <TripView trip={trip} logistics={[]} days={familyDays(days, await getStopPhotos(data.trip.id))} stays={stays}
+        part={{ key: part.key, label: part.label, wholeHref: `/trips/${slug}`, ...ends }}
+        finished={{ mode: 'family', planOpen: !!data.trip.plan_title, albumUrl: data.trip.album_url ?? null }} />
+    );
+  }
 
   return (
     <TripView
@@ -45,7 +47,7 @@ export default async function TripPartPage({
       days={days}
       stays={stays}
       reserved={reserved}
-      part={{ key: part.key, label: part.label, wholeHref: `/trips/${slug}`, opensTrip, endsTrip }}
+      part={{ key: part.key, label: part.label, wholeHref: `/trips/${slug}`, ...ends }}
     />
   );
 }

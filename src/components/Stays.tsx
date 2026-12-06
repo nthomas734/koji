@@ -130,7 +130,9 @@ function stampFor(stay: Stay, out: string, firstNight: number, today: string): {
 // check-in, inked from that day.
 // The round stamp is lifted 5px so it clears the intro line under the heading.
 // Negative vertical margins keep it inside the heading's existing line box.
-function StayMark({ stay, dress, inked, ink }: { stay: Stay; dress: Exclude<Dress, null>; inked: boolean; ink: string }) {
+/** `undated`: a finished trip's planner version, which never shows dates, so
+ *  the stamp is cut without its check-in date. */
+function StayMark({ stay, dress, inked, ink, undated = false }: { stay: Stay; dress: Exclude<Dress, null>; inked: boolean; ink: string; undated?: boolean }) {
   const name = stay.local_name!;
   const chars = Array.from(name);
   const common: React.CSSProperties = {
@@ -146,12 +148,12 @@ function StayMark({ stay, dress, inked, ink }: { stay: Stay; dress: Exclude<Dres
     const ls = long ? 2 : 3;
     const date = italianStampDate(stay.check_in);
     return (
-      <svg viewBox="0 0 120 70" width={70} height={41} role="img" aria-label={`${stay.place} date stamp, ${caps}, ${date}`} lang="it"
+      <svg viewBox="0 0 120 70" width={70} height={41} role="img" aria-label={undated ? `${stay.place} stamp, ${caps}` : `${stay.place} date stamp, ${caps}, ${date}`} lang="it"
         style={{ ...common, margin: '-11px 0 -10px 8px', transform: 'translateY(-4px) rotate(-4deg)' }}>
         <ellipse cx="60" cy="35" rx="57" ry="32" fill="none" stroke={ink} strokeWidth="3.5" />
         <ellipse cx="60" cy="35" rx="51" ry="26" fill="none" stroke={ink} strokeWidth="1.5" />
         <text x={60 + ls / 2} y="36" textAnchor="middle" fontFamily="var(--font-serif)" fontWeight="500" fontSize={long ? 16 : 20} letterSpacing={ls} fill={ink}>{caps}</text>
-        <text x="60.5" y="51" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="9.5" letterSpacing="1" fill={ink}>{date}</text>
+        {!undated && <text x="60.5" y="51" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="9.5" letterSpacing="1" fill={ink}>{date}</text>}
       </svg>
     );
   }
@@ -170,7 +172,7 @@ function StayMark({ stay, dress, inked, ink }: { stay: Stay; dress: Exclude<Dres
           <textPath href={`#${arcId}`} startOffset="50%" textAnchor="middle">{latin}</textPath>
         </text>
         <text x="60" y={chars.length > 2 ? 74 : 76} textAnchor="middle" fontFamily={font} fontWeight="700" fontSize={chars.length > 2 ? 24 : 32} fill={ink}>{name}</text>
-        <text x="60" y="96" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="10" letterSpacing="1" fill={ink}>{`${y}.${m}.${d}`}</text>
+        {!undated && <text x="60" y="96" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="10" letterSpacing="1" fill={ink}>{`${y}.${m}.${d}`}</text>}
       </svg>
     );
   }
@@ -260,7 +262,7 @@ export function StayHeading({ stay, firstNight = 1, dress = null, mapBack, photo
         <h2 style={{ fontFamily: 'var(--font-serif)', fontWeight: 300, fontSize: 28, lineHeight: 1, color: 'var(--ink)', margin: 0 }}>
           {stay.place}
           {stay.local_name && (dress
-            ? <StayMark stay={stay} dress={dress} inked={!!today && today >= stay.check_in} ink={ink} />
+            ? <StayMark stay={stay} dress={dress} inked={!!today && today >= stay.check_in} ink={ink} undated={undated} />
             : <span style={{ fontSize: 15, fontWeight: 400, color: ink, marginLeft: 7 }}>{stay.local_name}</span>)}
         </h2>
         <span className="num" style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.04em', color: 'var(--ink-3)', textAlign: 'right', lineHeight: 1.45 }}>

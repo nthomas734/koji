@@ -1027,6 +1027,17 @@ table, `koji_photos` (`sql/2026-12-06-koji-stop-photos.sql`).
 - **The owner** keeps verdicts on the family page (the owner switch and
   "Stamp the verdicts" at the foot). Logistics and flights for a finished trip
   are in admin, not on the page.
+- **Work** (tag `Work`, the night shifts of Japan 2026) is on neither version.
+  Names come out of planner titles and day labels from the `who` fields, the
+  "with …" lists in the trip's and its parts' subtitles, and the owner
+  (Nathan). Bodies and stay intros are never rewritten: names and work in them
+  are data edits. Planner stay stamps (Japan, Italy) drop their check-in date.
+- **Parts** (2026-12-06): on a finished trip, `/trips/<slug>/<part>` is the
+  family version of the part's days, and `/trips/<slug>/plan/<part>` its
+  planner version (same `plan_title` switch). The two link to each other.
+- **The Japan page** (`/japan`) links a trip's planner version
+  (`/plan`, `/plan/<part>`) only once that trip has `finished_view` on, is
+  over and has a `plan_title`; otherwise its links are unchanged.
 
 ## Trip alerts copy (2026-11-11)
 
