@@ -4,7 +4,7 @@ import { FAVORITES_PAGE, PLACES_SKEW, SHARE, type FavPlace } from '@/content/jap
 import { anywhereCountOf, cityCountOf, getJapanData, shownCitiesOf } from '@/lib/japan-data';
 import { count, fill, hasLongWord, hueVars, mapsSearch, placeTotal, tie, tieLast, type PlacesData } from '@/lib/japan';
 import { ShareButtons } from '@/components/japan/JapanBits';
-import { DAY_TRIP_PHOTOS, favoritePhoto, photoProps } from '@/content/japan-photos';
+import { favoritePhoto, photoProps, wholePhotoProps } from '@/content/japan-photos';
 
 export const metadata: Metadata = {
   title: 'Our favorites · Japan',
@@ -25,16 +25,46 @@ function SeeArt() {
   );
 }
 
-// Photos are off on this page until they are designed into it, not dropped
-// between rows (Nathan, 2026-12-06). The city tiles on /japan keep theirs.
-const SHOW_PHOTOS = false;
+// Photos (approved 2026-12-06, ~/Documents/Code/mockups/japan-favorites-strip-2026-12-06.html).
+// Desktop: one row of the city's photos above its list, each whole, the list
+// plain text. Phones and tablets: each photo in a 4:3 box above its own row.
+// The row and the inline photos are both in the page; CSS shows one of them.
+// Day trips have no photos here for now.
+
+/** A city's favorites that have a photo, in the order their rows appear:
+ *  the places, then Marshall's picks. */
+function cityPhotos(names: string[]) {
+  const seen = new Set<string>();
+  return names.flatMap(name => {
+    const ph = favoritePhoto(name);
+    if (!ph || seen.has(ph.src)) return [];
+    seen.add(ph.src);
+    return [{ name, ph }];
+  });
+}
+
+function PhotoRow({ names }: { names: string[] }) {
+  const photos = cityPhotos(names);
+  if (photos.length === 0) return null;
+  return (
+    <div className="frow">
+      {photos.map(({ name, ph }) => (
+        <figure key={ph.src} style={{ width: Math.round((190 * ph.w) / ph.h) }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img {...wholePhotoProps(ph)} />
+          <figcaption>{name}</figcaption>
+        </figure>
+      ))}
+    </div>
+  );
+}
 
 function PlaceRow({ p, PLACES }: { p: FavPlace; PLACES: PlacesData }) {
-  const ph = SHOW_PHOTOS ? favoritePhoto(p.name) : undefined;
+  const ph = favoritePhoto(p.name);
   return (
     <li className={ph ? 'pl ph' : 'pl'}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {ph && <img className="pph" {...photoProps(ph)} />}
+      {ph && <img className="pin" {...photoProps(ph)} />}
       <span className="bd" style={{ '--c': PLACES.groups[p.g][2] } as React.CSSProperties} aria-hidden="true">{p.e}</span>
       <span className="nm">
         <a href={mapsSearch(p.query)} target="_blank" rel="noopener noreferrer">{tie(p.name, 24)}</a>
@@ -110,6 +140,7 @@ export default async function FavoritesPage({ searchParams }: { searchParams?: P
                 </div>
               </header>
               <div className="cb">
+                <PhotoRow names={[...c.places.map(p => p.name), ...c.marshall.map(m => m.name)]} />
                 <ul className="places">
                   {c.places.map(p => <PlaceRow key={p.name} p={p} PLACES={PLACES} />)}
                 </ul>
@@ -117,14 +148,17 @@ export default async function FavoritesPage({ searchParams }: { searchParams?: P
                   <div className="marsh">
                     <h3>{FAVORITES_PAGE.marshall}</h3>
                     <ul className="mlist">
-                      {c.marshall.map(m => (
-                        <li key={m.name} className={SHOW_PHOTOS && favoritePhoto(m.name) ? 'ph' : undefined}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          {SHOW_PHOTOS && favoritePhoto(m.name) && <img className="pph" {...photoProps(favoritePhoto(m.name)!)} />}
-                          <a href={mapsSearch(m.query)} target="_blank" rel="noopener noreferrer">{m.name}</a>
-                          {m.note && <> <span>{tieLast(m.note)}</span></>}
-                        </li>
-                      ))}
+                      {c.marshall.map(m => {
+                        const ph = favoritePhoto(m.name);
+                        return (
+                          <li key={m.name} className={ph ? 'ph' : undefined}>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            {ph && <img className="pin" {...photoProps(ph)} />}
+                            <a href={mapsSearch(m.query)} target="_blank" rel="noopener noreferrer">{m.name}</a>
+                            {m.note && <> <span>{tieLast(m.note)}</span></>}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                 )}
@@ -141,8 +175,6 @@ export default async function FavoritesPage({ searchParams }: { searchParams?: P
                           {d.to
                             ? <a className="dl to" href={`#${d.to}`}>{fill(d.line, { dir: dirTo(SECTION_INDEX, c.id, d.to) })}&nbsp;›</a>
                             : <span className="dl">{tieLast(d.line)}</span>}
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          {SHOW_PHOTOS && DAY_TRIP_PHOTOS[d.name] && <img className="dph" {...photoProps(DAY_TRIP_PHOTOS[d.name])} />}
                         </li>
                       ))}
                     </ul>

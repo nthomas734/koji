@@ -874,14 +874,16 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 .jp-root .favlead .fr.ph { grid-template-columns: 54px minmax(0, 1fr); }
 .jp-root .favlead .fth { display: block; width: 54px; height: 54px; object-fit: cover; border-radius: 8px; background: var(--border); }
 
-/* Favorites: the photo across the top of the row, then the place as before. */
-.jp-root .pl > .pph { grid-column: 1 / -1; grid-row: 1; }
-.jp-root .pl.ph > .bd { grid-row: 2 / span 3; }
-.jp-root .pph, .jp-root .dph { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 10px; background: var(--border); }
-.jp-root .pl > .pph { margin-bottom: 10px; }
-.jp-root .mlist li.ph .pph { margin: 4px 0 6px; border-radius: 8px; }
-/* Day trips: under the line, like a stop on a day plan. */
-.jp-root .dlist .dph { margin-top: 7px; border-radius: 8px; }
+/* Favorites (2026-12-06, ~/Documents/Code/mockups/japan-favorites-strip-2026-12-06.html).
+   Phones and tablets: each photo sits above its own row at full width, all
+   4:3, cropped by its object-position. The photo is inside the row's <li>, so
+   the pair has one divider, above it like any row. The desktop row is hidden. */
+.jp-root .fav .frow { display: none; }
+.jp-root .fav .pin { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: var(--border); }
+.jp-root .fav .pl > .pin { grid-column: 1 / -1; grid-row: 1; margin: 0 0 10px; }
+.jp-root .fav .pl.ph > .bd { grid-row: 2 / span 3; }
+.jp-root .fav .mlist li.ph { padding-top: 8px; }
+.jp-root .fav .mlist .pin { margin-bottom: 6px; border-radius: 8px; }
 
 @container kp (min-width: 900px) {
   /* Desktop: the card shares a row with the Japanese column, and nine photo
@@ -897,9 +899,16 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
   .jp-root .favlead .fr.ph .fth { width: 54px; height: 54px; }
   /* Keep the three picks' text lined up when one has a photo. */
   .jp-root .favlead .fx:has(.ph) .fr { grid-template-rows: minmax(54px, auto) auto; }
-  .jp-root .fav .pl > .pph { margin-bottom: 8px; }
-  /* Each day trip spans three rows of the list, so names, lines and photos
-     line up across the row whether or not a trip has a photo. */
-  .jp-root .dlist { grid-auto-rows: auto; }
-  .jp-root .dlist li { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; }
+  /* Favorites on desktop: one row of the city's photos above the list, each
+     whole at its own shape (190px tall, width from the file), the place name
+     under it. A row wider than the card scrolls sideways with no scrollbar.
+     The list stays plain text: the inline photos are hidden. */
+  .jp-root .fav .pin { display: none; }
+  .jp-root .fav .pl.ph > .bd { grid-row: 1 / span 3; }
+  .jp-root .fav .mlist li.ph { padding-top: 3px; }
+  .jp-root .fav .frow { display: flex; gap: 8px; margin: 10px 0 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .jp-root .fav .frow::-webkit-scrollbar { display: none; }
+  .jp-root .fav .frow figure { flex: none; margin: 0; min-width: 0; }
+  .jp-root .fav .frow img { display: block; height: 190px; width: auto; max-width: none; border-radius: 8px; background: var(--border); }
+  .jp-root .fav .frow figcaption { font-size: 12px; font-weight: 700; line-height: 1.3; color: var(--ink-3); margin-top: 5px; overflow-wrap: break-word; text-wrap: balance; }
 }
