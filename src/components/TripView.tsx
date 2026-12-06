@@ -44,6 +44,9 @@ import { MaybeCard, MaybeRunHead, RemoveFromPlan, StayHeading, StaysStrip, stayF
 import { LIGHT_TAB_CREAM, heroIsLight, themeInk } from '@/lib/stayColors';
 import { emergencyRows } from '@/lib/emergency';
 import { nearMeHref } from '@/lib/japan';
+import { FinishedProvider, firstMapsUrl, useFinished, type Finished } from '@/components/FinishedContext';
+import { FinishedPlaces } from '@/components/FinishedPlaces';
+import { StopPhotos } from '@/components/StopPhotos';
 
 // ── THEME ───────────────────────────────────────────────────────────────────
 const THEMES: Record<string, { bg: string; fg: string }> = {
@@ -953,7 +956,10 @@ function StopRow({ stop, stamp, footer, accent, tz, dress = null, dawn = false, 
   const baseTag = faded && !/optional/i.test(stop.tag) ? `${stop.tag} · optional` : stop.tag;
   const tagText = stop.duration_label ? `${baseTag} · ${stop.duration_label}` : baseTag;
   const apple = useAppleMaps();
-  const dirHref = stopDirections(stop, apple);
+  // A finished trip links the place itself (its Maps search), not directions.
+  const fin = useFinished();
+  const dirHref = fin ? (/^(travel|flight|train)/i.test(stop.tag) ? null : firstMapsUrl(stop.body_md)) : stopDirections(stop, apple);
+  const dirLabel = fin ? 'Maps ↗' : 'Directions ↗';
   const reserved = useReserved(stop.id);
   if (checkIn) {
     return <CheckInCard stop={stop} checkIn={checkIn} bodyHtml={bodyHtml} dirHref={dirHref} dress={dress} stamp={stamp} footer={footer} dawn={dawn} />;
@@ -984,6 +990,10 @@ function StopRow({ stop, stamp, footer, accent, tz, dress = null, dawn = false, 
         borderRadius: 4,
         opacity: faded ? 0.4 : 1,
       }} />
+      {/* A finished trip's photos run edge to edge across the top (StopPhotos). */}
+      {stop.photos?.length ? (
+        <StopPhotos photos={stop.photos} style={{ gridColumn: '1 / -1', margin: '-12px -14px 4px -18px', position: 'relative', zIndex: 1 }} />
+      ) : null}
       {reserved && <ReservedCorner flag={reserved} />}
       <div style={{ minWidth: 0 }}>
         {/* With a reserved corner the meta row stops short of it; the title below already clears it. */}
@@ -1023,7 +1033,7 @@ function StopRow({ stop, stamp, footer, accent, tz, dress = null, dawn = false, 
               <a href={dirHref}
                 target="_blank" rel="noopener noreferrer"
                 style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '0.06em', color: tagColor.text, textDecoration: 'none', borderBottom: '1px solid currentColor' }}>
-                Directions ↗
+                {dirLabel}
               </a>
             )}
             <SayChip stop={stop} dress={dress} color={tagColor.text} />
@@ -1032,7 +1042,7 @@ function StopRow({ stop, stamp, footer, accent, tz, dress = null, dawn = false, 
           <a href={dirHref}
             target="_blank" rel="noopener noreferrer"
             style={{ display: 'inline-block', marginTop: 6, fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '0.06em', color: tagColor.text, textDecoration: 'none', borderBottom: '1px solid currentColor' }}>
-            Directions ↗
+            {dirLabel}
           </a>
         )}
         {footer}
@@ -1198,6 +1208,7 @@ function DayBlock({
 }) {
   const { headline, subtitle } = parseDayLabel(day.label);
   const all = stops ?? day.stops ?? [];
+  const basedAt = useFinished()?.mode === 'plan';
   // Un-added maybes are placed by kind (review G): a day swap goes to the top,
   // an "instead" goes right under the stop it replaces, an extra stays in time
   // order. Once added to the plan, a stop is just a stop.
@@ -1448,6 +1459,14 @@ function DayBlock({
                   textWrap: 'balance',
                 }}>
                   {tieLabel(subtitle)}
+                </div>
+              )}
+              {basedAt && stay?.hotel && (
+                // The planner version: where the day starts and ends, linked.
+                <div style={{ marginTop: 4, fontSize: 13, color: 'var(--ink-3)', lineHeight: 1.4 }}>
+                  Based at{' '}
+                  <a href={mapsSearchUrl(stay.hotel_query || [stay.hotel, stay.place].join(' '))} target="_blank" rel="noopener noreferrer"
+                    style={{ color: 'var(--ink-2)', textDecoration: 'none', borderBottom: '1px solid var(--border-mid)' }}>{stay.hotel}</a>
                 </div>
               )}
             </div>
@@ -1774,12 +1793,14 @@ function WeatherTab({
 }
 
 // ── PILL TAB BAR ─────────────────────────────────────────────────────────────
-type Tab = 'itinerary' | 'logistics' | 'weather';
+type Tab = 'itinerary' | 'logistics' | 'weather' | 'places' | 'around';
 
 // ── DAY RAIL ─────────────────────────────────────────────────────────────────
 // One row of day chips. Lives in the dark hero and drops out of a pinned day header;
 // the variant only changes the colours.
-function DayRail({ days, dateStart, active, todayIdx, onPick, variant, theme, toneFor, dress = null }: {
+function DayRail({ days, dateStart, active, todayIdx, onPick, variant, theme, toneFor, dress = null, label }: {
+  /** A finished trip's planner version names the days ("day 3"), never their dates. */
+  label?: (i: number) => string;
   /** Japan / China trips: the weekday character after the date (never Italy). */
   dress?: CjkDress | null;
   /** The town colour under each pill, from where you sleep that night. */
@@ -1848,7 +1869,7 @@ function DayRail({ days, dateStart, active, todayIdx, onPick, variant, theme, to
             style={style}
           >
             {today && <span style={{ width: 5, height: 5, borderRadius: '50%', background: on ? 'var(--brass)' : 'var(--brass)' }} />}
-            {chipLabel(dateStart, i)}
+            {label ? label(i) : chipLabel(dateStart, i)}
             {dress && (
               <span aria-hidden lang={dress} style={{ fontFamily: cjkFont(dress), fontSize: 12, lineHeight: 1, letterSpacing: 0, marginLeft: -2, opacity: on ? 0.75 : 0.6 }}>
                 {weekdayChar(dress, dateForDay(dateStart, i))}
@@ -1868,16 +1889,19 @@ function DayRail({ days, dateStart, active, todayIdx, onPick, variant, theme, to
 // ── HERO TABS ────────────────────────────────────────────────────────────────
 // Three pills inside the dark hero card. Logistics and Weather are reference
 // pages, so they live at the top of the page rather than floating over it.
-function HeroTabs({ active, onChange, theme }: {
+const PLAN_TABS: { key: Tab; label: string }[] = [
+  { key: 'itinerary', label: 'Itinerary' },
+  { key: 'logistics', label: 'Logistics' },
+  { key: 'weather',   label: 'Weather' },
+];
+
+function HeroTabs({ active, onChange, theme, tabs = PLAN_TABS }: {
   active: Tab;
   onChange: (t: Tab) => void;
   theme: { bg: string; fg: string };
+  /** A finished trip swaps Logistics and Weather for its own tabs. */
+  tabs?: { key: Tab; label: string }[];
 }) {
-  const tabs: { key: Tab; label: string }[] = [
-    { key: 'itinerary', label: 'Itinerary' },
-    { key: 'logistics', label: 'Logistics' },
-    { key: 'weather',   label: 'Weather' },
-  ];
   // A light band gets a cream pill instead of a dark one (heavy on marigold or
   // linen), and full-strength fg on the others so they stay over 4.5:1.
   const light = heroIsLight(theme.bg);
@@ -1925,11 +1949,29 @@ interface TripViewProps {
   part?: { key: string; label: string; wholeHref: string; opensTrip?: boolean; endsTrip?: boolean };
   /** Stops with a booking linked: the flag only, read on the server (getReservedFlags). */
   reserved?: Record<number, ReservedFlag>;
+  /** A finished trip (lib/finished.ts): the family or planner version. The
+   *  data arrives already shaped; this only swaps the tabs and drops dates
+   *  and planning tools. Absent on every upcoming or current trip. */
+  finished?: Finished | null;
 }
+
+const FAMILY_TABS: { key: Tab; label: string }[] = [
+  { key: 'itinerary', label: 'Days' },
+  { key: 'places',    label: 'Places' },
+];
+const PLANNER_TABS: { key: Tab; label: string }[] = [
+  { key: 'itinerary', label: 'Itinerary' },
+  { key: 'places',    label: 'Places' },
+  { key: 'around',    label: 'Travel' },
+];
 
 const TAB_HASHES: Record<string, Tab> = { logistics: 'logistics', weather: 'weather', itinerary: 'itinerary' };
 
-export function TripView({ trip, logistics, days, stays = [], part, reserved = {} }: TripViewProps) {
+export function TripView({ trip, logistics: allLogistics, days, stays = [], part, reserved = {}, finished = null }: TripViewProps) {
+  const fin = finished;
+  const plan = fin?.mode === 'plan';
+  // A finished trip has no logistics tab, and search never reaches them either.
+  const logistics = fin ? [] : allLogistics;
   const router = useRouter();
   // China trips link Apple Maps; see lib/maps.ts.
   const appleMaps = usesAppleMaps(trip.tz);
@@ -2037,7 +2079,7 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
   // with no stop on its day gets a row of its own at its time. A tap opens the
   // shot's koma card over the itinerary (#koma-<id>); closing it lands back on
   // the same day. Light windows come from the sun (lib/shotLight.ts).
-  const bigShotsOn = verdicts.owner && koma.owner;
+  const bigShotsOn = verdicts.owner && koma.owner && !plan;
   const pendingStatus = usePendingStatus();
   const bigShots = useMemo(() => {
     if (!bigShotsOn) return [] as Shot[];
@@ -2094,7 +2136,7 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
     const dateISO = trip.date_start ? dateForDay(trip.date_start, dayIdx) : null;
     return { shot: s, light: shotWindow(s, dateISO, day?.tz ?? trip.tz), onOpen: () => openShot(s.id) };
   }, [days, trip.date_start, trip.tz, openShot]);
-  const stamping = verdicts.owner && verdictsOn;
+  const stamping = verdicts.owner && verdictsOn && !plan;
 
   // Remember the trip so Bookings and Admin can offer the way back to it.
   useEffect(() => {
@@ -2218,7 +2260,7 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
     if (!TAB_HASHES[hash] && !hash.startsWith('day-') && !hash.startsWith('stop-') && !hash.startsWith('stay-') && idx > 0) {
       pendingDay.current = idx;
     } else if (TAB_HASHES[hash]) {
-      setActiveTabState(TAB_HASHES[hash]);
+      if (!fin) setActiveTabState(TAB_HASHES[hash]);
     } else if (/^stay-\d+$/.test(hash)) {
       // Back from the Japan map (#stay-N): land on that stay's heading once
       // fonts and the sticky bar have laid out.
@@ -2314,14 +2356,14 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
     try {
       // Returning to the itinerary used to drop the hash unconditionally, so a
       // trip to the weather tab and back lost the mode on the next resume.
-      const target = t !== 'itinerary' ? `#${t}`
+      const target = t !== 'itinerary' ? (fin ? window.location.pathname : `#${t}`)
         : komaOn ? '#koma'
         : verdictsOn ? '#verdicts'
         : window.location.pathname;
       history.replaceState(null, '', target);
     } catch { /* see above */ }
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, [komaOn, verdictsOn]);
+  }, [komaOn, verdictsOn, fin]);
 
   const goToday = useCallback(() => {
     if (todayIdx < 0) return;
@@ -2373,6 +2415,7 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
     const onHash = () => {
       const hash = window.location.hash.slice(1);
       if (TAB_HASHES[hash]) {
+        if (fin) return;
         setActiveTabState(TAB_HASHES[hash]);
         window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
         return;
@@ -2495,6 +2538,7 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
   }
 
   const showRail = !!trip.date_start && days.length > 1;
+  const dayChip = plan ? (i: number) => `day ${i + 1}` : undefined;
   const tripActive = todayIdx >= 0;
   // How tall the weather pill came out, for the next load's shimmer (lib/hold.ts)
   const pageKey = part ? `${trip.slug}/${part.key}` : trip.slug;
@@ -2525,6 +2569,7 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
     <DayScrollContext.Provider value={dayScroll}>
     <AppleMapsProvider value={appleMaps}>
     <ReservedProvider value={reserved}>
+    <FinishedProvider value={fin}>
     <div style={{
       maxWidth: 'var(--max-w)',
       margin: '0 auto',
@@ -2573,7 +2618,7 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
           {/* koma is owner only, so the owner pill is normally the way out.
               This is the fallback if the verdicts check hasn't answered yet. */}
           {komaOn && !verdicts.owner && <KomaMark on tap onToggle={toggleKoma} />}
-          {verdicts.owner && (
+          {verdicts.owner && !plan && (
             <span style={{ marginRight: 2 }}>
               <OwnerSwitch mode={mode} onMode={m => { if (activeTab !== 'itinerary') setActiveTab('itinerary'); setMode(m); }} tripId={trip.id} hasShots={shots.length > 0} slug={trip.slug} parts={trip.parts ?? []} />
             </span>
@@ -2605,6 +2650,8 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
           lineHeight: 1.15,
           color: theme.fg,
           marginBottom: 4,
+          // A finished trip's planner title is a place name, set whole on a phone.
+          ...(fin ? { textWrap: 'balance' as const } : null),
         }}>
           {trip.title}
         </h1>
@@ -2619,8 +2666,8 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
         }}>
           {trip.subtitle}
           {/* The dot goes with the dates, so a line never ends on "·". */}
-          {trip.subtitle && trip.date_start && ' '}
-          {trip.date_start && (
+          {trip.subtitle && trip.date_start && !plan && ' '}
+          {trip.date_start && !plan && (
             <span style={{ whiteSpace: 'nowrap' }}>
               {trip.subtitle && <span style={{ opacity: 0.65 }}>·{'\u00a0'}</span>}
               <span style={{ fontStyle: 'normal', fontFamily: 'var(--font-sans)', fontSize: 12, letterSpacing: '0.02em' }}>
@@ -2651,12 +2698,22 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
           </div>
         )}
 
+        {fin?.mode === 'family' && fin.albumUrl && (
+          <a href={fin.albumUrl} target="_blank" rel="noopener noreferrer" className="pressable" style={{
+            marginTop: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, borderRadius: 999,
+            background: heroIsLight(theme.bg) ? LIGHT_TAB_CREAM : theme.fg, color: heroIsLight(theme.bg) ? theme.fg : theme.bg,
+            fontFamily: 'var(--font-serif)', fontSize: 17, textDecoration: 'none',
+          }}>
+            The photo album <span aria-hidden>↗</span>
+          </a>
+        )}
+
         <div style={{ marginTop: 14 }}>
-          <HeroTabs active={activeTab} onChange={setActiveTab} theme={theme} />
+          <HeroTabs active={activeTab} onChange={setActiveTab} theme={theme} tabs={fin ? (plan ? PLANNER_TABS : FAMILY_TABS) : undefined} />
         </div>
         {showRail && activeTab === 'itinerary' && (
           <div style={{ marginTop: 10 }}>
-            <LiveDayRail days={days} dateStart={trip.date_start!} todayIdx={todayIdx} onPick={pickDay} variant="dark" theme={theme} dress={railDress}
+            <LiveDayRail days={days} dateStart={trip.date_start!} todayIdx={todayIdx} onPick={pickDay} variant="dark" theme={theme} dress={railDress} label={dayChip}
               toneFor={i => { const st = stayFor(i); return st ? stayTone(st, theme) : null; }} />
           </div>
         )}
@@ -2671,6 +2728,12 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
             Whole trip ›
           </a>
         </div>
+      )}
+
+      {plan && verdicts.owner && !fin?.planOpen && (
+        <p style={{ margin: '12px 16px 0', fontFamily: 'var(--font-serif)', fontStyle: 'italic', fontWeight: 300, fontSize: 15, color: 'var(--ink-2)' }}>
+          Only you can see this page until it has a name.
+        </p>
       )}
 
       {/* ITINERARY TAB */}
@@ -2731,7 +2794,7 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
                 stopDress={dayDress(i) ?? tripDress}
                 dawn={!!days[i - 1]?.stops?.some(st => (!st.is_optional || isAdded(st)) && arrivesNextMorning(st))}
                 stops={timeline}
-                footerFor={verdicts.owner ? (st => {
+                footerFor={verdicts.owner && !fin ? (st => {
                   const shot = bigShots.find(s => s.stop_id === st.id && s.day_id === day.id);
                   const remove = st.is_optional ? <RemoveFromPlan onRemove={() => setAdded(st, false)} /> : null;
                   // Planning notes show in Plan mode only, never to Dez
@@ -2763,9 +2826,9 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
                 }) : undefined}
                 maybe={(st, accent) => {
                   if (!(st.is_optional && !st.added)) return null;
-                  const note = verdicts.owner && mode === 'plan' ? prep.byStop.get(st.id) : undefined;
+                  const note = verdicts.owner && mode === 'plan' && !fin ? prep.byStop.get(st.id) : undefined;
                   return <>
-                    <MaybeCard stop={st} owner={verdicts.owner} accent={accent} onAdd={s => setAdded(s, true)} />
+                    <MaybeCard stop={st} owner={verdicts.owner && !fin} accent={accent} onAdd={s => setAdded(s, true)} />
                     {note && <PrepStrip prep={note} onToggle={() => prep.toggle(st.id)} />}
                   </>;
                 }}
@@ -2805,7 +2868,7 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
                   </>
                 ) : undefined}
                 rail={showRail ? (
-                  <LiveDayRail days={days} dateStart={trip.date_start!} todayIdx={todayIdx} onPick={pickDay} variant="glass" theme={theme} dress={railDress}
+                  <LiveDayRail days={days} dateStart={trip.date_start!} todayIdx={todayIdx} onPick={pickDay} variant="glass" theme={theme} dress={railDress} label={dayChip}
                     toneFor={j => { const st = stayFor(j); return st ? stayTone(st, null) : null; }} />
                 ) : null}
               />
@@ -2817,7 +2880,31 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
       )}
 
       {/* LOGISTICS TAB */}
-      {activeTab === 'logistics' && (
+      {/* A finished trip's own tabs */}
+      {fin && activeTab === 'places' && <FinishedPlaces days={days} stays={stays} dateStart={trip.date_start} theme={theme} />}
+      {plan && activeTab === 'around' && (
+        <main>
+          {[...stays].sort((a, b) => (a.check_in < b.check_in ? -1 : 1)).map(st => {
+            const first = 1 + stays.reduce((n, o) => (o.check_in < st.check_in ? n + o.nights : n), 0);
+            const legs = days.flatMap((d, i) => (stayFor(i)?.id === st.id ? (d.stops ?? []) : [])
+              .filter(s => !(s.is_optional && !s.added) && (/^travel$/i.test(s.tag) || !!s.hop_mode))
+              .map(s => ({ s, i })));
+            const ink = stayTone(st, null);
+            return (
+              <Fragment key={st.id}>
+                <StayHeading stay={st} firstNight={first} dress={dayDress(Math.max(0, firstDayOf(st)))} photo={false} />
+                <div style={{ padding: '0 12px' }}>
+                  {legs.map(({ s, i }) => (
+                    <StopRow key={s.id} stop={s} accent={ink} tz={days[i].tz} dress={dayDress(i) ?? tripDress} />
+                  ))}
+                </div>
+              </Fragment>
+            );
+          })}
+        </main>
+      )}
+
+      {activeTab === 'logistics' && !fin && (
         <>
           {tripUpcoming && <TripAlerts slug={part ? `${trip.slug}/${part.key}` : trip.slug} title={trip.title} theme={theme} />}
           {/* Book Ahead is Nathan's to-do list (it mirrors the bookings board):
@@ -2827,7 +2914,7 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
       )}
 
       {/* WEATHER TAB */}
-      {activeTab === 'weather' && (() => {
+      {activeTab === 'weather' && !fin && (() => {
         const hasData = Object.keys(weatherMap).length > 0;
         if (!hasData) {
           return (
@@ -2894,7 +2981,7 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
             justifyItems: 'center',
           }}>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-4)' }}>
-              {when ? `The end · ${when}` : trip.title}
+              {plan ? 'The end' : when ? `The end · ${when}` : trip.title}
             </div>
             {tripDress && (!part || part.endsTrip) && <DoorLine dress={tripDress} which="home" />}
             {(saveOn || !savedCopy.online) && savedCopy.savedAt && (
@@ -2902,7 +2989,15 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
                 {savedCopy.online ? 'Saved on this phone' : 'Offline · saved'} · {fmtSaved(savedCopy.savedAt)}
               </div>
             )}
-            {over && verdicts.owner && (
+            {fin && (fin.mode === 'plan' || fin.planOpen || verdicts.owner) && (
+              <a href={plan ? `/trips/${trip.slug}` : `/trips/${trip.slug}/plan`} style={{
+                marginTop: 6, fontFamily: 'var(--font-serif)', fontSize: 16, color: 'var(--ink-2)',
+                textDecoration: 'none', borderBottom: '1px solid var(--border-mid)',
+              }}>
+                {plan ? 'What we did' : 'The full itinerary'}
+              </a>
+            )}
+            {over && verdicts.owner && !plan && (
               <button type="button" onClick={() => { setMode('verdicts'); window.scrollTo({ top: 0 }); }} style={{
                 marginTop: 6, fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase',
                 color: 'var(--brass)', background: 'none', border: '1px solid var(--brass)', borderRadius: 999, padding: '7px 14px', cursor: 'pointer',
@@ -2925,6 +3020,7 @@ export function TripView({ trip, logistics, days, stays = [], part, reserved = {
       )}
 
     </div>
+    </FinishedProvider>
     </ReservedProvider>
     </AppleMapsProvider>
     </DayScrollContext.Provider>

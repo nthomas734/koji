@@ -972,6 +972,62 @@ flags once the trip's last day is more than a day behind the server's UTC date,
 so every phone already counts the trip as over; "Reserved" corners stay. Stay
 headings read their nights ("nights 6–9"; they said "stayed" until 2026-11-29, when the owner asked for the nights back). Upcoming and current trips are unchanged.
 
+## Finished trips: family and planner versions (2026-12-06)
+
+Opt-in per trip, two versions of a trip that is over
+(`mockups/koji-two-versions-2026-12-05.html`). Both are **the trip page
+itself**: `TripView` with a `finished` prop, which wraps the page in a
+`FinishedProvider` (`components/FinishedContext.tsx`). Every change is gated on
+that prop or on `useFinished()`, which is null on every other trip, so
+upcoming and current trips render exactly as before (checked element by
+element against main for Japan 2027 and China 2027 at 393px). Three nullable
+columns on `koji_trips` (`sql/2026-12-06-koji-finished-views.sql`) and one new
+table, `koji_photos` (`sql/2026-12-06-koji-stop-photos.sql`).
+
+- **`finished_view`** on, and the last day more than a day behind the server's
+  UTC date (`showFinished` in `lib/finished.ts`): `/trips/<slug>` renders the
+  family version. Decided on the server, so the prerendered HTML is already it.
+- **The data is shaped on the server** (`familyDays`, `planShape`); TripView
+  only swaps tabs and drops dates and planning tools. What a version leaves out
+  never reaches the browser.
+- **Family** ("what we did"): the trip's own hero, weather ("as it was"), stay
+  tabs, day chips, day cards, stay headings, coloured stop cards and who-chips.
+  Tabs Days / Places. Drops flights (tag `Flight`), optional stops not
+  `added`, open shortlists (a sentence opening "in the running"), ticket and
+  stub fields (travel legs become plain cards), the Logistics and Weather
+  tabs, bookings (`reserved` is not passed) and planning notes. Clock times
+  soften (`softTime`); sentences about places nobody went to ("in the
+  running", "pencilled in") are dropped from bodies. Nothing is rewritten.
+- **Planner** at `/trips/<slug>/plan` (`force-dynamic`, reads the cookie):
+  named `plan_title`, subtitle "N days", the trip's own theme. Empty days at
+  either end (the flights) are dropped, so the count is the trip on the ground.
+  Days read "A Saturday" with "DAY 2 OF 10", day chips "day N", no date range
+  in the hero, stay headings or check-in cards. A "Based at <hotel>" line in
+  each day header. Real times and tags, options as the usual dashed maybes, an
+  open dinner shortlist as a dashed "dinner ideas" maybe. No flights, no
+  who-chips, first names taken out of day labels and stop titles
+  (`withoutNames`; Mom and Dad stay). Tabs Itinerary / Places / Travel (stays
+  and the legs between them). **`plan_title` null = owner only** (404 for
+  anyone else). Never use the part key `plan` (the static route wins).
+- **Links**: on a finished trip, stop and check-in links are the place's own
+  Maps search ("Maps ↗"), not directions (`firstMapsUrl`).
+- **`album_url`**: the album button in the family hero; null hides it.
+- **Photos on stops** (`koji_photos`, RLS on, no policies; read by
+  `getStopPhotos` with the service key): files in the public bucket
+  `koji-photos` at `trips/<slug>/900/` and `/2000/` (`<frame>.jpg`, progressive
+  sRGB, no EXIF). Family shows the first three by `sort_order`; the planner
+  shows the first three with `on_planner` (scenery, no people). `StopPhotos`
+  draws them edge to edge across the top of the card as one band, about 165px
+  tall on a phone and never past 240px (Nathan has turned down big photos
+  twice): frames share the width by their shapes and are cropped to the band
+  at `focus`, so a lone portrait becomes a wide strip. Set `focus` by eye at
+  393px. A page built before rows went in shows none until its 60-second
+  revalidate runs. They load lazily and open whole on a tap. **No photo files
+  in this repo, ever.**
+- **The owner** keeps verdicts on the family page (the owner switch and
+  "Stamp the verdicts" at the foot). Logistics and flights for a finished trip
+  are in admin, not on the page.
+
 ## Trip alerts copy (2026-11-11)
 
 `koji_stops.alert_md / alert_lead / alert_off` shape each stop's push (see the

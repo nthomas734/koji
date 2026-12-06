@@ -64,6 +64,35 @@ create table if not exists koji_trips (
 -- Shareable slices of a trip: [{key, label, from, to, subtitle?}].
 -- /trips/<slug>/<key> shows only those dates (src/lib/parts.ts).
 alter table koji_trips add column if not exists parts jsonb not null default '[]'::jsonb;
+-- Finished-trip views (sql/2026-12-06-koji-finished-views.sql). finished_view:
+-- once over, /trips/<slug> opens on the family version. album_url: the album
+-- button (null hides it). plan_title: names /trips/<slug>/plan and opens it to
+-- everyone (null = owner only).
+alter table koji_trips add column if not exists finished_view boolean;
+alter table koji_trips add column if not exists album_url text;
+alter table koji_trips add column if not exists plan_title text;
+
+-- Photos on stops, finished trips only (sql/2026-12-06-koji-stop-photos.sql).
+-- RLS on, no policies: read on the server only. on_planner = scenery, no people.
+create table if not exists koji_photos (
+  id bigint generated always as identity primary key,
+  trip_id bigint not null references koji_trips(id) on delete cascade,
+  stop_id bigint references koji_stops(id) on delete set null,
+  frame_id text not null,
+  title text check (title is null or char_length(title) <= 200),
+  storage_path text not null,
+  width integer not null check (width > 0),
+  height integer not null check (height > 0),
+  taken_at timestamptz,
+  taken_local timestamp,
+  focus text,
+  sort_order integer not null default 0,
+  on_planner boolean not null default false,
+  created_at timestamptz not null default now(),
+  unique (trip_id, frame_id)
+);
+create index if not exists koji_photos_stop_idx on koji_photos (stop_id, sort_order);
+alter table koji_photos enable row level security;
 
 create table if not exists koji_days (
   id             bigserial primary key,
