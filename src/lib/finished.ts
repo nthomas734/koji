@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Finished trips: the family version ("what we did") and the planner version
-// (the itinerary as it ran). See FinishedTrip.tsx and CLAUDE.md "Finished
+// (the itinerary as it ran), both drawn by TripView. See CLAUDE.md "Finished
 // trips". Pure helpers, safe for server and client: no Supabase import.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -156,4 +156,84 @@ export function staysLine(stays: Stay[]): string[] {
     else runs.push({ place: s.place, nights: s.nights });
   }
   return runs.map(r => `${r.place}, ${r.nights} night${r.nights === 1 ? '' : 's'}`);
+}
+
+// ── The two versions' data, shaped on the server ────────────────────────────
+// Both versions are the trip page itself (TripView with a FinishedProvider);
+// what each leaves out is taken out here, so it never reaches the browser.
+
+/** A ticket or stub's own fields: without them a travel stop is a plain card. */
+const TICKET_FIELDS = ['from_name', 'to_name', 'from_local', 'to_local', 'arrive_label', 'service_label', 'seat_label', 'hop_mode', 'hop_line', 'line_color'] as const;
+
+/** The family version: what happened. No flights, no options nobody took, no
+ *  open shortlists; clock times soften ("2:25pm" → "afternoon") and travel
+ *  legs lose their tickets, so nothing reads like a booking. */
+export function familyDays(days: Day[]): Day[] {
+  return days.map(day => ({
+    ...day,
+    stops: (day.stops ?? []).filter(tookPlace).map(stop => {
+      // Its own words, less the sentences about places nobody went to.
+      const s: Stop = { ...stop, time_label: softTime(stop.time_label), body_md: visitedText(stop.body_md), alert_md: null };
+      for (const k of TICKET_FIELDS) (s as unknown as Record<string, unknown>)[k] = null;
+      return s;
+    }),
+  }));
+}
+
+/** First names from the trip's `who` fields ("Nathan & Dez" → Nathan, Dez).
+ *  Mom, Dad and the like are not names, and stay. */
+function travellerNames(days: Day[], stays: Stay[]): string[] {
+  const out = new Set<string>();
+  const add = (who: string | null | undefined) => {
+    for (const n of (who ?? '').split(/\s*(?:&|,|\band\b)\s*/)) {
+      const t = n.trim();
+      if (/^[A-Z][a-z]+$/.test(t) && !/^(mom|dad|mum|grandma|grandpa)$/i.test(t)) out.add(t);
+    }
+  };
+  for (const d of days) for (const s of d.stops ?? []) add(s.who);
+  for (const s of stays) add(s.who);
+  return [...out];
+}
+
+/** Takes the travellers' first names out of a short label: "Soho for Nathan &
+ *  Dez" → "Soho", "Nathan & Dez home" → "Home". */
+export function withoutNames(text: string, names: string[]): string {
+  if (!names.length) return text;
+  const one = `(?:${names.map(n => n.replace(/[^A-Za-z]/g, '')).join('|')})`;
+  const group = `${one}(?:\\s*(?:&|,|and)\\s*${one})*`;
+  const out = text
+    .replace(new RegExp(`\\s+for\\s+${group}\\b`, 'g'), '')
+    .replace(new RegExp(`\\b${group}(?:'s)?\\s+`, 'g'), '')
+    .replace(new RegExp(`\\b${group}\\b`, 'g'), '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/[\s,]+$/, '')
+    .trim();
+  return out ? out.charAt(0).toUpperCase() + out.slice(1) : text;
+}
+
+/** The planner version: the itinerary as it ran, for someone else. No flights
+ *  (numbers) and no who; options stay, marked as the dashed maybes they were.
+ *  Each day is "A Saturday - Stroud market…": the weekday, never the date. */
+export function planDays(days: Day[], stays: Stay[], dateStart: string | null): Day[] {
+  const names = travellerNames(days, stays);
+  return days.map((day, i) => {
+    const head = withoutNames(dayHeadline(day.label), names);
+    const lead = dateStart ? `A ${weekdayName(dateOfDay(dateStart, i))}` : `Day ${i + 1}`;
+    return {
+      ...day,
+      label: head && head !== day.label ? `${lead} - ${head}` : lead,
+      stops: (day.stops ?? []).filter(plannerStop).map(stop => ({
+        ...stop, who: null, alert_md: null, title: withoutNames(stop.title, names),
+      })),
+    };
+  });
+}
+
+/** The planner's trip: named by plan_title, the subtitle a length, not a date. */
+export function planTrip(trip: Trip, days: Day[]): Trip {
+  return { ...trip, title: trip.plan_title || 'Untitled plan', subtitle: `${days.length} days` };
+}
+
+export function planStays(stays: Stay[]): Stay[] {
+  return stays.map(s => ({ ...s, who: null }));
 }

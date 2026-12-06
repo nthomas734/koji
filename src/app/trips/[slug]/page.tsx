@@ -1,8 +1,7 @@
 import { notFound } from 'next/navigation';
 import { getTripBySlug, getTripSlugs } from '@/lib/supabase';
 import { TripView } from '@/components/TripView';
-import { FinishedTrip } from '@/components/FinishedTrip';
-import { showFinished } from '@/lib/finished';
+import { familyDays, showFinished } from '@/lib/finished';
 import { wholeTripStays } from '@/lib/parts';
 
 export const revalidate = 60;
@@ -30,8 +29,13 @@ export default async function TripPage({
 
   // A finished trip with finished_view on opens on "what we did" (lib/finished).
   // Every other trip renders exactly as before.
+  // The same page, with the planning taken out on the server: no flights,
+  // options nobody took, shortlists, logistics, bookings or clock times.
   if (showFinished(trip)) {
-    return <FinishedTrip mode="family" trip={trip} logistics={logistics} days={days} stays={stays} reserved={reserved} />;
+    return (
+      <TripView trip={trip} logistics={[]} days={familyDays(days)} stays={stays}
+        finished={{ mode: 'family', planOpen: !!trip.plan_title, albumUrl: trip.album_url ?? null }} />
+    );
   }
 
   return <TripView trip={trip} logistics={logistics} days={days} stays={stays} reserved={reserved} />;

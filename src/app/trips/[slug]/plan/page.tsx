@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTripBySlug } from '@/lib/supabase';
-import { FinishedTrip } from '@/components/FinishedTrip';
-import { showFinished } from '@/lib/finished';
+import { TripView } from '@/components/TripView';
+import { planDays, planStays, planTrip, showFinished } from '@/lib/finished';
 import { wholeTripStays } from '@/lib/parts';
 import { isOwner } from '@/lib/owner';
 
@@ -25,5 +25,11 @@ export default async function TripPlanPage({ params }: { params: Promise<{ slug:
   if (!data.trip.plan_title && !(await isOwner())) notFound();
 
   const stays = wholeTripStays(data.trip, data.stays);
-  return <FinishedTrip mode="plan" trip={data.trip} days={data.days} stays={stays} />;
+  // The trip page as an itinerary for someone else: named by plan_title, days
+  // without dates, no flights, bookings, logistics or who went where.
+  const days = planDays(data.days, stays, data.trip.date_start);
+  return (
+    <TripView trip={planTrip(data.trip, days)} logistics={[]} days={days} stays={planStays(stays)}
+      finished={{ mode: 'plan', planOpen: !!data.trip.plan_title, albumUrl: null }} />
+  );
 }

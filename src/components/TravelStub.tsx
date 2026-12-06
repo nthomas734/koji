@@ -9,6 +9,7 @@ import { tieLabel } from '@/lib/textFit';
 import { useAppleMaps } from './MapsContext';
 import { WhoChip } from './WhoChip';
 import { isJourney } from './JourneyTicket';
+import { firstMapsUrl, useFinished } from './FinishedContext';
 
 // ── THE STUB ────────────────────────────────────────────────────────────────
 // The journey ticket's torn-off end, for a short hop (a 15-minute Odakyu ride,
@@ -184,7 +185,10 @@ export function TravelStub({ stop, accent, dress = null, stamp, footer }: {
   const dirQuery = /^(travel|flight|train)/i.test(stop.tag) ? null
     : apple ? stop.body_md?.match(/maps\.apple\.com\/\?(?:[^)\s"]*&)?q=([^&)\s"]+)/)?.[1] ?? null
     : stop.body_md?.match(/google\.com\/maps\/search\/\?api=1&query=([^)\s"]+)/)?.[1] ?? null;
+  // A finished trip links the place itself (FinishedContext), not directions.
+  const fin = useFinished();
   const dirHref = !dirQuery ? null
+    : fin ? firstMapsUrl(stop.body_md)
     : apple ? appleDirectionsUrl(safeDecode(dirQuery))
     : `https://www.google.com/maps/dir/?api=1&destination=${dirQuery}&travelmode=transit`;
 
@@ -253,7 +257,7 @@ export function TravelStub({ stop, accent, dress = null, stamp, footer }: {
                 display: 'inline-block', marginTop: 6, fontFamily: 'var(--font-mono)', fontSize: 12,
                 letterSpacing: '0.06em', color: deep, textDecoration: 'none', borderBottom: '1px solid currentColor',
               }}>
-                Directions ↗
+                {fin ? 'Maps ↗' : 'Directions ↗'}
               </a>
             )}
           </div>

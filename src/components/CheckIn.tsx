@@ -12,6 +12,7 @@ import { stayHotelUrl } from './Stays';
 import { useAppleMaps } from './MapsContext';
 import { ReservedChip, useReserved } from './Reserved';
 import { WhoChip } from './WhoChip';
+import { useFinished } from './FinishedContext';
 
 // ── THE CHECK-IN CARD (night band) ──────────────────────────────────────────
 // The first hotel check-in of each stay. A band runs from dusk on the left,
@@ -82,6 +83,8 @@ export function CheckInCard({ stop, checkIn, bodyHtml, dirHref, dress, stamp, fo
   // falls back to the stay's own hotel link, as the stay heading builds it.
   const apple = useAppleMaps();
   const directions = dirHref ?? stayHotelUrl(stay, apple);
+  // A finished trip links places (Maps), and the planner version carries no dates.
+  const fin = useFinished();
   // A booking linked to this stop: the reserved mark rides in the facts row,
   // since the band already owns the top of the card.
   const reserved = useReserved(stop.id);
@@ -137,12 +140,12 @@ export function CheckInCard({ stop, checkIn, bodyHtml, dirHref, dress, stamp, fo
             {directions && (
               <a href={directions} target="_blank" rel="noopener noreferrer"
                 style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '0.06em', color: ink, textDecoration: 'none', borderBottom: '1px solid currentColor', marginRight: 2 }}>
-                Directions ↗
+                {fin ? 'Maps ↗' : 'Directions ↗'}
               </a>
             )}
             {hasPhrase(stop, dress) && <SayChip stop={stop} dress={dress} color={ink} />}
             {reserved && <ReservedChip flag={reserved} />}
-            <span className="num" style={chip}>out {dayShort(out)}</span>
+            {fin?.mode !== 'plan' && <span className="num" style={chip}>out {dayShort(out)}</span>}
             {stay.address_ja && (
               <button type="button" onClick={() => setDriver(true)} style={{ ...chip, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
                 taxi card

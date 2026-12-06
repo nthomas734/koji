@@ -15,6 +15,7 @@ import { appleSearchUrl, mapsSearchUrl } from '@/lib/maps';
 import type { Dress } from '@/lib/maps';
 import { CINNABAR, cjkFont, italianStampDate } from '@/lib/dress';
 import { useAppleMaps } from './MapsContext';
+import { useFinished } from './FinishedContext';
 import { renderMd } from '@/lib/markdown';
 import { longestWordEm } from '@/lib/textFit';
 
@@ -228,7 +229,13 @@ export function stayHotelUrl(stay: Stay, apple: boolean): string | null {
 /** `mapBack`: this page as the map's `back` value ("t:<slug>" or
  *  "t:<slug>/<part>", see mapBack in lib/japan); the stay's id is added here,
  *  so the map's back link returns to this heading. */
-export function StayHeading({ stay, firstNight = 1, dress = null, mapBack }: { stay: Stay; firstNight?: number; dress?: Dress; mapBack?: string }) {
+export function StayHeading({ stay, firstNight = 1, dress = null, mapBack, photo = true }: {
+  stay: Stay; firstNight?: number; dress?: Dress; mapBack?: string;
+  /** False in a finished trip's Travel tab: the stays are a list there, the photos already ran. */
+  photo?: boolean;
+}) {
+  // A finished trip's planner version gives the nights, never the dates.
+  const undated = useFinished()?.mode === 'plan';
   const ink = stayTone(stay, null);
   const out = addDays(stay.check_in, stay.nights);
   const apple = useAppleMaps();
@@ -245,7 +252,7 @@ export function StayHeading({ stay, firstNight = 1, dress = null, mapBack }: { s
   const hotelUrl = stayHotelUrl(stay, apple);
   return (
     <header id={`stay-${stay.id}`} style={{ margin: '34px 12px 0', scrollMarginTop: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}>
-      {stay.photo_url && (
+      {photo && stay.photo_url && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={stay.photo_url} alt="" loading="lazy" className="stay-photo" style={{ objectPosition: stayPhotoFocus(stay.photo_focus) }} />
       )}
@@ -257,7 +264,7 @@ export function StayHeading({ stay, firstNight = 1, dress = null, mapBack }: { s
             : <span style={{ fontSize: 15, fontWeight: 400, color: ink, marginLeft: 7 }}>{stay.local_name}</span>)}
         </h2>
         <span className="num" style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.04em', color: 'var(--ink-3)', textAlign: 'right', lineHeight: 1.45 }}>
-          {stay.nights} night{stay.nights === 1 ? '' : 's'}<br />{shortDate(stay.check_in)} – {shortDate(out)}
+          {stay.nights} night{stay.nights === 1 ? '' : 's'}{!undated && <><br />{shortDate(stay.check_in)} – {shortDate(out)}</>}
         </span>
         {stay.intro_md && (
           <div

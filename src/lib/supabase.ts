@@ -59,7 +59,7 @@ export interface Trip {
   /** Shareable slices of the trip; /trips/<slug>/<key> shows only those dates. */
   parts?: TripPart[];
   /** On: once the trip is over, its link opens on the family version
-   *  (FinishedTrip). Null/false: the trip page is unchanged. */
+   *  (TripView with `finished`). Null/false: the trip page is unchanged. */
   finished_view?: boolean | null;
   /** The photo album, a link out; null hides the album button. */
   album_url?:  string | null;
