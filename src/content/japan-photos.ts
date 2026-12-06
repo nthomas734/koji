@@ -51,7 +51,8 @@ export const DAY_TRIP_PHOTOS: Record<string, JapanPhoto> = {
   // So a row of day trips is all photos or none (2026-12-06).
   Nara: P('nara-deer', 'A deer in Nara Park', 1067, 1600),
   Osaka: P('osaka-castle', 'Osaka Castle', 1038, 1600, OSAKA_CASTLE_POS),
-  Kyoto: P('kyoto-gion-lanterns', 'A lantern-lit Kyoto street at night in the rain', 1067, 1600),
+  // The lantern street reads as a black square at 56px.
+  Kyoto: P('iwatayama-monkey', 'A macaque at Iwatayama Monkey Park', 1067, 1600, '50% 72%'),
   Nagasaki: P('nagasaki-round-gate', 'A round gate in Nagasaki', 1067, 1600),
 };
 
@@ -75,6 +76,7 @@ export const FAVORITE_PHOTOS: Record<string, JapanPhoto> = {
   Shinsekai: P('shinsekai-tsutenkaku', 'Tsutenkaku tower above a Shinsekai street', 1067, 1600, '50% 5%'),
   'Todai-ji': P('todaiji-hall', 'The great hall at Todai-ji', 1600, 1067, '50% 50%'),
   'Nara Park': P('nara-deer', 'A deer in Nara Park', 1067, 1600, '50% 50%'),
+  'Fukuoka Castle Ruins': P('fukuoka-castle-blossoms', 'Cherry blossoms through a tree at the castle ruins', 1067, 1600, '40% 78%'),
   'Ohori Park': P('ohori-park-pavilion', 'The red pavilion on the lake at Ohori Park', 1067, 1600, '50% 40%'),
   // One of Marshall's picks; the photo is Nathan's.
   'Ameya Yokocho': P('ameya-yokocho', 'A seafood stall at Ameya Yokocho', 1067, 1600, '50% 40%'),
@@ -114,5 +116,7 @@ export function wholePhotoProps(p: JapanPhoto) {
   return {
     src: p.src, alt: p.alt, width: p.w, height: p.h,
     loading: 'lazy' as const, decoding: 'async' as const,
+    // Only matters when the row is capped in height and trims a sliver.
+    style: p.pos ? { objectPosition: p.pos } : undefined,
   };
 }

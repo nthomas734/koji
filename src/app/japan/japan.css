@@ -574,13 +574,16 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
   .jp-root .seecard { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
   .jp-root .seecard .art { height: auto; min-height: 150px; }
   .jp-root .seecard .in { justify-content: center; padding: 18px 22px; }
-  .jp-root .places > .pl { border-top: 0; border-bottom: 1px solid var(--border); }
+  /* Dividers sit above each row, and the list clips its own top pixel: the
+     row at the head of each column loses its line and none dangles at the foot. */
+  .jp-root .places { clip-path: inset(1px 0 0 0); }
+  .jp-root .places > .pl, .jp-root .places > .pl:first-child { border-top: 1px solid var(--border); }
     .jp-root .mlist { columns: 3; column-gap: 24px; }
   .jp-root .mlist li { break-inside: avoid; }
   /* As many columns as trips (--n, max 3), so the row is always full. */
   .jp-root .dlist { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); column-gap: 24px; }
   .jp-root .dlist li + li { border-top: 0; }
-  .jp-root .marsh.late .places > .pl { border-bottom: 0; }
+  .jp-root .marsh.late .places > .pl, .jp-root .marsh.late .places > .pl:first-child { border-top: 0; }
   .jp-root .fav .anywhere > .cb > .places { columns: 1; }
   /* Favorites: a narrower band whose kanji, city and count sit at the top and
      stay in view while the city scrolls (overflow: clip keeps sticky working),
@@ -918,7 +921,7 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
   /* One or two photos: no row above. Each photo heads a column, whole column
      wide, with its own place under it and the rest of the list beside it. */
   .jp-root .fav .places.solo { display: block; }
-  .jp-root .fav .places.solo > .pl:first-child { border-top: 0; }
+  .jp-root .fav .places.solo > .pl, .jp-root .fav .places.solo > .pl.first { border-top: 1px solid var(--border); }
   .jp-root .fav .places.solo .pin { display: block; margin: 5px 0 10px; }
   .jp-root .fav .places.solo .pl.ph > .bd { grid-row: 2 / span 3; }
   .jp-root .fav .places.solo > .pl.brk { break-before: column; }
@@ -926,6 +929,8 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
      catching the page's own scroll. */
   .jp-root .fav .frow { display: flex; gap: 8px; margin: 10px 0 8px; max-width: calc(var(--R) * 320px + 40px); }
   .jp-root .fav .frow figure { flex: var(--r) 1 0; margin: 0; min-width: 0; }
-  .jp-root .fav .frow img { display: block; width: 100%; height: auto; aspect-ratio: var(--r); border-radius: 8px; background: var(--border); }
+  /* Never taller than 260px, so a three-photo city doesn't tower over a
+     four-photo one; past that the frames keep the full width and trim a sliver. */
+  .jp-root .fav .frow img { display: block; width: 100%; height: auto; aspect-ratio: var(--r); max-height: 260px; object-fit: cover; border-radius: 8px; background: var(--border); }
   .jp-root .fav .frow figcaption { font-size: 12px; font-weight: 700; line-height: 1.3; color: var(--ink-3); margin-top: 5px; overflow-wrap: break-word; text-wrap: balance; }
 }
