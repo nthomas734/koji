@@ -42,6 +42,8 @@ export const SECTIONS = [
 ] as const;
 
 export const NOTE = {
+  /** Who "we" are, first in the closed box, for someone opening the page cold. */
+  ctx: 'My wife Dez and I have planned three trips to Japan, and these are the full plans from each.',
   lead: 'Full plans you can borrow from. See who they suit and what they skip.',
   open: 'How to use our trips',
   close: 'Hide',

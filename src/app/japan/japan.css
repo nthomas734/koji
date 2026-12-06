@@ -153,7 +153,9 @@
 .jp-root .totop { pointer-events: auto; text-decoration: none; line-height: 1.5; font-weight: 700; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--border-mid); border-radius: 18px; padding: 6px 12px; box-shadow: 0 2px 6px var(--frame-shadow); cursor: pointer; opacity: 0; transition: opacity .2s; }
 .jp-root .totop.on { opacity: 1; }
 .jp-root .howwe { margin: -2px 0 14px; padding: 12px 16px 13px; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); background: color-mix(in srgb, var(--vermilion-wash) 70%, var(--surface)); border-left: 3px solid var(--s-trips); border-radius: 0 12px 12px 0; }
+.jp-root .howwe .ctx-who { margin: 0 0 4px; color: var(--ink); }
 .jp-root .howwe .lead { margin: 0; color: var(--ink); }
+.jp-root .howwe .ctx-who + .lead { color: var(--ink-2); }
 .jp-root .hw-toggle { font: inherit; font-size: 14px; font-weight: 700; color: var(--vermilion-ink); background: none; border: 0; padding: 4px 0 0; cursor: pointer; }
 .jp-root .hw-toggle::after { content: "\00a0›"; }
 .jp-root .howwe.open .hw-toggle::after { content: ""; }
@@ -463,8 +465,6 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
   .jp-root .line { margin: 18px 0 0; padding: 8px 0; }
   .jp-root .secs { display: flex; }
   .jp-root .howwe { margin: -2px 0 18px; padding: 14px 22px 15px; }
-  .jp-root .howwe .cold, .jp-root .hw-toggle { display: none; }
-  .jp-root .hw-body { display: block; }
   .jp-root .hw-body .parts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 32px; }
   .jp-root .hw-body .skip { grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--vermilion) 18%, transparent); }
   .jp-root .hw-body .skip ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 32px; }
