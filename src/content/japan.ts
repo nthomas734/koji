@@ -884,6 +884,22 @@ export const FAVORITE_CITIES: FavCity[] =
         "g": 6,
         "why": "Swan boats on the lake and tulips along the path. There are food markets and events too, and it’s great for cherry blossoms if you come in season.",
         "prac": "One walk with Fukuoka Art Museum and Fukuoka Castle ruins/Maizuru Park"
+      },
+      {
+        "name": "Fukuoka Castle Ruins",
+        "query": "Fukuoka Castle Ruins Maizuru Park",
+        "kind": "Castle ruins",
+        "e": "🏯",
+        "g": 4,
+        "why": "The stone walls of the old castle, in Maizuru Park right next to Ohori Park."
+      },
+      {
+        "name": "Nakasu Food Stalls",
+        "query": "Nakasu Yatai Food Stalls Fukuoka",
+        "kind": "Food stalls",
+        "e": "🍢",
+        "g": 0,
+        "why": "Open-air food stalls along the river in Nakasu, in the evening."
       }
     ],
     "marshall": [],
@@ -970,6 +986,23 @@ export const FAVORITE_CITIES: FavCity[] =
         "g": 5,
         "why": "The red-brick museum at dusk, with a paid tasting flight at the end.",
         "prac": "Free museum"
+      },
+      {
+        "name": "Ramen Shingen",
+        "query": "Ramen Shingen Minami 6 jo Sapporo",
+        "kind": "Ramen",
+        "e": "🍜",
+        "g": 0,
+        "why": "A favorite in Sapporo.",
+        "prac": "The Minami 6-jo branch"
+      },
+      {
+        "name": "Mermaid Coffee Roasters",
+        "query": "Mermaid Coffee Roasters Sapporo",
+        "kind": "Coffee",
+        "e": "☕",
+        "g": 1,
+        "why": "A favorite coffee stop in Sapporo."
       }
     ],
     "marshall": [],
