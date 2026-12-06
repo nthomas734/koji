@@ -1,27 +1,26 @@
 'use client';
 
 // Photos across the top of a stop card, finished trips only (lib/finished,
-// koji_photos). One to three frames in a row, each at its own shape: the row
-// shares one height and each frame takes the width its proportions need, so
-// nothing is cropped. A lone portrait is the exception, cropped square at its
-// focus point so one frame never runs a screen tall. Every frame reserves its
-// space (aspect-ratio), loads lazily, and opens larger on a tap.
+// koji_photos). One band, one row: 1 to 3 frames side by side, sharing the
+// width by their shapes, cropped to the band's height at each frame's focus
+// point. The band is about 165px tall on a phone and never past 240px, so a
+// photo leads the card without taking over the screen; a lone portrait
+// becomes a wide strip. The band reserves its height, every frame loads
+// lazily, and a tap opens the whole photo.
 
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { StopPhoto } from '@/lib/supabase';
 
-const PORTRAIT_CAP = 1;
+const BAND_HEIGHT = 'clamp(150px, 42vw, 240px)';
 
 export function StopPhotos({ photos, style }: { photos: StopPhoto[]; style?: React.CSSProperties }) {
   const [open, setOpen] = useState<StopPhoto | null>(null);
   if (!photos.length) return null;
-  const solo = photos.length === 1;
   return (
-    <div style={{ display: 'flex', gap: 2, ...style }}>
+    <div style={{ display: 'flex', gap: 2, height: BAND_HEIGHT, overflow: 'hidden', ...style }}>
       {photos.map(p => {
-        const natural = p.width / p.height;
-        const aspect = solo ? Math.max(natural, PORTRAIT_CAP) : natural;
+        const aspect = p.width / p.height;
         return (
           <button
             key={p.src}
@@ -29,7 +28,7 @@ export function StopPhotos({ photos, style }: { photos: StopPhoto[]; style?: Rea
             onClick={() => setOpen(p)}
             aria-label={p.alt ? `Open the photo: ${p.alt}` : 'Open the photo'}
             // Grow by shape, scaled so the grow factors sum past 1 and fill the row.
-            style={{ flex: `${aspect * 10} 1 0`, minWidth: 0, padding: 0, border: 'none', background: 'var(--border)', cursor: 'zoom-in', display: 'block' }}
+            style={{ flex: `${aspect * 10} 1 0`, minWidth: 0, height: '100%', padding: 0, border: 'none', background: 'var(--border)', cursor: 'zoom-in', display: 'block' }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -37,11 +36,11 @@ export function StopPhotos({ photos, style }: { photos: StopPhoto[]; style?: Rea
               srcSet={`${p.src} 900w, ${p.large} 2000w`}
               sizes={`(min-width: 760px) ${Math.round(720 / photos.length)}px, ${Math.round(100 / photos.length)}vw`}
               width={p.width}
-              height={Math.round(p.width / aspect)}
+              height={p.height}
               alt={p.alt}
               loading="lazy"
               decoding="async"
-              style={{ display: 'block', width: '100%', height: 'auto', aspectRatio: String(aspect), objectFit: 'cover', objectPosition: p.focus || '50% 50%' }}
+              style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover', objectPosition: p.focus || '50% 50%' }}
             />
           </button>
         );

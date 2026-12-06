@@ -1017,9 +1017,12 @@ table, `koji_photos` (`sql/2026-12-06-koji-stop-photos.sql`).
   `koji-photos` at `trips/<slug>/900/` and `/2000/` (`<frame>.jpg`, progressive
   sRGB, no EXIF). Family shows the first three by `sort_order`; the planner
   shows the first three with `on_planner` (scenery, no people). `StopPhotos`
-  draws them edge to edge across the top of the card, each frame at its own
-  shape (one row height); a lone portrait is cropped square at `focus`. They
-  reserve their space, load lazily and open larger on a tap. **No photo files
+  draws them edge to edge across the top of the card as one band, about 165px
+  tall on a phone and never past 240px (Nathan has turned down big photos
+  twice): frames share the width by their shapes and are cropped to the band
+  at `focus`, so a lone portrait becomes a wide strip. Set `focus` by eye at
+  393px. A page built before rows went in shows none until its 60-second
+  revalidate runs. They load lazily and open whole on a tap. **No photo files
   in this repo, ever.**
 - **The owner** keeps verdicts on the family page (the owner switch and
   "Stamp the verdicts" at the foot). Logistics and flights for a finished trip
