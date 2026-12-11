@@ -210,14 +210,21 @@ export function alarmLines(day: Day, stops: Stop[]): AlarmLine[] {
   return lines.filter(l => !seen.has(l.min) && seen.add(l.min)).sort((a, b) => a.min - b.min);
 }
 
-/** `HH:mm<TAB>label`, one per line: what the "koji alarms" Shortcut reads. */
+/** Plain ASCII, so nothing is lost on the way into Shortcuts: `HH:mm label`.
+ *  The first version sent a tab and a middle dot, and the phone's Shortcut
+ *  ran and set nothing (2026-12-10). */
+const alarmLine = (l: AlarmLine) =>
+  `${hhmm(l.min)} ${l.label.replace(/\u00b7/g, '-').replace(/[;\t\r\n]+/g, ' ').replace(/[^\x20-\x7e]/g, '')}`;
+
+/** `HH:mm label`, one per line: what the alarms feed serves. */
 export function alarmText(lines: AlarmLine[]): string {
-  return lines.map(l => `${hhmm(l.min)}\t${l.label.replace(/[\t\r\n]+/g, ' ')}`).join('\n');
+  return lines.map(alarmLine).join('\n');
 }
 
-/** The owner's "set it →" link: runs the Shortcut with that day's lines. */
+/** The owner's "set it →" link: runs the Shortcut with that day's lines, on
+ *  one line with `;` between them (a link can lose its line breaks). */
 export function shortcutHref(lines: AlarmLine[]): string {
-  return `shortcuts://run-shortcut?name=${encodeURIComponent('koji alarms')}&input=text&text=${encodeURIComponent(alarmText(lines))}`;
+  return `shortcuts://run-shortcut?name=${encodeURIComponent('koji alarms')}&input=text&text=${encodeURIComponent(lines.map(alarmLine).join(';'))}`;
 }
 
 /** The push-alert copy for one fixed leave time (tripAlerts). */
