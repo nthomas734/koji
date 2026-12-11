@@ -19,10 +19,10 @@ Two ways in, one Shortcut:
 Plain ASCII text, one alarm per line: the time in 24-hour `HH:mm`, a space, the label.
 
 ```
-06:00 Wake up - out the door 7:00
-06:45 Out the door in 15
-07:00 Leave in 15 - Train from Kurashiki 7:32am
-16:15 Leave in 15 - Ferry home 5:35pm
+06:00 Wake up - out the door 7:00 - koji
+06:45 Out the door in 15 - koji
+07:00 Leave in 15 - Train from Kurashiki 7:32am - koji
+16:15 Leave in 15 - Ferry home 5:35pm - koji
 ```
 
 The **set it →** link carries the same lines on one line with `;` between them.
