@@ -230,3 +230,28 @@ begin
       add column if not exists lng numeric;
   end if;
 end $$;
+
+-- ---------- 9. koji_stop_prep ----------
+-- The owner's "Before you go" notes (sql/2026-11-12-stop-prep.sql), RLS on
+-- and NO policies: read and written only through /api/prep with the service
+-- key. booking_id (sql/2026-12-10-koji-prep-booking.sql, added live
+-- 2026-12-10) is the booking a note is about; the note hides once that
+-- booking is booked or skipped. Guarded on koji_bookings like section 7.
+
+create table if not exists koji_stop_prep (
+  stop_id    bigint primary key references koji_stops(id) on delete cascade,
+  prep_md    text not null,
+  done_at    timestamptz,
+  updated_at timestamptz not null default now()
+);
+alter table koji_stop_prep enable row level security;
+
+do $$
+begin
+  if to_regclass('public.koji_bookings') is not null then
+    alter table koji_stop_prep add column if not exists booking_id bigint
+      references koji_bookings(id) on delete set null;
+    comment on column koji_stop_prep.booking_id is
+      'The booking this note is about. The note hides once that booking is booked or skipped; the strip links to its row on the board.';
+  end if;
+end $$;

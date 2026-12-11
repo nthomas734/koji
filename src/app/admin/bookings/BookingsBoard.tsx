@@ -4,8 +4,12 @@
 // Booked / All switch), then a timeline: Open now, each month, No date yet,
 // with a dot per booking coloured by kind. Tap a row to open notes, links and
 // the status switch in place. Private: admin cookie only.
+//
+// A row is addressable: /admin/bookings#b-<id> (the owner's links from the trip
+// page) opens the board on that row, expanded, with the view and trip filter
+// switched so it is in the list.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { OwnerNav } from '@/components/OwnerNav';
 import {
   type Booking, type BookingKind, type BookingStatus, type WindowType, BOOKING_KINDS, statusLabel,
@@ -236,6 +240,37 @@ export default function BookingsBoard({ initial, trips, feedHttp, feedWebcal }: 
     return () => clearInterval(t);
   }, []);
 
+  // #b-<id>: open that row. Read after mount (the server never sees the hash)
+  // and again if the hash changes while the board is open.
+  const [focus, setFocus] = useState<number | null>(null);
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  useEffect(() => {
+    const go = () => {
+      const m = /^#b-(\d+)$/.exec(window.location.hash);
+      const b = m ? rowsRef.current.find(r => r.id === Number(m[1])) : undefined;
+      if (!b) return;
+      const done = b.status === 'booked' || b.status === 'skipped';
+      setView(v => (v === 'all' || (v === 'done') === done ? v : done ? 'done' : 'todo'));
+      const last = (t: BoardTrip | undefined) => t?.date_end ?? t?.date_start ?? null;
+      const tl = last(trips.find(t => t.id === b.trip_id));
+      const upcoming = !tl || tl >= todayIso();
+      setTripFilter(f => (f === 'all' || f === String(b.trip_id) || (f === 'upcoming' && upcoming) ? f : String(b.trip_id)));
+      setEditing(null);
+      setOpen(b.id);
+      setFocus(b.id);
+    };
+    go();
+    window.addEventListener('hashchange', go);
+    return () => window.removeEventListener('hashchange', go);
+  }, [trips]);
+  useEffect(() => {
+    // Top, not centre: an open row with long notes is taller than a phone.
+    if (!mounted || focus == null) return;
+    document.getElementById(`b-${focus}`)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    setFocus(null);
+  }, [mounted, focus]);
+
   const today = todayIso();
   const tripById = useMemo(() => new Map(trips.map(t => [t.id, t])), [trips]);
   const upcomingIds = useMemo(() => new Set(trips.filter(t => !(t.date_end ?? t.date_start) || (t.date_end ?? t.date_start)! >= today).map(t => t.id)), [trips, today]);
@@ -332,7 +367,7 @@ export default function BookingsBoard({ initial, trips, feedHttp, feedWebcal }: 
     const isOpen = open === b.id;
     const sub = [b.what, b.for_date ? `for ${fmtDate(b.for_date)}` : null, !oneTrip && trip ? trip.title : null].filter(Boolean).join(' · ');
     return (
-      <div key={b.id} className={`bk-ev${!done && s === 'open' ? ' hot' : ''}${done ? ' done' : ''}`} style={{ ['--dot' as string]: dotOf(b) }}>
+      <div key={b.id} id={`b-${b.id}`} className={`bk-ev${!done && s === 'open' ? ' hot' : ''}${done ? ' done' : ''}`} style={{ ['--dot' as string]: dotOf(b), scrollMarginTop: 72 }}>
         <button className="bk-row" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : b.id)}>
           <div className="bk-dt">{dateLine(b, s, done)}</div>
           <div className="bk-title">{b.title}</div>

@@ -116,7 +116,7 @@ All of this lives in `src/components/TripView.tsx` and runs client-side in a `us
   - Example: `update koji_stops set seat_label = 'Car 9 · Berth 23 lower' where id = 849;`
 - **Stay photos** (`koji_stays.photo_url` + `photo_focus`, 2026-11-29). The photo over a stay heading (`.stay-photo` in `globals.css`) is framed 16:9 on phones and 21:9 from 600px, `object-fit: cover`, positioned by `photo_focus` (a CSS object-position, `'50% 30%'`; null = centre; `stayPhotoFocus` in `Stays.tsx` ignores anything malformed). **Store the whole photo, never a pre-cut strip**: upload the full export (landscape about 2000px wide, portrait 1600px wide, JPEG q82) to the public bucket `koji-photos/stays/full/` and set the focus to the point that must survive (a tower top, a face, the lanterns). object-position keeps that point inside every frame. The old files in `koji-photos/stays/` were baked 1400x600 crops, which is how Kyoto 2025 lost its lanterns and Tsutenkaku its top. Prefer landscape: a portrait photo shows a third of itself in either frame. The admin stay editor previews both frames and sets the focus by clicking the photo, and warns on strips, portraits and files under 1500px. Migration: `sql/2026-11-29-stay-photo-focus.sql`. Nathan's photos: exports in `~/Documents/Photos/<Trip><Year>/`; rated-but-unexported frames as Lightroom previews (see the photo-library memory); a review of every slot with candidates is `~/Documents/Code/mockups/koji-photo-review.html`.
 - **Check-in card** (`src/components/CheckIn.tsx`, 2026-11-23, option A "night band"). On the day a stay opens, its first `Hotel` stop whose title matches `/check[\s-]?in/i` renders as a card with a dusk-to-night band (the sleeper ticket's `NIGHT` colours and crescent, never the stay colour): time and "Check in" on the light end, "Nights N–M" on the dark end. The hotel name leads in the serif (the stop title when the stay has no hotel), then `hotel_ja` and an area taken from `address_en`, the body, and a row of Directions / Say it / "out Sun 14" / "taxi card" (only when the stay has `address_ja`; opens the same `DriverCard` as Tonight). There is no room number on it (removed 2026-11-24: it is only known at the desk, too late to be useful; do not add it back). Band gradient stops are in px from each end so the text never sits on the plum-to-rose middle; recheck contrast if you change them. Every other Hotel stop stays a plain card.
-- **Reserved corner** (`src/components/Reserved.tsx`, 2026-11-23). A stop with a `koji_bookings` row linked by `stop_id` (kinds other than train, flight, hotel; skipped rows ignored) gets a torn corner at the card's top right: "Reserved" when booked, "Book ahead" in deep brass otherwise. `getReservedFlags` in `lib/supabase.ts` reads the private table with the service key inside `getTripBySlug` (server only, like `getRollBySlug`/`getNotes`) and returns only `{ [stopId]: 'booked' | 'needed' }`; never add titles, notes, URLs or dates to it, and never add a public policy to `koji_bookings`. A failed read returns `{}` and the page renders without corners. The check-in card shows the same mark as a chip in its facts row, because its top is the night band.
+- **Reserved corner** (`src/components/Reserved.tsx`, 2026-11-23). A stop with a `koji_bookings` row linked by `stop_id` (kinds other than train, flight, hotel; skipped rows ignored) gets a torn corner at the card's top right: "Reserved" when booked, "Book ahead" in deep brass otherwise. `getReservedFlags` in `lib/supabase.ts` reads the private table with the service key inside `getTripBySlug` (server only, like `getRollBySlug`/`getNotes`) and returns only `{ [stopId]: 'booked' | 'needed' }`; never add titles, notes, URLs or dates to it, and never add a public policy to `koji_bookings`. A failed read returns `{}` and the page renders without corners. The check-in card shows the same mark as a chip in its facts row, because its top is the night band. For the owner only, both link to the booking on the board (see "Before you go notes and their bookings").
 - **Times are always 12-hour with lowercase am/pm** ("7:40pm"), in data and in UI; zones are "PT", not "LA time". `fmtTime` in `src/lib/bookings.ts` formats booking times that way.
 
 ## Text-parsing conventions (non-obvious)
@@ -895,6 +895,40 @@ the table never holds confirmation or seat numbers.
   act-by date (free-cancellation cut-offs, go/no-go calls). The statuses read
   To do / Overdue / Done / Skip, and the feed alarms 3 days before and on the
   day. Japan 2027's rows are in `sql/2026-11-10-japan-2027-bookings.sql`.
+
+## Before you go notes and their bookings (2026-12-10)
+
+The owner's "Before you go" notes (`koji_stop_prep`, RLS on and no policies,
+`sql/2026-11-12-stop-prep.sql`) are amber strips on stop cards in Plan mode,
+read through `/api/prep` (owner cookie) by `lib/stopPrep.ts` and drawn by
+`PrepStrip.tsx`. Most of them were "book this", which left a note nagging
+after the booking was made, and no way from the card to the booking.
+
+- **A note can name its booking.** `koji_stop_prep.booking_id` (nullable, `on
+  delete set null`; `sql/2026-12-10-koji-prep-booking.sql`). `/api/prep` GET
+  returns each note with `booking_id` and `booking_status` (that booking's
+  `effectiveStatus`). A note whose booking is booked or skipped is off the
+  card, the same as a ticked one (`prepDone`); its row stays. Notes with no
+  booking behave as before. If the bookings read fails the notes still show.
+- **The label is just "Before you go".** It only ever shows for Nathan, so it
+  no longer says so. A note with a booking gets "Booking details →" on its
+  label row, to the board.
+- **The board is addressable.** `/admin/bookings#b-<id>` opens the board on
+  that row, expanded and scrolled to the top, switching To book / Booked
+  and the trip chip when the row would otherwise be filtered out. Read after
+  mount and on `hashchange`.
+- **The owner's reserved corner is a link.** The same GET also returns
+  `bookings: [{ stop_id, id, status }]` for the trip's stops (the bookings
+  `getReservedFlags` counts: not train, flight or hotel, not skipped). TripView
+  turns them into a stop → booking map (`BookingLinkProvider` in
+  `Reserved.tsx`; the first booking still to book, else the first) only when
+  `verdicts.owner`, and the corner and the check-in chip become `<a>`s to the
+  board with a larger invisible hit area. Everyone else keeps the plain span.
+  The corners themselves still come from the server flags, so nothing shifts
+  when the links arrive, and the public `reserved` shape stays flags only.
+- **Cache.** Notes stay cached as an array under `koji:prep:<trip>` (rows
+  cached before this have no booking fields and show as before); the booking
+  ids sit under their own `koji:prep-bookings:<trip>`. A 401 clears both.
 
 ## Owner switcher (2026-11-10)
 
