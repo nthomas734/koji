@@ -50,6 +50,11 @@ Seven actions, in this order (as they read in the editor):
 7. **Add Alarm** (reads "Create an Alarm for … called …"): time = the first
    group, name = the second. End Repeat.
 
+Before step 1, two actions clear what koji set earlier: **Find Alarms** where
+Label contains `koji`, then **Delete Alarms** (those). Every label koji sends
+ends ` - koji`, so his own alarms are never touched. These two were added on
+the phone, not in the imported file.
+
 A line that doesn't match leaves the alarm with no time, and the Shortcut then
 stops to ask for one: that is the sign the text arrived changed.
 
