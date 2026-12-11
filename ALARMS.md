@@ -16,14 +16,18 @@ Two ways in, one Shortcut:
 
 `GET /api/alarms?k=<token>&trip=<slug>[&part=<key>][&day=tomorrow|today]`
 
-Plain text, one alarm per line: the time in 24-hour `HH:mm`, a tab, the label.
+Plain ASCII text, one alarm per line: the time in 24-hour `HH:mm`, a space, the label.
 
 ```
-06:00	Wake up · out the door 7:00
-06:45	Out the door in 15
-07:00	Leave in 15 · Train from Kurashiki 7:32am
-16:15	Leave in 15 · Ferry home 5:35pm
+06:00 Wake up - out the door 7:00
+06:45 Out the door in 15
+07:00 Leave in 15 - Train from Kurashiki 7:32am
+16:15 Leave in 15 - Ferry home 5:35pm
 ```
+
+The **set it →** link carries the same lines on one line with `;` between them.
+The first version used a tab and a middle dot; on the iPhone the Shortcut ran
+and set nothing, so the text is now plain (2026-12-10).
 
 - `day` defaults to `tomorrow`, which is what the 9pm automation wants.
 - An empty answer means nothing to set (not a trip day, or no out-the-door time).
@@ -32,32 +36,26 @@ Plain text, one alarm per line: the time in 24-hour `HH:mm`, a tab, the label.
   calendar feed); changing the password changes the link.
 - `&part=together` gives a part's days only, e.g. for Dez's phone.
 
-## 1. Build the Shortcut "koji alarms"
+## 1. The Shortcut "koji alarms"
 
-In the Shortcuts app, **+** for a new shortcut. Name it exactly `koji alarms`
-(lower case, one space): the trip page's link calls it by that name.
+It must be named exactly `koji alarms`: the trip page's link calls it by name.
+Seven actions, in this order (as they read in the editor):
 
-1. At the top of the editor, tap the input line ("Receive … input from") and
-   set it to receive **Text**. "If there's no input": **Stop and Respond** or
-   **Continue**, either is fine. (The automation and the link both pass text in.)
-2. Add **Split Text**. Split **Shortcut Input** by **New Lines**.
-3. Add **Repeat with Each** item in **Split Text**.
-4. Inside the repeat:
-   1. Add **Split Text**. Split **Repeat Item** by **Custom**, and type a
-      tab into the custom field. (On iPhone a tab is hard to type: copy one from
-      a note, or use **Replace Text** first to replace the tab with ` | ` and
-      split by ` | `. Either works; the label never contains a tab.)
-   2. Add **Get Item from List**: **First Item** of the inner **Split Text**.
-      This is the time, `06:00`.
-   3. Add **Get Item from List**: **Last Item** of the inner **Split Text**.
-      This is the label.
-   4. Add **Create Alarm** (Clock). Time: the first item (tap the time field,
-      choose the variable). Label: the last item. Leave Repeat off.
-5. End Repeat. Done.
+1. **Get text from** Shortcut Input
+2. **Replace** `;` with a line break in that text
+3. **Split** the result by New Lines
+4. **Repeat with each** item in Split Text
+5. **Match** `^(\d\d:\d\d)\s+(.*)$` in Repeat Item
+6. **Get Group At Index** 1 in Matches (the time), and again for index 2 (the label)
+7. **Add Alarm** (reads "Create an Alarm for … called …"): time = the first
+   group, name = the second. End Repeat.
 
-Test it from the trip page: sign in, open a trip day with an out-the-door time,
-tap **set it →**. iOS asks once to let koji run a shortcut, and Create Alarm
-may ask once for permission to change alarms.
+A line that doesn't match leaves the alarm with no time, and the Shortcut then
+stops to ask for one: that is the sign the text arrived changed.
+
+It was built as a file and imported, not by hand (a copy for AirDrop is kept
+outside the repo). The alarm's time must be stored as text holding the
+variable; stored as a bare variable it imports empty.
 
 ## 2. The 9pm automation
 
@@ -73,19 +71,17 @@ That's all: when the trip isn't on tomorrow, the page is empty and nothing is
 made. While travelling, the phone's 9pm follows the phone's clock, and the
 link picks "tomorrow" by each trip day's own zone, so it works on Tokyo time.
 
-## Not tested
+## What was tested
 
-None of this was run on a phone: Shortcuts can't be driven from the machine
-koji is built on. Checked: the feed's output and token, the `shortcuts://`
-link the page builds (both in the dev server and against Japan 2027's Thu
-Feb 18). Unproven until tried on the iPhone:
+On a Mac (macOS 15.7, 2026-12-10): the Shortcut, run through a
+`shortcuts://run-shortcut?...&input=text&text=…` link, made the right alarms
+with the right labels from both shapes of text (one line with `;`, and lines
+with tabs). Feeding it a file from the `shortcuts` command line hangs; that is
+the test harness, not the Shortcut.
 
-- that `shortcuts://run-shortcut?name=koji%20alarms&input=text&text=…`
-  passes multi-line text with tabs through intact (iOS has been known to
-  mangle `%0A`; if it does, the label lands in the time field and Create Alarm
-  fails);
-- the exact action names and menus above, written from Shortcuts as of iOS 17/18;
-- whether Create Alarm runs without a prompt from a Time of Day automation;
-- that alarms made this way pile up: the Shortcut never deletes old ones, so
-  each night adds new alarms (yesterday's don't repeat, but they stay in the
-  list until removed).
+Not proven until tried on the iPhone, which runs a much newer system:
+
+- that the Shortcut imports and runs the same there;
+- whether Add Alarm runs without a prompt from a Time of Day automation;
+- alarms made this way pile up: nothing deletes old ones (they don't repeat,
+  but they stay in the list until removed).
