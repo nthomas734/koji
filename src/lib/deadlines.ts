@@ -213,8 +213,10 @@ export function alarmLines(day: Day, stops: Stop[]): AlarmLine[] {
 /** Plain ASCII, so nothing is lost on the way into Shortcuts: `HH:mm label`.
  *  The first version sent a tab and a middle dot, and the phone's Shortcut
  *  ran and set nothing (2026-12-10). */
+// Every label ends " - koji": the Shortcut clears the alarms it set earlier by
+// finding that word before it sets new ones, and leaves his own alone.
 const alarmLine = (l: AlarmLine) =>
-  `${hhmm(l.min)} ${l.label.replace(/\u00b7/g, '-').replace(/[;\t\r\n]+/g, ' ').replace(/[^\x20-\x7e]/g, '')}`;
+  `${hhmm(l.min)} ${l.label.replace(/\u00b7/g, '-').replace(/[;\t\r\n]+/g, ' ').replace(/[^\x20-\x7e]/g, '')} - koji`;
 
 /** `HH:mm label`, one per line: what the alarms feed serves. */
 export function alarmText(lines: AlarmLine[]): string {
