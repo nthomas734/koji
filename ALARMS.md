@@ -16,13 +16,11 @@ Two ways in, one Shortcut:
 
 `GET /api/alarms?k=<token>&trip=<slug>[&part=<key>][&day=tomorrow|today]`
 
-Plain ASCII text, one alarm per line: the time in 24-hour `HH:mm`, a space, the label.
+Plain ASCII text. One alarm a day, the wake-up (out-the-door and leave-by
+moments are pushes, not alarms), as one line: the time in 24-hour `HH:mm`, a space, the label.
 
 ```
 06:00 Wake up - out the door 7:00 - koji
-06:45 Out the door in 15 - koji
-07:00 Leave in 15 - Train from Kurashiki 7:32am - koji
-16:15 Leave in 15 - Ferry home 5:35pm - koji
 ```
 
 The **set it →** link carries the same lines on one line with `;` between them.

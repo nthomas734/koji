@@ -190,24 +190,14 @@ export function deadlineNow(day: Day, stops: Stop[], nowMin: number): DeadlineNo
 export interface AlarmLine { min: number; label: string }
 
 /**
- * The iPhone alarms for a day (the /api/alarms feed and the owner's "set it"
- * link): wake, 15 minutes before the shown out time, and 15 minutes before
- * each HARD fixed point's leave time. Soft points get pushes, not alarms.
+ * The iPhone alarm for a day (the /api/alarms feed and the owner's "set it"
+ * link): one, the wake-up. Nathan, 2026-12-10: an alarm is for waking up;
+ * out-the-door and leave-by moments are pushes, not alarms. (The first build
+ * sent four a day.) Still a list, so the text format and the Shortcut stand.
  */
-export function alarmLines(day: Day, stops: Stop[]): AlarmLine[] {
+export function alarmLines(day: Day, _stops: Stop[]): AlarmLine[] {
   const out = outTimes(day);
-  const lines: AlarmLine[] = [];
-  if (out) {
-    lines.push({ min: out.alarm, label: `Wake up · out the door ${shortClock(out.shown)}` });
-    lines.push({ min: wrap(out.shown - LEAD), label: 'Out the door in 15' });
-  }
-  for (const p of fixedOfDay(stops)) {
-    if (!p.hard || p.leave == null) continue;
-    lines.push({ min: wrap(p.leave - LEAD), label: `Leave in 15 · ${p.f.label} ${fullClock(p.at)}` });
-  }
-  // One alarm per minute: the first wins (wake beats the rest).
-  const seen = new Set<number>();
-  return lines.filter(l => !seen.has(l.min) && seen.add(l.min)).sort((a, b) => a.min - b.min);
+  return out ? [{ min: out.alarm, label: `Wake up · out the door ${shortClock(out.shown)}` }] : [];
 }
 
 /** Plain ASCII, so nothing is lost on the way into Shortcuts: `HH:mm label`.
