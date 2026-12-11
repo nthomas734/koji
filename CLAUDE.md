@@ -899,10 +899,11 @@ the table never holds confirmation or seat numbers.
 ## Before you go notes and their bookings (2026-12-10)
 
 The owner's "Before you go" notes (`koji_stop_prep`, RLS on and no policies,
-`sql/2026-11-12-stop-prep.sql`) are amber strips on stop cards in Plan mode,
-read through `/api/prep` (owner cookie) by `lib/stopPrep.ts` and drawn by
-`PrepStrip.tsx`. Most of them were "book this", which left a note nagging
-after the booking was made, and no way from the card to the booking.
+`sql/2026-11-12-stop-prep.sql`) show on stop cards in Plan mode, read through
+`/api/prep` (owner cookie) by `lib/stopPrep.ts` and drawn by `PrepStub.tsx`
+(until 2026-12-10 an amber strip with a checkbox, `PrepStrip.tsx`, gone). Most
+of them were "book this", which left a note nagging after the booking was
+made, and no way from the card to the booking.
 
 - **A note can name its booking.** `koji_stop_prep.booking_id` (nullable, `on
   delete set null`; `sql/2026-12-10-koji-prep-booking.sql`). `/api/prep` GET
@@ -910,9 +911,9 @@ after the booking was made, and no way from the card to the booking.
   `effectiveStatus`). A note whose booking is booked or skipped is off the
   card, the same as a ticked one (`prepDone`); its row stays. Notes with no
   booking behave as before. If the bookings read fails the notes still show.
-- **The label is just "Before you go".** It only ever shows for Nathan, so it
-  no longer says so. A note with a booking gets "Booking details →" on its
-  label row, to the board.
+- **Nothing says "only you".** It only ever shows for Nathan, so it never
+  says so. A note with a booking gets "Booking details →" (in the opened
+  stub since 2026-12-10), to the board.
 - **The board is addressable.** `/admin/bookings#b-<id>` opens the board on
   that row, expanded and scrolled to the top, switching To book / Booked
   and the trip chip when the row would otherwise be filtered out. Read after
@@ -928,7 +929,45 @@ after the booking was made, and no way from the card to the booking.
   when the links arrive, and the public `reserved` shape stays flags only.
 - **Cache.** Notes stay cached as an array under `koji:prep:<trip>` (rows
   cached before this have no booking fields and show as before); the booking
-  ids sit under their own `koji:prep-bookings:<trip>`. A 401 clears both.
+  ids sit under their own `koji:prep-bookings:<trip>`, the list's bookings
+  under `koji:prep-todo:<trip>`. A 401 clears all three.
+
+### Kinds, the stub and the list (2026-12-10)
+
+Mockup `koji-prep-desk-deadlines-2026-12-10.html`, screens 1a-1c.
+`sql/2026-12-10-koji-prep-kinds.sql` added `kind` (`book` amber "To book",
+`check` blue "To recheck", `ask` violet "On the trip"; null reads as
+`check`), `title` (the bold line; null: the note's first sentence),
+`due_on`, `due_label` (the "when" words; null: `due_on` formatted) and
+`surface_stop_id` (an `ask` note's second card, usually that day's
+check-in, so the job shows where it gets done). Words, colours, the phone
+and site-name parsing and the grouping are in `lib/prepItems.ts`.
+
+- **The stub** (`PrepStub.tsx`) is a tear-off at the card's foot: dashed tear
+  line, a punched notch each end, a 7% tint of the kind. It measures its
+  card (`closest('article')`) and takes the padding back with negative
+  margins, so the same footer works in a stop card, a journey ticket and the
+  check-in card; it must stay **last** in the footer. Not inside a card (a
+  maybe) it is a small card of its own. Tapped, it opens the note, a solid
+  button to the booking's `booking_url` named by its site ("TableCheck ↗",
+  else "Book online ↗"), "Call <number>" for the first Japanese number in
+  the note (`tel:+81…`), "Booking details →", and **Mark booked** (a
+  "Booked? Yes / No" step first) or **Done** for a note with no booking.
+- **Mark booked** PATCHes `/api/admin/bookings?id=` with `{ status:
+  'booked' }`: the stub goes and the corner turns Reserved at once
+  (`liveFlags` over the server's flags), and both come back with "Not
+  saved" if the save fails. Done is the old tick (`PATCH /api/prep`).
+- **The list** (`PrepList.tsx`): a pill at the top of the itinerary, owner,
+  Plan mode, not on a past or finished trip ("1 now · 14 later ›", the dot
+  cinnabar while anything is due now), raising a sheet (`useSheetDismiss`,
+  the owner sheet's classes). Rows are every open note plus every unbooked
+  booking of the trip no open note points at (`todo` in the GET). Groups:
+  Now (due today or earlier, or the booking open), each month of the due
+  date, On the trip (`ask`, or due inside the trip), No date yet. A note
+  about a booking is listed by the booking's title. A tap closes the sheet,
+  then (after the page lock lets go) opens the note's stub on its own card
+  (`koji:prep-open`); a booking with no stop goes to `/admin/bookings#b-<id>`.
+- **The owner's corner** carries a "→" when it is a link (`CORNER_ROOM_LINKED`).
 
 ## Owner switcher (2026-11-10)
 
