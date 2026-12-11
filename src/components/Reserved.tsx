@@ -37,8 +37,10 @@ const BRASS_INK = '#8C6B2E';
 
 export const label = (flag: ReservedFlag) => (flag === 'booked' ? 'Reserved' : 'Book ahead');
 
-/** Room the card's top row leaves for the corner (its width less the card's 14px padding, plus a gap), so the tag pill never runs under it. */
+/** Room the card's top row leaves for the corner (its width less the card's 14px padding, plus a gap), so the tag pill never runs under it.
+ *  The owner's linked corner carries an arrow too, about 12px more. */
 export const CORNER_ROOM = 88;
+export const CORNER_ROOM_LINKED = 100;
 
 export function ReservedCorner({ flag, href }: { flag: ReservedFlag; href?: string | null }) {
   const needed = flag === 'needed';
@@ -55,7 +57,7 @@ export function ReservedCorner({ flag, href }: { flag: ReservedFlag; href?: stri
     <a href={href} aria-label={`${label(flag)}: booking details`}
       style={{ ...style, textDecoration: 'none', WebkitTapHighlightColor: 'transparent' }}>
       <HitArea inset="0 0 -12px -14px" />
-      {label(flag)}
+      {label(flag)}<span aria-hidden style={{ marginLeft: 4 }}>→</span>
     </a>
   );
 }

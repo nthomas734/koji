@@ -26,7 +26,8 @@ import { newPlaceKey, useVerdicts } from '@/lib/verdicts';
 import { useKomaData } from '@/lib/komaData';
 import { useStopPrep } from '@/lib/stopPrep';
 import { useBookRows } from '@/lib/bookRows';
-import { PrepStrip } from '@/components/PrepStrip';
+import { PrepStubs } from '@/components/PrepStub';
+import { PrepList } from '@/components/PrepList';
 import { WhoChip } from '@/components/WhoChip';
 import { TonightCard } from '@/components/Tonight';
 import { CheckInCard, isCheckInStop, type CheckIn } from '@/components/CheckIn';
@@ -39,7 +40,7 @@ import { JourneyTicket, SunriseMark, arrivesNextMorning, isJourney } from '@/com
 import { TravelStub, isStub } from '@/components/TravelStub';
 import { SayChip, hasPhrase } from '@/components/SayIt';
 import { TagIcon } from '@/components/TagIcon';
-import { BookingLinkProvider, CORNER_ROOM, ReservedCorner, ReservedProvider, useBookingHref, useReserved } from '@/components/Reserved';
+import { BookingLinkProvider, CORNER_ROOM, CORNER_ROOM_LINKED, ReservedCorner, ReservedProvider, useBookingHref, useReserved } from '@/components/Reserved';
 import { MaybeCard, MaybeRunHead, RemoveFromPlan, StayHeading, StaysStrip, stayForDate, stayTone } from '@/components/Stays';
 import { LIGHT_TAB_CREAM, heroIsLight, themeInk } from '@/lib/stayColors';
 import { emergencyRows } from '@/lib/emergency';
@@ -1001,7 +1002,7 @@ function StopRow({ stop, stamp, footer, accent, tz, dress = null, dawn = false, 
       {reserved && <ReservedCorner flag={reserved} href={bookingHref} />}
       <div style={{ minWidth: 0 }}>
         {/* With a reserved corner the meta row stops short of it; the title below already clears it. */}
-        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 8px', marginBottom: 6, paddingRight: reserved ? CORNER_ROOM : 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 8px', marginBottom: 6, paddingRight: reserved ? (bookingHref ? CORNER_ROOM_LINKED : CORNER_ROOM) : 0 }}>
           {stop.time_label && (
             <span className="num" style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 600, color: tagColor.text }}>
               {dawn && <SunriseMark />}
@@ -2065,6 +2066,8 @@ export function TripView({ trip, logistics: allLogistics, days, stays = [], part
   const prep = useStopPrep(trip.id);
   // The owner's corners link to the booking on the board; an empty map otherwise.
   const bookingLinks = verdicts.owner ? prep.bookingByStop : NO_LINKS;
+  // A booking marked booked from a stub turns its corner to Reserved at once.
+  const liveReserved = useMemo(() => prep.liveFlags(reserved), [prep.liveFlags, reserved]);
   // Alerts only make sense until the last day is over
   const tripUpcoming = !!trip.date_start && (trip.date_end || trip.date_start) >= fmtLocalDate(new Date());
   // Over: the home page's past test (splitTrips), on the phone's date. It
@@ -2574,7 +2577,7 @@ export function TripView({ trip, logistics: allLogistics, days, stays = [], part
   return (
     <DayScrollContext.Provider value={dayScroll}>
     <AppleMapsProvider value={appleMaps}>
-    <ReservedProvider value={reserved}>
+    <ReservedProvider value={liveReserved}>
     <BookingLinkProvider value={bookingLinks}>
     <FinishedProvider value={fin}>
     <div style={{
@@ -2781,6 +2784,9 @@ export function TripView({ trip, logistics: allLogistics, days, stays = [], part
         <>
           {tripUpcoming && <TripAlerts slug={part ? `${trip.slug}/${part.key}` : trip.slug} title={trip.title} theme={theme} hideWhenOn />}
           <main>
+            {verdicts.owner && mode === 'plan' && !fin && !tripOver && (
+              <PrepList notes={prep.byStop} todo={prep.todo} days={days} dateStart={trip.date_start} dateEnd={trip.date_end} />
+            )}
             {tripDress && <GlossTip />}
             {tripDress && (!part || part.opensTrip) && (
               <div style={{ margin: '22px 16px -4px' }}><DoorLine dress={tripDress} which="out" /></div>
@@ -2805,10 +2811,11 @@ export function TripView({ trip, logistics: allLogistics, days, stays = [], part
                   const shot = bigShots.find(s => s.stop_id === st.id && s.day_id === day.id);
                   const remove = st.is_optional ? <RemoveFromPlan onRemove={() => setAdded(st, false)} /> : null;
                   // Planning notes show in Plan mode only, never to Dez
-                  const note = mode === 'plan' ? prep.byStop.get(st.id) : undefined;
-                  const strip = note ? <PrepStrip prep={note} onToggle={() => prep.toggle(st.id)} /> : null;
+                  const notes = mode === 'plan' ? prep.notesAt.get(st.id) : undefined;
+                  // Last, so the stub is the card's foot.
+                  const strip = notes ? <PrepStubs notes={notes} host={st.id} onDone={prep.toggle} onBooked={prep.markBooked} /> : null;
                   if (!shot) return <>{remove}{strip}</>;
-                  return <>{remove}{strip}<ShotNote {...noteFor(shot, i)} /></>;
+                  return <>{remove}<ShotNote {...noteFor(shot, i)} />{strip}</>;
                 }) : undefined}
                 afterStop={bigShotsOn ? (st => {
                   // Shots with no stop on this day, after the last planned stop
@@ -2833,10 +2840,10 @@ export function TripView({ trip, logistics: allLogistics, days, stays = [], part
                 }) : undefined}
                 maybe={(st, accent) => {
                   if (!(st.is_optional && !st.added)) return null;
-                  const note = verdicts.owner && mode === 'plan' && !fin ? prep.byStop.get(st.id) : undefined;
+                  const notes = verdicts.owner && mode === 'plan' && !fin ? prep.notesAt.get(st.id) : undefined;
                   return <>
                     <MaybeCard stop={st} owner={verdicts.owner && !fin} accent={accent} onAdd={s => setAdded(s, true)} />
-                    {note && <PrepStrip prep={note} onToggle={() => prep.toggle(st.id)} />}
+                    {notes && <PrepStubs notes={notes} host={st.id} onDone={prep.toggle} onBooked={prep.markBooked} />}
                   </>;
                 }}
                 weather={hasCoords ? weatherForDay(i) : null}

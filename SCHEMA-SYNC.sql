@@ -255,3 +255,16 @@ begin
       'The booking this note is about. The note hides once that booking is booked or skipped; the strip links to its row on the board.';
   end if;
 end $$;
+
+-- kind, title, due_on, due_label, surface_stop_id
+-- (sql/2026-12-10-koji-prep-kinds.sql, added live 2026-12-10): the stub's
+-- kind, bold line and "when", and a second stop that also shows it.
+alter table koji_stop_prep add column if not exists kind text;
+alter table koji_stop_prep add column if not exists title text;
+alter table koji_stop_prep add column if not exists due_on date;
+alter table koji_stop_prep add column if not exists due_label text;
+alter table koji_stop_prep add column if not exists surface_stop_id bigint
+  references koji_stops(id) on delete set null;
+alter table koji_stop_prep drop constraint if exists koji_stop_prep_kind_check;
+alter table koji_stop_prep add constraint koji_stop_prep_kind_check
+  check (kind is null or kind in ('book', 'check', 'ask'));
