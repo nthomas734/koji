@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { isOwner } from '@/lib/owner';
+import { type Booking, effectiveStatus } from '@/lib/bookings';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,9 +9,15 @@ export const dynamic = 'force-dynamic';
 // They live in koji_stop_prep (RLS on, no policies), never in body_md, so the
 // page Dez reads carries none of them. Every verb needs the koji_admin cookie.
 //
-//   GET   ?trip=<id>                 the trip's notes
+//   GET   ?trip=<id>                 { prep: the trip's notes, each with
+//                                      booking_id + booking_status,
+//                                      bookings: [{ stop_id, id, status }] }
 //   PATCH { stop_id, done: bool }    tick or untick
 //   PUT   { stop_id, prep_md }       write a note ('' removes it)
+
+const BOOKING_COLS = 'id, stop_id, kind, status, opens_on, opens_time, opens_tz';
+type BookingRow = Pick<Booking, 'id' | 'kind' | 'status' | 'opens_on' | 'opens_time' | 'opens_tz'> & { stop_id: number | null };
+const CORNERLESS = new Set(['train', 'flight', 'hotel']);
 
 export async function GET(req: Request) {
   if (!(await isOwner())) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
@@ -21,11 +28,38 @@ export async function GET(req: Request) {
   if (e1) return NextResponse.json({ error: e1.message }, { status: 500 });
   const { data: stops, error: e2 } = await db.from('koji_stops').select('id').in('day_id', (days ?? []).map(d => d.id));
   if (e2) return NextResponse.json({ error: e2.message }, { status: 500 });
-  const { data, error } = await db.from('koji_stop_prep')
-    .select('stop_id, prep_md, done_at')
-    .in('stop_id', (stops ?? []).map(s => s.id));
+  const stopIds = (stops ?? []).map(s => s.id);
+  const [{ data, error }, { data: onStops, error: e3 }] = await Promise.all([
+    db.from('koji_stop_prep').select('stop_id, prep_md, done_at, booking_id').in('stop_id', stopIds),
+    db.from('koji_bookings').select(BOOKING_COLS).in('stop_id', stopIds).order('id'),
+  ]);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ prep: data ?? [] });
+
+  // A failed bookings read costs the links and the hiding, not the notes: a
+  // note with no booking state shows, as before. A note can be about a booking
+  // on another stop, so any not already here are fetched by id.
+  const linked = e3 ? [] : ((onStops ?? []) as BookingRow[]);
+  const byId = new Map<number, BookingRow>(linked.map(b => [b.id, b]));
+  const missing = [...new Set((data ?? []).map(p => p.booking_id).filter((id): id is number => id != null && !byId.has(id)))];
+  if (missing.length) {
+    const { data: more } = await db.from('koji_bookings').select(BOOKING_COLS).in('id', missing);
+    for (const b of (more ?? []) as BookingRow[]) byId.set(b.id, b);
+  }
+  const now = new Date();
+  const state = (b: BookingRow) => effectiveStatus(b, now);
+
+  // A note whose booking is booked or skipped is hidden on the card, the same
+  // as a ticked one (PrepStrip), so each note carries its booking's state.
+  const prep = (data ?? []).map(p => {
+    const b = p.booking_id != null ? byId.get(p.booking_id) : undefined;
+    return { ...p, booking_status: b ? state(b) : null };
+  });
+  // The reserved corners' links: the same bookings getReservedFlags counts
+  // (not trains, flights or hotels, not skipped). Ids and states only.
+  const bookings = linked
+    .filter(b => b.stop_id != null && !CORNERLESS.has(b.kind) && b.status !== 'skipped')
+    .map(b => ({ stop_id: b.stop_id as number, id: b.id, status: state(b) }));
+  return NextResponse.json({ prep, bookings });
 }
 
 export async function PATCH(req: Request) {

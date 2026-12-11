@@ -74,7 +74,7 @@ export function opensAt(b: Pick<Booking, 'opens_on' | 'opens_time' | 'opens_tz'>
 }
 
 /** What to show. A not-open row whose window has passed shows as open. */
-export function effectiveStatus(b: Booking, now: Date = new Date()): BookingStatus {
+export function effectiveStatus(b: Pick<Booking, 'status' | 'opens_on' | 'opens_time' | 'opens_tz'>, now: Date = new Date()): BookingStatus {
   if (b.status !== 'not_open') return b.status;
   const at = opensAt(b);
   return at && at.getTime() <= now.getTime() ? 'open' : 'not_open';

@@ -39,7 +39,7 @@ import { JourneyTicket, SunriseMark, arrivesNextMorning, isJourney } from '@/com
 import { TravelStub, isStub } from '@/components/TravelStub';
 import { SayChip, hasPhrase } from '@/components/SayIt';
 import { TagIcon } from '@/components/TagIcon';
-import { CORNER_ROOM, ReservedCorner, ReservedProvider, useReserved } from '@/components/Reserved';
+import { BookingLinkProvider, CORNER_ROOM, ReservedCorner, ReservedProvider, useBookingHref, useReserved } from '@/components/Reserved';
 import { MaybeCard, MaybeRunHead, RemoveFromPlan, StayHeading, StaysStrip, stayForDate, stayTone } from '@/components/Stays';
 import { LIGHT_TAB_CREAM, heroIsLight, themeInk } from '@/lib/stayColors';
 import { emergencyRows } from '@/lib/emergency';
@@ -49,6 +49,9 @@ import { FinishedPlaces } from '@/components/FinishedPlaces';
 import { StopPhotos } from '@/components/StopPhotos';
 
 // ── THEME ───────────────────────────────────────────────────────────────────
+/** Everyone but the owner: corners stay plain marks. */
+const NO_LINKS = new Map<number, number>();
+
 const THEMES: Record<string, { bg: string; fg: string }> = {
   forest:   { bg: '#1C3828', fg: '#C8EBD4' },
   navy:     { bg: '#1C2A3A', fg: '#C8D8EB' },
@@ -961,6 +964,7 @@ function StopRow({ stop, stamp, footer, accent, tz, dress = null, dawn = false, 
   const dirHref = fin ? (/^(travel|flight|train)/i.test(stop.tag) ? null : firstMapsUrl(stop.body_md)) : stopDirections(stop, apple);
   const dirLabel = fin ? 'Maps ↗' : 'Directions ↗';
   const reserved = useReserved(stop.id);
+  const bookingHref = useBookingHref(stop.id);
   if (checkIn) {
     return <CheckInCard stop={stop} checkIn={checkIn} bodyHtml={bodyHtml} dirHref={dirHref} dress={dress} stamp={stamp} footer={footer} dawn={dawn} />;
   }
@@ -994,7 +998,7 @@ function StopRow({ stop, stamp, footer, accent, tz, dress = null, dawn = false, 
       {stop.photos?.length ? (
         <StopPhotos photos={stop.photos} style={{ gridColumn: '1 / -1', marginBottom: 4 }} />
       ) : null}
-      {reserved && <ReservedCorner flag={reserved} />}
+      {reserved && <ReservedCorner flag={reserved} href={bookingHref} />}
       <div style={{ minWidth: 0 }}>
         {/* With a reserved corner the meta row stops short of it; the title below already clears it. */}
         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 8px', marginBottom: 6, paddingRight: reserved ? CORNER_ROOM : 0 }}>
@@ -2059,6 +2063,8 @@ export function TripView({ trip, logistics: allLogistics, days, stays = [], part
   // asks the API, and only a phone holding the admin cookie gets `owner`.
   const verdicts = useVerdicts(trip.id);
   const prep = useStopPrep(trip.id);
+  // The owner's corners link to the booking on the board; an empty map otherwise.
+  const bookingLinks = verdicts.owner ? prep.bookingByStop : NO_LINKS;
   // Alerts only make sense until the last day is over
   const tripUpcoming = !!trip.date_start && (trip.date_end || trip.date_start) >= fmtLocalDate(new Date());
   // Over: the home page's past test (splitTrips), on the phone's date. It
@@ -2569,6 +2575,7 @@ export function TripView({ trip, logistics: allLogistics, days, stays = [], part
     <DayScrollContext.Provider value={dayScroll}>
     <AppleMapsProvider value={appleMaps}>
     <ReservedProvider value={reserved}>
+    <BookingLinkProvider value={bookingLinks}>
     <FinishedProvider value={fin}>
     <div style={{
       maxWidth: 'var(--max-w)',
@@ -3022,6 +3029,7 @@ export function TripView({ trip, logistics: allLogistics, days, stays = [], part
 
     </div>
     </FinishedProvider>
+    </BookingLinkProvider>
     </ReservedProvider>
     </AppleMapsProvider>
     </DayScrollContext.Provider>

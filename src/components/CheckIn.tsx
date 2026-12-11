@@ -10,7 +10,7 @@ import { SayChip, hasPhrase } from './SayIt';
 import { DriverCard } from './Tonight';
 import { stayHotelUrl } from './Stays';
 import { useAppleMaps } from './MapsContext';
-import { ReservedChip, useReserved } from './Reserved';
+import { ReservedChip, useBookingHref, useReserved } from './Reserved';
 import { WhoChip } from './WhoChip';
 import { useFinished } from './FinishedContext';
 import { StopPhotos } from './StopPhotos';
@@ -89,6 +89,7 @@ export function CheckInCard({ stop, checkIn, bodyHtml, dirHref, dress, stamp, fo
   // A booking linked to this stop: the reserved mark rides in the facts row,
   // since the band already owns the top of the card.
   const reserved = useReserved(stop.id);
+  const bookingHref = useBookingHref(stop.id);
   const local = stay.hotel_ja && CJK.test(stay.hotel_ja) ? stay.hotel_ja : null;
   const area = areaOf(stay);
   const ink = '#042C53';
@@ -146,7 +147,7 @@ export function CheckInCard({ stop, checkIn, bodyHtml, dirHref, dress, stamp, fo
               </a>
             )}
             {hasPhrase(stop, dress) && <SayChip stop={stop} dress={dress} color={ink} />}
-            {reserved && <ReservedChip flag={reserved} />}
+            {reserved && <ReservedChip flag={reserved} href={bookingHref} />}
             {fin?.mode !== 'plan' && <span className="num" style={chip}>out {dayShort(out)}</span>}
             {stay.address_ja && (
               <button type="button" onClick={() => setDriver(true)} style={{ ...chip, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
