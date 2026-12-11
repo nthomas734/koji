@@ -8,6 +8,7 @@ import { cjkFont } from '@/lib/dress';
 import { NIGHT, Moon, SunriseMark } from './JourneyTicket';
 import { SayChip, hasPhrase } from './SayIt';
 import { DriverCard } from './Tonight';
+import { DeskButtons } from './DeskCard';
 import { stayHotelUrl } from './Stays';
 import { useAppleMaps } from './MapsContext';
 import { ReservedChip, useBookingHref, useReserved } from './Reserved';
@@ -154,6 +155,8 @@ export function CheckInCard({ stop, checkIn, bodyHtml, dirHref, dress, stamp, fo
                 taxi card
               </button>
             )}
+            {/* The owner's desk cards (bags sent here, a favour), beside the taxi card. */}
+            <DeskButtons stopId={stop.id} variant="chip" />
             <WhoChip who={stop.who} />
           </div>
           {footer}

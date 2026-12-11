@@ -959,7 +959,9 @@ and site-name parsing and the grouping are in `lib/prepItems.ts`.
   saved" if the save fails. Done is the old tick (`PATCH /api/prep`).
 - **The list** (`PrepList.tsx`): a pill at the top of the itinerary, owner,
   Plan mode, not on a past or finished trip ("1 now · 14 later ›", the dot
-  cinnabar while anything is due now), raising a sheet (`useSheetDismiss`,
+  the notes' amber `#B7791F` while anything is due now, and the Now heading
+  and its dates the deep amber `#8A5A12`: cinnabar is for fixed deadlines
+  only, 2026-12-10), raising a sheet (`useSheetDismiss`,
   the owner sheet's classes). Rows are every open note plus every unbooked
   booking of the trip no open note points at (`todo` in the GET). Groups:
   Now (due today or earlier, or the booking open), each month of the due
@@ -968,6 +970,61 @@ and site-name parsing and the grouping are in `lib/prepItems.ts`.
   then (after the page lock lets go) opens the note's stub on its own card
   (`koji:prep-open`); a booking with no stop goes to `/admin/bookings#b-<id>`.
 - **The owner's corner** carries a "→" when it is a link (`CORNER_ROOM_LINKED`).
+
+### Desk cards (2026-12-10)
+
+Mockup `koji-prep-desk-deadlines-2026-12-10.html`, section 2 (2a-2c). The
+taxi card works because the driver reads it and you say nothing; sending
+luggage is the same problem with more facts. A stop can carry any number of
+**desk cards**: full-screen cards to hand across a hotel front desk (send the
+suitcases on, "our bags were sent here", a favour such as phoning a
+restaurant that takes no online bookings). In Japanese, with a small mono
+English line under each part so Nathan knows what he is showing.
+
+- **Private.** `koji_desk_cards` carries the guest's name: RLS on, NO
+  policies (`sql/2026-12-10-koji-desk-cards.sql`, SCHEMA-SYNC section 11).
+  The cards ride in `GET /api/prep` as `desk: [...]` (the owner request the
+  page already makes, so one cookie check and one 401 path clear everything;
+  a failed read sends no `desk` key and the phone keeps its cache). Cached in
+  localStorage under `koji:desk:<trip>` so they open at a desk with no
+  signal; a 401 clears it. `TripView` hands them down through
+  `DeskCardsProvider` only when `verdicts.owner` and not on a finished
+  trip's versions, in any mode; everyone else gets an empty map, so no button
+  renders and nothing moves. Never read them in `getTripBySlug` or page props.
+- **The buttons** (`DeskButtons` in `DeskCard.tsx`): one per card, the seal
+  character then `button_label`, after the stop's own buttons. A plain stop
+  card: a row under Directions / Say it, the first card the solid ink button
+  ("荷 Show to the desk"), any more outlined in the stop's colour. The
+  check-in card: a chip like "taxi card" in its facts row. A journey ticket
+  or a stub: a pill in the ticket's deep tone. The mockup's facts table (To /
+  There by / Bags) and the "Sent? Keep the slip" stub were not built.
+- **The card** (`DeskPlacard`) is the shared `Placard` (label "Show to the
+  desk · <place>", the `seal` in the cinnabar chop), body set from the top
+  (`align="start"`) and scrolling inside the frame when long. With
+  `big_local`: the ask at 17px, soft; the destination big and bold, sized
+  like the driver card's hotel (`cjkWords`, longest word fits, never under
+  24px); a dotted rule; the address with the postcode on its own line, then
+  `TEL`; a rule; the rows. Without: the ask is the big text (21px). Rows are
+  a 86px key column and the value at 19px, each `\n` its own line, broken
+  only between words; under 260px (200% zoom) the key sits above the value
+  (`.desk-row`). Every Japanese string has `lang="ja"` and `cjkFont('ja')`.
+
+Authoring (`rows` values break at `\n`; `seal` 荷 for bags, 願 for a favour):
+
+```sql
+insert into koji_desk_cards (stop_id, place, seal, button_label, ask_local, ask_gloss,
+  big_local, big_gloss, address_local, phone, rows, sort_order)
+select s.id, 'Hakone', '荷', 'Show to the desk',
+  'スーツケースを宅配便で送りたいです。', 'We''d like to send our suitcases by courier.',
+  'グランド ハイアット 福岡', 'To: Grand Hyatt Fukuoka',
+  '〒812-0018 福岡県福岡市博多区住吉1-2-82', '092-282-1234',
+  jsonb_build_array(
+    jsonb_build_object('k', '個数', 'v', 'スーツケース 2個', 'gloss', '2 suitcases'),
+    jsonb_build_object('k', 'お届け希望', 'v', E'最短で\n（2月18日・木まで）', 'gloss', 'As soon as possible, by Thu Feb 18')),
+  0
+from koji_stops s join koji_days d on d.id = s.day_id join koji_trips t on t.id = d.trip_id
+where t.slug = 'japan-2027' and d.sort_order = 60 and s.sort_order = 20;
+```
 
 ## Owner switcher (2026-11-10)
 

@@ -304,3 +304,27 @@ begin
     create policy koji_public_read_fixed on koji_fixed for select using (true);
   end if;
 end $$;
+
+-- ---------- 11. koji_desk_cards ----------
+-- Cards to show a hotel front desk (sql/2026-12-10-koji-desk-cards.sql,
+-- created live 2026-12-10; DeskCard.tsx). PRIVATE, they carry the guest's
+-- name: RLS on and NO policies, read only through GET /api/prep (owner
+-- cookie) with the service key, like koji_stop_prep.
+
+create table if not exists koji_desk_cards (
+  id            bigint generated always as identity primary key,
+  stop_id       bigint not null references koji_stops(id) on delete cascade,
+  place         text not null,
+  seal          text not null default '荷',
+  button_label  text not null,
+  ask_local     text not null,
+  ask_gloss     text not null,
+  big_local     text,
+  big_gloss     text,
+  address_local text,
+  phone         text,
+  rows          jsonb not null default '[]'::jsonb,
+  sort_order    integer not null default 0,
+  created_at    timestamptz not null default now()
+);
+alter table koji_desk_cards enable row level security;

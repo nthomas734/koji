@@ -15,9 +15,11 @@ export const KIND: Record<PrepKind, { color: string; text: string; label: string
   ask:   { color: '#6A548F', text: '#6A548F', label: 'On the trip', word: 'ask' },
 };
 
-/** Cinnabar: something is due now. */
-export const NOW_RED = '#B5322A';
-export const NOW_INK = '#8E231D';
+/** Due now: the notes' amber (the To book colour). Not cinnabar, which since
+ *  2026-12-10 means a fixed deadline and nothing else (Deadlines). `NOW_INK`
+ *  is the deeper amber for small text (the "when" column, the Now heading). */
+export const NOW_DOT = KIND.book.color;
+export const NOW_INK = KIND.book.text;
 
 /** Old rows have no kind: they were all "check this" notes. */
 export function prepKind(k: string | null | undefined): PrepKind {

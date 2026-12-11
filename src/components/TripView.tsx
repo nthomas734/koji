@@ -41,6 +41,8 @@ import { TravelStub, isStub } from '@/components/TravelStub';
 import { DayDeadlines, DeadlineCard, DeadlinesProvider, FixedFoot, useDeadlines } from '@/components/Deadlines';
 import { deadlineNow, isRed } from '@/lib/deadlines';
 import { SayChip, hasPhrase } from '@/components/SayIt';
+import { DeskButtons, DeskCardsProvider } from '@/components/DeskCard';
+import type { DeskCard } from '@/lib/stopPrep';
 import { TagIcon } from '@/components/TagIcon';
 import { BookingLinkProvider, CORNER_ROOM, CORNER_ROOM_LINKED, ReservedCorner, ReservedProvider, useBookingHref, useReserved } from '@/components/Reserved';
 import { MaybeCard, MaybeRunHead, RemoveFromPlan, StayHeading, StaysStrip, stayForDate, stayTone } from '@/components/Stays';
@@ -54,6 +56,7 @@ import { StopPhotos } from '@/components/StopPhotos';
 // ── THEME ───────────────────────────────────────────────────────────────────
 /** Everyone but the owner: corners stay plain marks. */
 const NO_LINKS = new Map<number, number>();
+const NO_DESK = new Map<number, DeskCard[]>();
 
 const THEMES: Record<string, { bg: string; fg: string }> = {
   forest:   { bg: '#1C3828', fg: '#C8EBD4' },
@@ -1052,6 +1055,8 @@ function StopRow({ stop, stamp, footer, accent, tz, dress = null, dawn = false, 
             {dirLabel}
           </a>
         )}
+        {/* The owner's desk cards: one button each, the first solid ink. */}
+        <DeskButtons stopId={stop.id} variant="stop" color={tagColor.bar} />
         {/* The fixed point's foot, then the owner's footer (the prep stub is last) */}
         <FixedFoot stop={stop} />
         {footer}
@@ -2075,6 +2080,9 @@ export function TripView({ trip, logistics: allLogistics, days, stays = [], part
   const prep = useStopPrep(trip.id);
   // The owner's corners link to the booking on the board; an empty map otherwise.
   const bookingLinks = verdicts.owner ? prep.bookingByStop : NO_LINKS;
+  // Desk cards (DeskCard.tsx): the owner's, in any mode, not on a finished
+  // trip's versions. Everyone else gets none, so no button renders.
+  const deskCards = verdicts.owner && !fin ? prep.desk : NO_DESK;
   // A booking marked booked from a stub turns its corner to Reserved at once.
   const liveReserved = useMemo(() => prep.liveFlags(reserved), [prep.liveFlags, reserved]);
   // Alerts only make sense until the last day is over
@@ -2588,6 +2596,7 @@ export function TripView({ trip, logistics: allLogistics, days, stays = [], part
     <AppleMapsProvider value={appleMaps}>
     <ReservedProvider value={liveReserved}>
     <BookingLinkProvider value={bookingLinks}>
+    <DeskCardsProvider value={deskCards}>
     <FinishedProvider value={fin}>
     <DeadlinesProvider on={!tripOver && !fin} owner={verdicts.owner}>
     <div style={{
@@ -3047,6 +3056,7 @@ export function TripView({ trip, logistics: allLogistics, days, stays = [], part
     </div>
     </DeadlinesProvider>
     </FinishedProvider>
+    </DeskCardsProvider>
     </BookingLinkProvider>
     </ReservedProvider>
     </AppleMapsProvider>

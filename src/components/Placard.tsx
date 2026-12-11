@@ -16,7 +16,7 @@ export const PARCHMENT = '#F3EEE4';
 
 const ruleSoft = 'rgba(243, 238, 228, 0.22)';
 
-export function Placard({ label, seal, sealLang, sealFont, onClose, children, footer }: {
+export function Placard({ label, seal, sealLang, sealFont, onClose, children, footer, align = 'center' }: {
   label: string;
   /** One character for the seal (話, 車). */
   seal: string;
@@ -26,6 +26,9 @@ export function Placard({ label, seal, sealLang, sealFont, onClose, children, fo
   children: React.ReactNode;
   /** Replaces the "Tap anywhere to close" line, e.g. with buttons. */
   footer?: React.ReactNode;
+  /** 'start' sets the body from the top (the desk card, read top to bottom
+   *  and long enough to scroll inside the frame); the default centres it. */
+  align?: 'center' | 'start';
 }) {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -59,7 +62,7 @@ export function Placard({ label, seal, sealLang, sealFont, onClose, children, fo
             boxShadow: `inset 0 0 0 2px ${CINNABAR}, inset 0 0 0 3px rgba(243, 238, 228, 0.55)`,
           }}>{seal}</span>
         </div>
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20, padding: '24px 0' }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: align === 'start' ? 'flex-start' : 'center', gap: 20, padding: '24px 0' }}>
           {children}
         </div>
         {footer}

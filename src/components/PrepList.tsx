@@ -2,7 +2,7 @@
 
 // ── BEFORE YOU GO: THE LIST ─────────────────────────────────────────────────
 // For the owner, in Plan mode, on a trip still to come: a pill at the top of
-// the itinerary ("Before you go", "1 now · 14 later ›"; the dot is cinnabar
+// the itinerary ("Before you go", "1 now · 14 later ›"; the dot is amber
 // while anything is due now) that raises one list of every open note and
 // every booking of the trip still to book that no note is about. Grouped Now
 // (due today or earlier, or its booking open), a month at a time by due date,
@@ -19,7 +19,7 @@ import { openPrepStub } from '@/components/PrepStub';
 import { bookingHref } from '@/components/Reserved';
 import { prepDone, type Prep } from '@/lib/stopPrep';
 import {
-  KIND, NOW_INK, NOW_RED, groupPrep, longDay, monthDay, prepKind, prepTitle, weekdayDay,
+  KIND, NOW_DOT, NOW_INK, groupPrep, longDay, monthDay, prepKind, prepTitle, weekdayDay,
   type PrepGroup, type PrepItem, type TodoBooking,
 } from '@/lib/prepItems';
 
@@ -109,7 +109,7 @@ export function PrepList({ notes, todo, days, dateStart, dateEnd }: {
           fontFamily: 'var(--font-sans)', fontSize: 14, fontWeight: 600, color: 'var(--ink)', flexWrap: 'wrap',
           WebkitTapHighlightColor: 'transparent',
         }}>
-        <span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', flex: '0 0 auto', background: nowCount ? NOW_RED : 'var(--ink-4)' }} />
+        <span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', flex: '0 0 auto', background: nowCount ? NOW_DOT : 'var(--ink-4)' }} />
         Before you go
         <span style={{ marginLeft: 'auto', fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 400, color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>
           {nowCount} now · {later} later ›
@@ -152,8 +152,8 @@ function Group({ group, onPick }: { group: PrepGroup; onPick: (it: PrepItem) => 
 }
 
 function Row({ it, group, last, onPick }: { it: PrepItem; group: PrepGroup; last: boolean; onPick: (it: PrepItem) => void }) {
-  // Due now reads cinnabar; otherwise the kind's colour.
-  const color = group.now ? NOW_RED : KIND[it.kind].text;
+  // Due now reads in the deep amber; otherwise the kind's colour.
+  const color = group.now ? NOW_INK : KIND[it.kind].text;
   const when = group.now
     ? (it.open ? 'open' : it.due ? monthDay(it.due) : '')
     : group.trip

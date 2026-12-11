@@ -14,7 +14,9 @@ export const dynamic = 'force-dynamic';
 //                                      (id, status, url, stop, opening),
 //                                      bookings: [{ stop_id, id, status }],
 //                                      todo: the trip's unbooked bookings no
-//                                      open note points at }
+//                                      open note points at,
+//                                      desk: the trip's desk cards (koji_desk_cards,
+//                                      private: they carry the guest's name) }
 //   PATCH { stop_id, done: bool }    tick or untick
 //   PUT   { stop_id, prep_md }       write a note ('' removes it)
 
@@ -22,6 +24,7 @@ const BOOKING_COLS = 'id, trip_id, stop_id, title, kind, status, window_type, fo
 type BookingRow = Pick<Booking, 'id' | 'trip_id' | 'title' | 'kind' | 'status' | 'window_type' | 'for_date' | 'opens_on' | 'opens_time' | 'opens_tz' | 'booking_url'> & { stop_id: number | null };
 const CORNERLESS = new Set(['train', 'flight', 'hotel']);
 const PREP_COLS = 'stop_id, prep_md, done_at, booking_id, kind, title, due_on, due_label, surface_stop_id';
+const DESK_COLS = 'id, stop_id, place, seal, button_label, ask_local, ask_gloss, big_local, big_gloss, address_local, phone, rows, sort_order';
 
 export async function GET(req: Request) {
   if (!(await isOwner())) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
@@ -33,10 +36,11 @@ export async function GET(req: Request) {
   const { data: stops, error: e2 } = await db.from('koji_stops').select('id').in('day_id', (days ?? []).map(d => d.id));
   if (e2) return NextResponse.json({ error: e2.message }, { status: 500 });
   const stopIds = (stops ?? []).map(s => s.id);
-  const [{ data, error }, { data: onStops, error: e3 }, { data: onTrip, error: e4 }] = await Promise.all([
+  const [{ data, error }, { data: onStops, error: e3 }, { data: onTrip, error: e4 }, { data: deskRows, error: e5 }] = await Promise.all([
     db.from('koji_stop_prep').select(PREP_COLS).in('stop_id', stopIds),
     db.from('koji_bookings').select(BOOKING_COLS).in('stop_id', stopIds).order('id'),
     db.from('koji_bookings').select(BOOKING_COLS).eq('trip_id', trip).order('opens_on', { nullsFirst: false }).order('sort_order').order('id'),
+    db.from('koji_desk_cards').select(DESK_COLS).in('stop_id', stopIds).order('stop_id').order('sort_order').order('id'),
   ]);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
@@ -85,7 +89,9 @@ export async function GET(req: Request) {
       id: b.id, title: b.title, kind: b.kind, stop_id: b.stop_id, for_date: b.for_date,
       opens_on: b.opens_on, window_type: b.window_type, status: s,
     }));
-  return NextResponse.json({ prep, bookings, todo });
+  // Desk cards ride along (one owner request, one 401 to clear them). A failed
+  // read sends no `desk` key, so the phone keeps the cards it has cached.
+  return NextResponse.json(e5 ? { prep, bookings, todo } : { prep, bookings, todo, desk: deskRows ?? [] });
 }
 
 export async function PATCH(req: Request) {
