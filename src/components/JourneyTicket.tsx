@@ -9,6 +9,7 @@ import { WhoChip } from './WhoChip';
 import { cjkDress, type Dress } from '@/lib/maps';
 import { cjkFont } from '@/lib/dress';
 import { SayChip, hasPhrase } from './SayIt';
+import { DeskButtons, useDeskCards } from './DeskCard';
 import { LiveryLine, SpeedStreaks, TrainNote, hasLivery, liveryParts } from './TrainLivery';
 import { MissBox, TicketBand, useDeadlines } from './Deadlines';
 
@@ -514,6 +515,7 @@ export function JourneyTicket({ stop, accent, tz, dress = null, stamp, footer }:
   const toLocal = cjk ? stop.to_local?.trim() || '' : '';
   const hasStations = !!(fromName || toName || fromLocal || toLocal);
   const phrase = hasPhrase(stop, dress);
+  const desk = useDeskCards(stop.id).length > 0;
   // Deadlines: a fixed point on this stop puts a cinnabar band across the top
   // and an "If you miss it" box after the body (Deadlines.tsx).
   const deadlines = useDeadlines().on && !!stop.fixed?.length;
@@ -730,7 +732,7 @@ export function JourneyTicket({ stop, accent, tz, dress = null, stamp, footer }:
         <h3 data-nl={night ? '' : undefined} style={night ? { fontSize: 15, fontWeight: 600, lineHeight: 1.35, marginTop: 12, color: NIGHT.parch, maxWidth: '46%', position: 'relative', textWrap: 'balance' } : { fontSize: 15, fontWeight: 600, lineHeight: 1.35, marginTop: 12, color: deep, textWrap: 'balance' }}>{stop.title}</h3>
       </div>
 
-      {(bodyHtml || stop.aircraft || seat || phrase || footer || night || miss) && (
+      {(bodyHtml || stop.aircraft || seat || phrase || footer || night || miss || desk) && (
         <>
           {/* the tear line, with a notch cut from each side */}
           <div style={{ position: 'relative', margin: '0 14px', borderTop: ferry ? undefined : night ? `1.5px dashed color-mix(in srgb, ${NIGHT.plum} 40%, transparent)` : `1.5px dashed color-mix(in srgb, ${accent} 35%, transparent)` }}>
@@ -759,8 +761,13 @@ export function JourneyTicket({ stop, accent, tz, dress = null, stamp, footer }:
                 {night && <BerthStub berth={berth?.berth ?? null} pos={berth?.pos ?? ''} color={deep} />}
               </div>
             )}
+            {desk && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, marginTop: bodyHtml || seat || phrase || night ? 10 : 0 }}>
+                <DeskButtons stopId={stop.id} variant="pill" color={deep} />
+              </div>
+            )}
             {stop.aircraft && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: bodyHtml || seat || phrase ? 10 : 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: bodyHtml || seat || phrase || desk ? 10 : 0 }}>
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.04em' }}>{aircraftName(stop.aircraft)}</span>
                 <a href={`${PLANE_LAB}${encodeURIComponent(stop.aircraft)}`} target="_blank" rel="noopener noreferrer" style={{
                   marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 5,

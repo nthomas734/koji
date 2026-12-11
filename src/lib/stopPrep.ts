@@ -8,6 +8,10 @@
 // owner's reserved corners can link to the board, and the trip's bookings
 // still to book that no note is about, for the list. Each is cached under its
 // own key, leaving the notes' cache an array of notes as it always was.
+//
+// It also carries the trip's desk cards (koji_desk_cards: what to show a hotel
+// front desk). They are used at the desk, maybe with no signal, so they are
+// cached too, under koji:desk:<trip>; a 401 clears them with the rest.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { BookingStatus } from '@/lib/bookings';
@@ -39,6 +43,28 @@ export interface Prep {
   booking_opens_on?: string | null;
 }
 
+/** One row of a desk card: the Japanese key, the value (`\n` breaks a line)
+ *  and the English line under it for Nathan. */
+export interface DeskRow { k: string; v: string; gloss?: string | null }
+
+/** A card to show a hotel front desk (koji_desk_cards). Private: it carries
+ *  the guest's name, so it only ever comes from /api/prep. */
+export interface DeskCard {
+  id: number;
+  stop_id: number;
+  place: string;
+  seal: string;
+  button_label: string;
+  ask_local: string;
+  ask_gloss: string;
+  big_local: string | null;
+  big_gloss: string | null;
+  address_local: string | null;
+  phone: string | null;
+  rows: DeskRow[];
+  sort_order: number;
+}
+
 /** A booking on one of the trip's stops: what the owner's corner links to. */
 export interface StopBooking { stop_id: number; id: number; status: BookingStatus }
 
@@ -50,6 +76,19 @@ export function prepDone(p: Prep): boolean {
 const key = (tripId: number) => `koji:prep:${tripId}`;
 const bookingsKey = (tripId: number) => `koji:prep-bookings:${tripId}`;
 const todoKey = (tripId: number) => `koji:prep-todo:${tripId}`;
+const deskKey = (tripId: number) => `koji:desk:${tripId}`;
+
+/** Per stop, its desk cards in order; rows that aren't cards are dropped. */
+function deskMap(rows: DeskCard[]): Map<number, DeskCard[]> {
+  const out = new Map<number, DeskCard[]>();
+  for (const c of rows) {
+    if (!c || typeof c.stop_id !== 'number' || typeof c.ask_local !== 'string') continue;
+    if (!out.has(c.stop_id)) out.set(c.stop_id, []);
+    out.get(c.stop_id)!.push({ ...c, rows: Array.isArray(c.rows) ? c.rows.filter(r => r && typeof r.k === 'string' && typeof r.v === 'string') : [] });
+  }
+  for (const list of out.values()) list.sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+  return out;
+}
 
 /** Per stop, the booking its corner opens: the first one still to book (the
  *  corner reads Book ahead while any is), else the first. */
@@ -71,6 +110,7 @@ export function useStopPrep(tripId: number) {
   const [byStop, setByStop] = useState<Map<number, Prep>>(new Map());
   const [stopBookings, setStopBookings] = useState<StopBooking[]>([]);
   const [todo, setTodo] = useState<TodoBooking[]>([]);
+  const [desk, setDesk] = useState<Map<number, DeskCard[]>>(new Map());
   // Bookings marked booked on this phone since the page loaded: their stops'
   // corners read Reserved at once, before the server's flags catch up.
   const [marked, setMarked] = useState<Set<number>>(new Set());
@@ -88,6 +128,8 @@ export function useStopPrep(tripId: number) {
       if (rawB) setStopBookings(JSON.parse(rawB) as StopBooking[]);
       const rawT = localStorage.getItem(todoKey(tripId));
       if (rawT) setTodo(JSON.parse(rawT) as TodoBooking[]);
+      const rawD = localStorage.getItem(deskKey(tripId));
+      if (rawD) setDesk(deskMap(JSON.parse(rawD) as DeskCard[]));
     } catch { /* corrupt or blocked */ }
     let cancelled = false;
     fetch(`/api/prep?trip=${tripId}`, { cache: 'no-store' })
@@ -97,7 +139,8 @@ export function useStopPrep(tripId: number) {
           setByStop(new Map());
           setStopBookings([]);
           setTodo([]);
-          try { [key, bookingsKey, todoKey].forEach(k => localStorage.removeItem(k(tripId))); } catch { /* */ }
+          setDesk(new Map());
+          try { [key, bookingsKey, todoKey, deskKey].forEach(k => localStorage.removeItem(k(tripId))); } catch { /* */ }
           return;
         }
         if (!res.ok) return;
@@ -109,7 +152,11 @@ export function useStopPrep(tripId: number) {
         setStopBookings(bookings);
         setTodo(later);
         setMarked(new Set());
+        // No `desk` key means the server couldn't read them: keep the cache.
+        const cards = Array.isArray(json.desk) ? (json.desk as DeskCard[]) : null;
+        if (cards) setDesk(deskMap(cards));
         try {
+          if (cards) localStorage.setItem(deskKey(tripId), JSON.stringify(cards));
           localStorage.setItem(bookingsKey(tripId), JSON.stringify(bookings));
           localStorage.setItem(todoKey(tripId), JSON.stringify(later));
         } catch { /* private mode */ }
@@ -193,5 +240,5 @@ export function useStopPrep(tripId: number) {
     return out;
   }, [marked, stopBookings]);
 
-  return { byStop, notesAt, bookingByStop, todo, toggle, markBooked, liveFlags };
+  return { byStop, notesAt, bookingByStop, todo, desk, toggle, markBooked, liveFlags };
 }

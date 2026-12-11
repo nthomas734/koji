@@ -11,6 +11,7 @@ import { WhoChip } from './WhoChip';
 import { isJourney } from './JourneyTicket';
 import { firstMapsUrl, useFinished } from './FinishedContext';
 import { StubDot } from './Deadlines';
+import { DeskButtons, useDeskCards } from './DeskCard';
 
 // ── THE STUB ────────────────────────────────────────────────────────────────
 // The journey ticket's torn-off end, for a short hop (a 15-minute Odakyu ride,
@@ -178,6 +179,8 @@ export function TravelStub({ stop, accent, dress = null, stamp, footer }: {
   const { wash, deep } = stubTones(color);
   const bodyHtml = gloss(renderMd(stop.body_md), dress);
   const tappable = !!bodyHtml;
+  // The owner's desk cards, always showing under the stub's line.
+  const desk = useDeskCards(stop.id).length > 0;
   const hop = stop.hop_line?.trim();
 
   // Directions, by the stop card's own rule: the body's first place link, never
@@ -263,6 +266,11 @@ export function TravelStub({ stop, accent, dress = null, stamp, footer }: {
             )}
           </div>
         </>
+      )}
+      {desk && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '0 16px 9px 18px' }}>
+          <DeskButtons stopId={stop.id} variant="pill" color={deep} />
+        </div>
       )}
       {footer && <div style={{ padding: '0 16px 0 18px' }}>{footer}</div>}
     </article>
