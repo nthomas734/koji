@@ -10,6 +10,7 @@ import { useAppleMaps } from './MapsContext';
 import { WhoChip } from './WhoChip';
 import { isJourney } from './JourneyTicket';
 import { firstMapsUrl, useFinished } from './FinishedContext';
+import { StubDot } from './Deadlines';
 
 // ── THE STUB ────────────────────────────────────────────────────────────────
 // The journey ticket's torn-off end, for a short hop (a 15-minute Odakyu ride,
@@ -198,7 +199,7 @@ export function TravelStub({ stop, accent, dress = null, stamp, footer }: {
       display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr) auto', columnGap: 10, rowGap: 1,
       alignItems: 'baseline', textAlign: 'left',
     }}>
-      <span className="num" style={{ ...mono, fontSize: 12.5, fontWeight: 600 }}>{stop.time_label ?? ''}</span>
+      <span className="num" style={{ ...mono, fontSize: 12.5, fontWeight: 600 }}><StubDot stop={stop} />{stop.time_label ?? ''}</span>
       <span style={{ fontSize: 14.5, fontWeight: 600, lineHeight: 1.35, color: deep, minWidth: 0, textWrap: 'balance' }}>
         <span style={{ color: deep, marginRight: 6 }}><HopGlyph mode={mode} /></span>
         {tieLabel(stop.title)}

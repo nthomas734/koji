@@ -38,6 +38,8 @@ import { SAVE_DAYS, fmtSaved, useSaveTrip, useSavedCopy } from '@/lib/saveTrip';
 import { AddPlaceButton, ExtraPlaceRow, VerdictSheet, VerdictStamp, type SheetTarget } from '@/components/Verdicts';
 import { JourneyTicket, SunriseMark, arrivesNextMorning, isJourney } from '@/components/JourneyTicket';
 import { TravelStub, isStub } from '@/components/TravelStub';
+import { DayDeadlines, DeadlineCard, DeadlinesProvider, FixedFoot, useDeadlines } from '@/components/Deadlines';
+import { deadlineNow, isRed } from '@/lib/deadlines';
 import { SayChip, hasPhrase } from '@/components/SayIt';
 import { TagIcon } from '@/components/TagIcon';
 import { BookingLinkProvider, CORNER_ROOM, CORNER_ROOM_LINKED, ReservedCorner, ReservedProvider, useBookingHref, useReserved } from '@/components/Reserved';
@@ -1050,6 +1052,8 @@ function StopRow({ stop, stamp, footer, accent, tz, dress = null, dawn = false, 
             {dirLabel}
           </a>
         )}
+        {/* The fixed point's foot, then the owner's footer (the prep stub is last) */}
+        <FixedFoot stop={stop} />
         {footer}
       </div>
       {stamp && <div style={{ paddingTop: reserved ? 24 : 1 }}>{stamp}</div>}
@@ -1240,6 +1244,10 @@ function DayBlock({
     return <Fragment key={st.id}>{starts && <MaybeRunHead accent={accent} label={head} />}{m}</Fragment>;
   });
   const now = nowMin != null ? nowState(list, nowMin) : null;
+  // Deadlines (lib/deadlines.ts): today only, never on a trip that is over.
+  const deadlinesOn = useDeadlines().on;
+  const dl = deadlinesOn && nowMin != null ? deadlineNow(day, list, nowMin) : null;
+  const nowStop = dl?.kind === 'next-fixed' ? dl.p.stop : now?.nextStop;
   const apple = useAppleMaps();
   const accent = isToday ? 'var(--brass)' : stay ? stayTone(stay, null) : themeInk(themeColor, true);
   // Folded while its header is pinned, or on its way out under the next day's
@@ -1504,10 +1512,11 @@ function DayBlock({
         </div>
       </div>
       <div style={{ padding: '0 12px' }}>
-        {now?.nextStop && now.minutesToNext != null && nowMin != null && (
-          <NowCard stop={now.nextStop} minutes={now.minutesToNext} nowMin={nowMin}
-            dirHref={stopDirections(now.nextStop, apple)} ticket={isJourney(now.nextStop)} />
-        )}
+        {nowStop && now?.minutesToNext != null && nowMin != null ? (
+          <NowCard stop={nowStop} minutes={now.minutesToNext} nowMin={nowMin} deadline={dl}
+            dirHref={stopDirections(nowStop, apple)} ticket={isJourney(nowStop)} />
+        ) : isRed(dl) && <DeadlineCard state={dl!} />}
+        <DayDeadlines day={day} stops={list} />
         {swaps.length > 0 && <div style={{ marginBottom: 6 }}>{maybeRun(swaps)}</div>}
         {afterStop?.(null)}
         {list.map((stop, k) => {
@@ -2580,6 +2589,7 @@ export function TripView({ trip, logistics: allLogistics, days, stays = [], part
     <ReservedProvider value={liveReserved}>
     <BookingLinkProvider value={bookingLinks}>
     <FinishedProvider value={fin}>
+    <DeadlinesProvider on={!tripOver && !fin} owner={verdicts.owner}>
     <div style={{
       maxWidth: 'var(--max-w)',
       margin: '0 auto',
@@ -3035,6 +3045,7 @@ export function TripView({ trip, logistics: allLogistics, days, stays = [], part
       )}
 
     </div>
+    </DeadlinesProvider>
     </FinishedProvider>
     </BookingLinkProvider>
     </ReservedProvider>

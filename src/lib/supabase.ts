@@ -102,6 +102,14 @@ export interface Day {
   location_label: string | null;
   /** One emoji on the day pill, for the days that matter. */
   icon?:          string | null;
+  /** Deadlines (sql/2026-12-10-koji-deadlines.sql, lib/deadlines.ts): the REAL
+   *  latest time to leave the hotel ("7:15am"; the page shows 15 min earlier),
+   *  a line under it, whether the morning is fixed, and minutes from alarm to
+   *  door (null = 60). */
+  out_by?:        string | null;
+  out_note?:      string | null;
+  out_hard?:      boolean | null;
+  ready_min?:     number | null;
   stops?:         Stop[];
 }
 
@@ -181,6 +189,27 @@ export interface Stop {
   line_color?:    string | null;
   /** Finished trips only, attached on the server (lib/finished). */
   photos?:        StopPhoto[];
+  /** Deadlines: this stop's fixed points (koji_fixed, public read), by sort_order. */
+  fixed?:         Fixed[];
+}
+
+/** A time on a stop that can't move (koji_fixed; see lib/deadlines.ts). */
+export interface Fixed {
+  id:         number;
+  stop_id:    number;
+  /** "5:35pm" */
+  at:         string;
+  level:      'hard' | 'soft';
+  label:      string;
+  note:       string | null;
+  leave_by:   string | null;
+  leave_from: string | null;
+  /** Card footer: the chip ("Closes 4:30") and the line beside it. */
+  chip:       string | null;
+  line:       string | null;
+  /** "If you miss it" box. */
+  miss_md:    string | null;
+  sort_order: number;
 }
 
 export type HopMode = 'train' | 'metro' | 'bus' | 'taxi' | 'car' | 'walk' | 'boat';
@@ -568,10 +597,15 @@ export async function getTripBySlug(slug: string): Promise<{
 
   const { data: days } = await supabase
     .from('koji_days')
-    .select('*, stops:koji_stops(*)')
+    .select('*, stops:koji_stops(*, fixed:koji_fixed(*))')
     .eq('trip_id', trip.id)
     .order('sort_order')
     .order('sort_order', { referencedTable: 'koji_stops' });
+  // Fixed points in their own order (sorted here, not by a nested-nested order).
+  for (const d of (days ?? []) as Day[]) for (const st of d.stops ?? []) {
+    if (st.fixed?.length) st.fixed.sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+    else delete st.fixed;
+  }
 
   // koma's shots and carry lists are NOT loaded here: this payload is the
   // public, prerendered page that shared and part links get. The owner's phone

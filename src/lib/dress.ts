@@ -18,6 +18,8 @@ export function cjkFont(dress: CjkDress): string {
 
 /** The name seal's cinnabar. Always this red, never the stay colour. */
 export const CINNABAR = '#B5322A';
+/** Cinnabar as text on the page (deadlines' times and labels): 7.6:1 on the surface. */
+export const CINNABAR_INK = '#8E231D';
 
 // The characters on "closed on" signs, Sunday first (Date.getDay order).
 const WEEKDAY_JA = ['日', '月', '火', '水', '木', '金', '土'];

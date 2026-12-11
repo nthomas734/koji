@@ -268,3 +268,39 @@ alter table koji_stop_prep add column if not exists surface_stop_id bigint
 alter table koji_stop_prep drop constraint if exists koji_stop_prep_kind_check;
 alter table koji_stop_prep add constraint koji_stop_prep_kind_check
   check (kind is null or kind in ('book', 'check', 'ask'));
+
+-- ---------- 10. Deadlines: koji_days.out_by…, koji_fixed ----------
+-- Out-the-door times on days and fixed points on stops
+-- (sql/2026-12-10-koji-deadlines.sql, added live 2026-12-10; lib/deadlines.ts).
+-- koji_fixed is public read, like koji_stops.
+
+alter table koji_days
+  add column if not exists out_by    text,
+  add column if not exists out_note  text,
+  add column if not exists out_hard  boolean not null default false,
+  add column if not exists ready_min integer;
+
+create table if not exists koji_fixed (
+  id          bigint generated always as identity primary key,
+  stop_id     bigint not null references koji_stops(id) on delete cascade,
+  at          text not null,
+  level       text not null default 'hard' check (level in ('hard', 'soft')),
+  label       text not null,
+  note        text,
+  leave_by    text,
+  leave_from  text,
+  chip        text,
+  line        text,
+  miss_md     text,
+  sort_order  integer not null default 0,
+  created_at  timestamptz not null default now()
+);
+create index if not exists koji_fixed_stop_id_idx on koji_fixed(stop_id);
+alter table koji_fixed enable row level security;
+
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'koji_fixed' and cmd = 'SELECT') then
+    create policy koji_public_read_fixed on koji_fixed for select using (true);
+  end if;
+end $$;

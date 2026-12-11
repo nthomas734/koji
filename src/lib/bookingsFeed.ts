@@ -16,6 +16,18 @@ export function feedTokenOk(given: string | null): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+// The alarms feed (/api/alarms, ALARMS.md) uses the same scheme with its own
+// salt, so the two links can't be swapped and the password rotates both.
+export function alarmsToken(): string {
+  return createHmac('sha256', process.env.ADMIN_PASSWORD ?? '').update('koji-alarms').digest('hex').slice(0, 32);
+}
+
+export function alarmsTokenOk(given: string | null): boolean {
+  if (!given || !process.env.ADMIN_PASSWORD) return false;
+  const a = Buffer.from(given), b = Buffer.from(alarmsToken());
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 interface FeedTrip { id: number; slug: string; title: string; tz?: string | null }
 
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');

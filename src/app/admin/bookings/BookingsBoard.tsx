@@ -211,8 +211,10 @@ function fmtRange(a: string | null, b: string | null): string {
 
 const FEED_KEY = 'koji:bookings-feed-subscribed';
 
-export default function BookingsBoard({ initial, trips, feedHttp, feedWebcal }: {
+export default function BookingsBoard({ initial, trips, feedHttp, feedWebcal, extra }: {
   initial: Booking[]; trips: BoardTrip[]; feedHttp: string; feedWebcal: string;
+  /** Under the calendar feed card: the alarms links (AlarmsFeed). */
+  extra?: React.ReactNode;
 }) {
   const [rows, setRows] = useState<Booking[]>(initial);
   const [now, setNow] = useState(() => new Date());
@@ -490,6 +492,7 @@ export default function BookingsBoard({ initial, trips, feedHttp, feedWebcal }: 
             </div>
           </section>
         )}
+        {extra}
       </main>
     </div>
   );

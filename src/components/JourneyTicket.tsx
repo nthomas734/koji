@@ -10,6 +10,7 @@ import { cjkDress, type Dress } from '@/lib/maps';
 import { cjkFont } from '@/lib/dress';
 import { SayChip, hasPhrase } from './SayIt';
 import { LiveryLine, SpeedStreaks, TrainNote, hasLivery, liveryParts } from './TrainLivery';
+import { MissBox, TicketBand, useDeadlines } from './Deadlines';
 
 // ── JOURNEY TICKET ──────────────────────────────────────────────────────────
 // A travel stop you have to be on time for: one with a clock time and either a
@@ -513,6 +514,10 @@ export function JourneyTicket({ stop, accent, tz, dress = null, stamp, footer }:
   const toLocal = cjk ? stop.to_local?.trim() || '' : '';
   const hasStations = !!(fromName || toName || fromLocal || toLocal);
   const phrase = hasPhrase(stop, dress);
+  // Deadlines: a fixed point on this stop puts a cinnabar band across the top
+  // and an "If you miss it" box after the body (Deadlines.tsx).
+  const deadlines = useDeadlines().on && !!stop.fixed?.length;
+  const miss = deadlines && !!stop.fixed?.some(f => f.miss_md?.trim());
   const labelParts = routeLabel.split(/\s*·\s*/);
   const durationParts = (
     <>
@@ -635,7 +640,8 @@ export function JourneyTicket({ stop, accent, tz, dress = null, stamp, footer }:
       scrollMarginTop: 'calc(env(safe-area-inset-top, 0px) + 64px)',
       ['--j-accent' as string]: accent,
     }}>
-      <div ref={night ? skyRef : undefined} style={night ? { padding: '13px 16px 10px', position: 'relative', background: nightTop(...band), borderRadius: '16px 16px 0 0' } : { padding: '13px 16px 10px' }}>
+      {deadlines && <TicketBand stop={stop} />}
+      <div ref={night ? skyRef : undefined} style={night ? { padding: '13px 16px 10px', position: 'relative', background: nightTop(...band), borderRadius: deadlines ? 0 : '16px 16px 0 0' } : { padding: '13px 16px 10px' }}>
         {night && STARS.map(([l, edge, px, o], i) => (
           <span key={i} aria-hidden="true" style={{ position: 'absolute', left: `${l}%`, [edge]: px, width: 2, height: 2, borderRadius: '50%', background: NIGHT.parch, opacity: o }} />
         ))}
@@ -724,7 +730,7 @@ export function JourneyTicket({ stop, accent, tz, dress = null, stamp, footer }:
         <h3 data-nl={night ? '' : undefined} style={night ? { fontSize: 15, fontWeight: 600, lineHeight: 1.35, marginTop: 12, color: NIGHT.parch, maxWidth: '46%', position: 'relative', textWrap: 'balance' } : { fontSize: 15, fontWeight: 600, lineHeight: 1.35, marginTop: 12, color: deep, textWrap: 'balance' }}>{stop.title}</h3>
       </div>
 
-      {(bodyHtml || stop.aircraft || seat || phrase || footer || night) && (
+      {(bodyHtml || stop.aircraft || seat || phrase || footer || night || miss) && (
         <>
           {/* the tear line, with a notch cut from each side */}
           <div style={{ position: 'relative', margin: '0 14px', borderTop: ferry ? undefined : night ? `1.5px dashed color-mix(in srgb, ${NIGHT.plum} 40%, transparent)` : `1.5px dashed color-mix(in srgb, ${accent} 35%, transparent)` }}>
@@ -741,6 +747,7 @@ export function JourneyTicket({ stop, accent, tz, dress = null, stamp, footer }:
               <div className="body-content" style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--ink-2)' }}
                 dangerouslySetInnerHTML={{ __html: bodyHtml }} />
             )}
+            {miss && <MissBox stop={stop} />}
             {(seat || phrase || night) && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: bodyHtml ? 10 : 0 }}>
                 {seatText && (
