@@ -1052,10 +1052,11 @@ function StopRow({ stop, stamp, footer, accent, tz, dress = null, dawn = false, 
             {dirLabel}
           </a>
         )}
+        {/* The fixed point's foot, then the owner's footer (the prep stub is last) */}
+        <FixedFoot stop={stop} />
         {footer}
       </div>
       {stamp && <div style={{ paddingTop: reserved ? 24 : 1 }}>{stamp}</div>}
-      <FixedFoot stop={stop} />
     </article>
   );
 }

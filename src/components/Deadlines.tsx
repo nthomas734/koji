@@ -144,10 +144,13 @@ export function FixedFoot({ stop }: { stop: Stop }) {
   if (!chip && !miss) return null;
   const hard = chip?.level === 'hard';
   return (
-    <div style={{ gridColumn: '1 / -1', marginTop: miss ? -4 : 0 }}>
+    // Inside the card's text column. When nothing follows, the chip line runs
+    // to the card's foot; when the owner's footer follows (a prep stub, a
+    // shot note), it stops and they stack under it (.fixed-foot in globals.css).
+    <div className="fixed-foot" style={{ marginTop: miss ? 2 : 6 }}>
       {miss && <MissBox stop={stop} />}
       {chip && (
-        <div style={{
+        <div className="fixed-foot-line" style={{
           margin: '10px -14px -12px -18px', borderTop: `1.5px solid ${CINNABAR}`, background: hard ? tint(7) : 'transparent',
           padding: '8px 14px 9px 18px', display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, lineHeight: 1.4, color: 'var(--ink-2)',
         }}>

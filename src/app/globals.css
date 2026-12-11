@@ -870,3 +870,7 @@ input, textarea, select {
   .koma-shot { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; }
   .koma-shot > .koma-ref, .koma-shot > .koma-refx { grid-column: 1 / -1; }
 }
+
+/* Deadlines: a stop card's chip line reaches the card's foot only when it is
+   the last thing in the card (Deadlines.tsx FixedFoot). */
+.fixed-foot:not(:last-child) .fixed-foot-line { margin-bottom: 0; }
