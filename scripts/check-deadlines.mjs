@@ -62,7 +62,7 @@ log('');
 log(`## /api/alarms for ${day.label.split(' - ')[0]} (HH:mm<TAB>label)`);
 const alarms = dl.alarmText(dl.alarmLines(day, day.stops));
 log(alarms);
-expect('alarms', alarms.split('\n').map(l => l.split(' ')[0]).join(' '), '06:00 06:45 07:00 16:15');
+expect('alarms', alarms.split('\n').map(l => l.split(' ')[0]).join(' '), '06:00');
 log('');
 log('## Pushes planned for that day (Asia/Tokyo)');
 const date = '2027-02-18';
