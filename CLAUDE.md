@@ -1469,3 +1469,77 @@ hotels.
   event left them blank). The worker URL is set with `setWorkerUrl(new URL(...,
   import.meta.url))` so webpack emits it as an asset. Fit padding keeps
   circles clear of Near me and the edges.
+
+## Deadlines (2026-12-10)
+
+From the approved mockup (`~/Documents/Code/mockups/koji-prep-desk-deadlines-2026-12-10.html`,
+section 3). A ferry you can't miss used to look like a coffee idea, its
+warning a bold sentence in a paragraph. Now **one colour, cinnabar
+(`CINNABAR` `#B5322A`, `CINNABAR_INK` `#8E231D` for text, `lib/dress.ts`),
+means fixed**, and nothing else time-related on the page uses it. Logic is
+`lib/deadlines.ts` (pure, "now" is an argument); drawing is
+`components/Deadlines.tsx`. Nothing shows on a trip that is over or on a
+finished trip's versions (`DeadlinesProvider on`, in `TripView`).
+
+- **Out the door** (under a day's header, when `koji_days.out_by` is set).
+  `out_by` is the REAL latest time to leave; the block shows 15 minutes
+  earlier (`CUSHION`) and never prints the real one. Alarm = shown minus
+  `ready_min` (null = 60). `out_note` under the time. `out_hard` makes the
+  block solid cinnabar; otherwise surface with a grey edge bar. The owner
+  (`verdicts.owner`) gets "set it →", a `shortcuts://` link (ALARMS.md).
+- **Fixed today**: the day's `koji_fixed` rows in time order (filled dot =
+  hard, ring = soft), each a link to its stop, then "Everything between these
+  can move." A day with none has no list. Rows follow their stops: the other
+  traveller's stops on a part page and un-added maybes take theirs with them.
+- **On the stops**: a journey ticket with a fixed row gets a "Don't miss"
+  band (solid for hard, outlined for soft) with "leave <leave_from>
+  <leave_by>", and an "If you miss it" box from `miss_md` after the body. A
+  plain card gets the box too, and a row with `chip` puts a cinnabar rule and
+  the chip plus `line` at its foot (chip hollow when soft). A stub keeps its
+  shape: a small dot before the time. The bold "Do not miss…" sentences in
+  bodies are content and stay.
+- **Now card** (`deadlineNow`): before the shown out time its leave line reads
+  "Out the door 7:00am"; from the shown time to `out_by` it turns cinnabar,
+  "N min left" with "Latest you can leave <from> is 7:15 for the 7:32." built
+  from the fixed row whose `leave_by` equals `out_by`, plus that row's note;
+  after `out_by`, "Go now" until the next fixed time. Within 15 minutes of a
+  fixed `leave_by`: "Leave in N min" and chips for the chain to the target
+  (labels cut at their first place word: "5:10 e-bikes back"); past it,
+  "Go now · N minutes behind." until `at`. A fixed leave time within two
+  hours takes over the ink card ("Next fixed · in 1 h 20"). `?now=` pins the
+  clock as before; `node scripts/check-deadlines.mjs [out]` checks Thu Feb
+  18 against the mockup's numbers (live read, anon key).
+- **Pushes** (`deadlineAlerts`, called from `planTripAlerts`): 9pm the night
+  before in that night's zone ("Tomorrow: out the door 7:00am", body "Set an
+  alarm for 6:00." and the note; none after a "fly out" day in another zone),
+  15 minutes before the shown time, and for every fixed row with `leave_by`
+  one at 15 minutes and one at the time. Keys `out-eve-<date>`,
+  `out-<date>`, `fixed-<id>-15`, `fixed-<id>-0`. A stop with a fixed leave
+  time no longer gets the regex "Leave by" alert, and a "coming up" alert
+  within 20 minutes of a deadline push is dropped.
+- **Alarms** (`/api/alarms`, `alarmLines`; setup in `ALARMS.md`): wake, 15
+  before the shown time, 15 before each HARD fixed leave time, as
+  `HH:mm<TAB>label`. Token `alarmsToken()` in `lib/bookingsFeed.ts` (HMAC of
+  `ADMIN_PASSWORD`, its own salt). The owner copies the link from
+  /admin/bookings ("Alarms on your iPhone", one per trip not yet over with
+  out times). Untested on a phone.
+
+Authoring (look rows up by slug and `sort_order`; times 12-hour, lowercase):
+
+```sql
+update koji_days d set out_by = '7:15am', out_hard = true, ready_min = 60,
+  out_note = 'For the 7:32 train to the ferry. Breakfast is the station konbini.'
+from koji_trips t where d.trip_id = t.id and t.slug = 'japan-2027' and d.sort_order = 80;
+
+insert into koji_fixed (stop_id, at, level, label, note, leave_by, leave_from, miss_md, sort_order)
+select s.id, '5:35pm', 'hard', 'Ferry home', 'the next one gets you back at 9:47pm',
+  '4:30pm', 'Honmura', 'Next ferry 7:02, and no train from Uno until 8:32: back in Kurashiki at 9:47pm.', 0
+from koji_stops s join koji_days d on d.id = s.day_id join koji_trips t on t.id = d.trip_id
+where t.slug = 'japan-2027' and d.sort_order = 80 and s.sort_order = 50;
+```
+
+`chip` + `line` ("Closes 4:30" / "Last entry 4:00. Then straight to the
+bikes.") are for a plain card; `leave_by` makes pushes (and, when hard, an
+alarm). Several rows per stop are fine; the ticket band takes the first hard
+one. Schema: `sql/2026-12-10-koji-deadlines.sql`; `koji_fixed` is public read
+and rides in `getTripBySlug`'s nested select.

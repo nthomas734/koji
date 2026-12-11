@@ -16,10 +16,15 @@
 //               last one). Hotel stops are off unless they carry alert_md.
 // Optional stops alert only once added to the plan. A "fly out" day is skipped:
 // its times are home-airport times rather than the trip's zone.
+// Deadlines (2026-12-10, lib/deadlines.ts) add the night-before and
+// out-the-door pushes for a day with out_by, and two per fixed leave time. A
+// stop with a fixed leave time drops its regex "Leave by" alert, and a
+// "coming up" alert within 20 minutes of a deadline push is dropped.
 //
 // The plan is pure: /api/notify (called every 5 minutes by pg_cron on the
 // Kura project, the meiro / Plane Lab pattern) sends whatever falls due.
 import type { Day, Stop, Trip } from './supabase';
+import { deadlineAlerts } from './deadlines';
 
 export interface PlannedAlert {
   key: string;     // stable id for dedupe in koji_alerts_sent
@@ -167,9 +172,18 @@ export function planTripAlerts(trip: Trip, days: Day[], basePath = `/trips/${tri
       });
     }
 
+    // Deadlines: out the door and fixed leave times (lib/deadlines)
+    const prev = i > 0 ? days[i - 1] : null;
+    const fixedAlerts = deadlineAlerts(day, stops, date, dateFor(trip.date_start!, i - 1), prev, tz, prev?.tz || trip.tz || tz)
+      .map(a => ({ key: a.key, at: zonedMs(a.at.date, a.at.min, a.at.tz), title: clip(a.title, 60), body: clip(a.body, 178), url: a.stopId ? `${basePath}#stop-${a.stopId}` : url }));
+    out.push(...fixedAlerts);
+    const fixedLeave = new Set(stops.filter(s => s.fixed?.some(f => parseClock(f.leave_by) != null)).map(s => s.id));
+    const nearDeadline = (ms: number) => fixedAlerts.some(a => Math.abs(a.at - ms) <= 20 * 60_000);
+
     // Leave-by lines
     const leaveFor = new Map<number, number>(); // stop id → leave minute
     for (const s of stops) {
+      if (fixedLeave.has(s.id)) continue; // its fixed row's leave time says it
       const text = plainText(s.body_md || '');
       const stopMin = parseClock(s.time_label);
       for (const m of text.matchAll(LEAVE)) {
@@ -200,6 +214,7 @@ export function planTripAlerts(trip: Trip, days: Day[], basePath = `/trips/${tri
       groups.set(k, g);
     }
     for (const { min, lead, stops: group } of groups.values()) {
+      if (nearDeadline(zonedMs(date, min - lead, tz))) continue;
       const one = group.length === 1;
       const names = clip(group.map(s => s.title).join(' / '), 52);
       const title = lead === 0 ? names
