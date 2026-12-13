@@ -1,4 +1,4 @@
-// GET /api/alarms?k=<token>&trip=<slug>[&part=<key>][&day=tomorrow|today]
+// GET /api/alarms?k=<token>&trip=<slug>[&part=<key>][&day=tomorrow|today|YYYY-MM-DD]
 //
 // The iPhone alarms for one trip day, as text/plain, one per line:
 // `HH:mm<TAB>label` (24-hour). The "koji alarms" Shortcut reads it and makes a
@@ -47,9 +47,13 @@ export async function GET(req: Request) {
   const { trip, days } = part ? slicePart(whole, part) : whole;
   if (!trip.date_start) return text('');
 
-  const ahead = q.get('day') === 'today' ? 0 : 1;
+  // day=YYYY-MM-DD names the day outright: for trying the automation before
+  // the trip, when "tomorrow" is still empty.
+  const dayQ = q.get('day');
+  const named = dayQ && /^\d{4}-\d{2}-\d{2}$/.test(dayQ) ? dayQ : null;
+  const ahead = dayQ === 'today' ? 0 : 1;
   const pinned = process.env.NODE_ENV !== 'production' ? q.get('now')?.match(/^(\d{4}-\d{2}-\d{2})T(\d{1,2}):(\d{2})$/) : null;
-  const i = days.findIndex((d, k) => {
+  const i = named ? days.findIndex((_, k) => addDays(trip.date_start!, k) === named) : days.findIndex((d, k) => {
     const tz = d.tz || trip.tz || 'UTC';
     const now = pinned ? zonedMs(pinned[1], Number(pinned[2]) * 60 + Number(pinned[3]), tz) : Date.now();
     return addDays(dateIn(tz, now), ahead) === addDays(trip.date_start!, k);

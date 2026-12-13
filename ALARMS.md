@@ -14,7 +14,9 @@ Two ways in, one Shortcut:
 
 ## What koji sends
 
-`GET /api/alarms?k=<token>&trip=<slug>[&part=<key>][&day=tomorrow|today]`
+`GET /api/alarms?k=<token>&trip=<slug>[&part=<key>][&day=tomorrow|today|YYYY-MM-DD]`
+
+`day=2027-02-13` names a trip day outright, for trying the automation before the trip.
 
 Plain ASCII text. One alarm a day, the wake-up (out-the-door and leave-by
 moments are pushes, not alarms), as one line: the time in 24-hour `HH:mm`, a space, the label.
