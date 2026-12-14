@@ -1632,3 +1632,26 @@ bikes.") are for a plain card; `leave_by` makes pushes (and, when hard, an
 alarm). Several rows per stop are fine; the ticket band takes the first hard
 one. Schema: `sql/2026-12-10-koji-deadlines.sql`; `koji_fixed` is public read
 and rides in `getTripBySlug`'s nested select.
+
+- **Today following the clock** (`lib/dayFold.ts`, drawn in `DayDeadlines`,
+  2026-12-13, mockup `~/Documents/Code/mockups/koji-time-aware-2026-12-13.html`
+  frames 2-3). Screen-only: pushes, alarms and the feed are unchanged.
+  *Tomorrow at a glance*: from 8pm in the day's zone, or once the day's last
+  planned timed stop has started, the next day's card (its stay colour) sits
+  in today's section: alarm | out the door (same `outTimes` math), `out_note`,
+  and up to three hard times (`keyTimes`: first ride, plus the next hard time
+  on that journey; flights; a traveller's own ride on a split day; the evening
+  booking). Fixed times still ahead tonight stay above it; out the door and
+  finished rows fold into "Today, Fri, Feb 12 · all done". None on the page's
+  last day (so none on a part's last day), and none when the next day has no
+  out time and no key time. Traveller-aware: a part with `who` already has
+  only that traveller's stops; the whole trip leaves out stops of travellers
+  who have a part of their own. `slicePart` also drops a day's `out_by` on a
+  `who` part when it belongs to the other traveller (`outIsOthers`: its fixed
+  leave time is only on their stops, or their stop starts the day).
+  *Quiet morning*: after the first hard ride (else the shown out time), out
+  the door folds to "Morning  Out at 7:00 · alarm 6:00"; fixed rows behind
+  fold under "N earlier: 7:32 train, …" and the heading reads "Still ahead
+  today". A row on a journey with legs counts as ahead until its last arrival;
+  a row at the current minute is still ahead. A tap on any fold is kept in
+  sessionStorage (`koji:fold:<which>:<day id>`) and never undone by the clock.

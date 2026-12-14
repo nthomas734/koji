@@ -10,6 +10,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import type { Day, Logistics, Stay, Trip, TripPart } from '@/lib/supabase';
+import { outIsOthers } from '@/lib/dayFold';
 
 function addDays(iso: string, n: number): string {
   const d = new Date(iso + 'T00:00');
@@ -125,7 +126,14 @@ export function slicePart<T extends { trip: Trip; days: Day[]; stays: Stay[]; lo
   const dated = data.days
     .map((d, i) => ({ d, date: addDays(trip.date_start!, i) }))
     .filter(({ date }) => date >= from && date <= to)
-    .map(({ d, date }) => ({ date, d: part.who && d.stops ? { ...d, stops: d.stops.filter(mine) } : d }));
+    .map(({ d, date }) => {
+      if (!part.who || !d.stops) return { date, d };
+      const kept = d.stops.filter(mine), dropped = d.stops.filter(s => !mine(s));
+      // The out-the-door time and its alarm go with the other traveller's
+      // journey when that is what sets them (lib/dayFold outIsOthers).
+      const out = outIsOthers(d, kept, dropped) ? { out_by: null, out_note: null, out_hard: false, ready_min: null } : {};
+      return { date, d: { ...d, stops: kept, ...out } };
+    });
 
   // A stay counts if any of its nights falls before the last day; clip it to
   // the part so the strip and headings say "3 nights", not the whole run.
