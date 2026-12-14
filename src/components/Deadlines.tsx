@@ -20,7 +20,7 @@ import { CINNABAR, CINNABAR_INK } from '@/lib/dress';
 import {
   type DeadlineNow, type FixedPoint, alarmLines, clockParts, fixedOfDay, fullClock, outTimes, shortClock, shortcutHref, stopMarks,
 } from '@/lib/deadlines';
-import { type Tomorrow, firstDeparture, shortPoint, splitPoints, tomorrowDue } from '@/lib/dayFold';
+import { type Tomorrow, firstDeparture, shortPoint, splitPoints, tomorrowDue, underway } from '@/lib/dayFold';
 import { tieLabel } from '@/lib/textFit';
 
 const LIGHT = '#FFF4EC';
@@ -36,6 +36,11 @@ export function DeadlinesProvider({ on, owner, children }: { on: boolean; owner:
 export const useDeadlines = () => useContext(Ctx);
 
 const lab: React.CSSProperties = { fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase' };
+
+/** "working time": a time not ticketed yet (out_tentative / koji_fixed.tentative).
+ *  Quiet: small sans, sentence case, never cinnabar. */
+const WORKING = 'working time';
+const workingNote: React.CSSProperties = { fontFamily: 'var(--font-sans)', fontSize: 12.5, fontWeight: 400, letterSpacing: 0, textTransform: 'none', whiteSpace: 'nowrap' };
 
 function Big({ min, small }: { min: number; small: number }) {
   const [t, ap] = clockParts(min);
@@ -62,6 +67,7 @@ function OutDoor({ day, stops }: { day: Day; stops: Stop[] }) {
         <div style={{ ...lab, color: faint }}>Out the door</div>
         <div style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 38, lineHeight: 1.05, marginTop: 2, letterSpacing: '-0.01em' }}>
           <Big min={out.shown} small={18} />
+          {out.tentative && <span style={{ ...workingNote, display: 'inline-block', marginLeft: 8, verticalAlign: '0.35em', color: faint }}>{WORKING}</span>}
         </div>
         {out.note && <p style={{ fontSize: 13.5, lineHeight: 1.4, marginTop: 5, color: hard ? LIGHT_2 : 'var(--ink-2)', textWrap: 'pretty' }}>{out.note}</p>}
       </div>
@@ -71,7 +77,7 @@ function OutDoor({ day, stops }: { day: Day; stops: Stop[] }) {
       }}>
         <div style={{ ...lab, color: faint }}>Alarm</div>
         <div className="num" style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 19 }}>{shortClock(out.alarm)}{clockParts(out.alarm)[1]}</div>
-        {owner && (
+        {owner && !out.tentative && (
           <a href={shortcutHref(alarmLines(day, stops))} className="tap" style={{
             fontFamily: 'var(--font-mono)', fontSize: 11, marginTop: 4, color: hard ? LIGHT_2 : 'var(--ink-2)',
             textDecoration: 'underline', textUnderlineOffset: 3, whiteSpace: 'nowrap',
@@ -83,20 +89,29 @@ function OutDoor({ day, stops }: { day: Day; stops: Stop[] }) {
 }
 
 /** One fixed row: filled dot = hard, ring = soft. Tap goes to the stop. */
-function FixedRow({ p, line, faded }: { p: FixedPoint; line: boolean; faded?: boolean }) {
+function FixedRow({ p, line, faded, nowMin = null }: { p: FixedPoint; line: boolean; faded?: boolean; nowMin?: number | null }) {
+  // A journey under way (legs, departure gone, not arrived): the time goes
+  // to ink and the row says "In progress · arrives 9:42" (lib/dayFold underway).
+  const going = nowMin != null && !faded ? underway(p, nowMin) : null;
   return (
     <a href={`#stop-${p.stop.id}`} className="tap" style={{
       display: 'grid', gridTemplateColumns: '62px 14px minmax(0, 1fr)', gap: 8, alignItems: 'start',
       padding: '6px 0', position: 'relative', color: 'inherit', textDecoration: 'none', opacity: faded ? 0.5 : undefined,
     }}>
-      <span className="num" style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 13, color: CINNABAR_INK, textAlign: 'right', paddingTop: 1, whiteSpace: 'nowrap' }}>{p.f.at}</span>
+      <span className="num" style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 13, color: going ? 'var(--ink-3)' : CINNABAR_INK, textAlign: 'right', paddingTop: 1, whiteSpace: 'nowrap' }}>{p.f.at}</span>
       <i aria-label={p.hard ? 'fixed' : 'should'} style={{
         width: 10, height: 10, borderRadius: '50%', margin: '5px 2px 0', position: 'relative', zIndex: 1, boxSizing: 'border-box',
         background: p.hard ? CINNABAR : 'var(--surface)', border: p.hard ? 'none' : `2px solid ${CINNABAR}`,
       }} />
       {line && <span aria-hidden style={{ position: 'absolute', left: 76, top: 16, bottom: -8, borderLeft: `2px solid color-mix(in srgb, ${CINNABAR} 30%, transparent)` }} />}
       <span style={{ fontSize: 14, lineHeight: 1.35, minWidth: 0 }}>
+        {going && (
+          <span style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--ink)' }}>
+            In progress<span style={{ fontWeight: 400, color: 'var(--ink-2)' }}> · arrives {shortClock(going.arrives)}</span>
+          </span>
+        )}
         {tieLabel(p.f.label)}
+        {p.f.tentative && <small style={{ ...workingNote, fontSize: 12, color: 'var(--ink-3)' }}> · {WORKING}</small>}
         {p.f.note && <small style={{ display: 'block', fontSize: 12, color: 'var(--ink-3)' }}>{tieLabel(p.f.note)}</small>}
       </span>
     </a>
@@ -153,14 +168,14 @@ function useManualFold(key: string): [boolean | null, (v: boolean) => void] {
  * still ahead (the evening, above tomorrow's card); 'past' just the finished
  * ones (inside "Today · all done").
  */
-function FixedToday({ points, past = [], only, dayId }: { points: FixedPoint[]; past?: FixedPoint[]; only?: 'ahead' | 'past'; dayId: number }) {
+function FixedToday({ points, past = [], only, dayId, nowMin = null }: { points: FixedPoint[]; past?: FixedPoint[]; only?: 'ahead' | 'past'; dayId: number; nowMin?: number | null }) {
   const [open, setOpen] = useManualFold(`earlier:${dayId}`);
   if (only === 'ahead') {
     if (!points.length) return null;
     return (
       <div style={fixedBox}>
         <FixedHead title="Still ahead today" count={points.length} />
-        {points.map((p, i) => <FixedRow key={p.f.id} p={p} line={i < points.length - 1} />)}
+        {points.map((p, i) => <FixedRow key={p.f.id} p={p} line={i < points.length - 1} nowMin={nowMin} />)}
       </div>
     );
   }
@@ -180,7 +195,7 @@ function FixedToday({ points, past = [], only, dayId }: { points: FixedPoint[]; 
     return (
       <div style={fixedBox}>
         <FixedHead title="Fixed today" count={all.length} />
-        {all.map((p, i) => <FixedRow key={p.f.id} p={p} line={i < all.length - 1} />)}
+        {all.map((p, i) => <FixedRow key={p.f.id} p={p} line={i < all.length - 1} nowMin={nowMin} />)}
         {canMove}
       </div>
     );
@@ -192,7 +207,7 @@ function FixedToday({ points, past = [], only, dayId }: { points: FixedPoint[]; 
   return (
     <div style={fixedBox}>
       <FixedHead title={still ? 'Still ahead today' : 'Fixed today'} count={still ? points.length : all.length} />
-      {points.map((p, i) => <FixedRow key={p.f.id} p={p} line={i < points.length - 1} />)}
+      {points.map((p, i) => <FixedRow key={p.f.id} p={p} line={i < points.length - 1} nowMin={nowMin} />)}
       {points.length > 0 && canMove}
       {expanded && (
         <div id={`earlier-${dayId}`} style={{ borderTop: '1px solid var(--border)', marginTop: 8, paddingTop: 2 }}>
@@ -251,6 +266,7 @@ function TomorrowCard({ t, onSee }: { t: Tomorrow; onSee: () => void }) {
           <div className="tmr-pair-r" style={{ padding: '9px 0 9px 14px', borderLeft: `1.5px dashed ${dash}` }}>
             <div style={{ ...lab, color: 'var(--ink-3)' }}>Out the door</div>
             <div style={bigNum}>{big2(t.out.shown)}</div>
+            {t.out.tentative && <div style={{ ...workingNote, fontSize: 12, color: 'var(--ink-3)', marginTop: 1 }}>{WORKING}</div>}
           </div>
         </div>
       )}
@@ -305,7 +321,7 @@ export function DayDeadlines({ day, stops, nowMin = null, tomorrow = null, onSee
     const state = ahead.length ? (past.length ? `${past.length} done` : 'earlier') : 'all done';
     return (
       <>
-        <FixedToday points={ahead} only="ahead" dayId={day.id} />
+        <FixedToday points={ahead} only="ahead" dayId={day.id} nowMin={nowMin} />
         <TomorrowCard t={tomorrow} onSee={onSeeTomorrow ?? (() => {})} />
         {(!!out || past.length > 0) && (
           <div style={{ marginTop: 10 }}>
@@ -339,7 +355,7 @@ export function DayDeadlines({ day, stops, nowMin = null, tomorrow = null, onSee
           {morningShown && <div id={`morning-${day.id}`}><OutDoor day={day} stops={stops} /></div>}
         </div>
       ) : <OutDoor day={day} stops={stops} />}
-      <FixedToday points={ahead} past={past} dayId={day.id} />
+      <FixedToday points={ahead} past={past} dayId={day.id} nowMin={nowMin} />
     </>
   );
 }
@@ -391,6 +407,8 @@ export function FixedFoot({ stop }: { stop: Stop }) {
   );
 }
 
+const LEAVE_ROOM = 20;
+
 /** Across the top of a journey ticket with a fixed point: "Don't miss" and the leave time. */
 export function TicketBand({ stop }: { stop: Stop }) {
   const { on } = useDeadlines();
@@ -398,6 +416,10 @@ export function TicketBand({ stop }: { stop: Stop }) {
   if (!f) return null;
   const hard = f.level === 'hard';
   const leave = f.leave_by && f.leave_from ? `leave ${f.leave_from} ${f.leave_by.replace(/(am|pm)$/i, '')}` : f.leave_by ? `leave by ${f.leave_by.replace(/(am|pm)$/i, '')}` : '';
+  // "working time" only where it fits on one line at 393px beside a short
+  // leave line (the mono caps run ~8px a character); otherwise the "Fixed
+  // today" row carries it alone.
+  const roomy = !!f.tentative && leave.length <= LEAVE_ROOM;
   return (
     <div style={{
       ...lab, fontSize: 11.5, display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '2px 12px', flexWrap: 'wrap',
@@ -405,7 +427,7 @@ export function TicketBand({ stop }: { stop: Stop }) {
       background: hard ? CINNABAR : tint(7), color: hard ? LIGHT : CINNABAR_INK,
       border: hard ? 'none' : `1.5px solid ${CINNABAR}`, borderBottom: hard ? 'none' : undefined,
     }}>
-      <b style={{ fontWeight: 700 }}>Don’t miss</b>
+      <b style={{ fontWeight: 700 }}>Don’t miss{roomy && <span style={{ ...workingNote, fontSize: 12, marginLeft: 8, opacity: 0.85 }}>{WORKING}</span>}</b>
       {leave && <span style={{ textAlign: 'right', marginLeft: 'auto' }}>{leave}</span>}
     </div>
   );

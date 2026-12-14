@@ -71,6 +71,21 @@ export function splitPoints(stops: Stop[], nowMin: number): { ahead: FixedPoint[
   return { ahead, past };
 }
 
+/**
+ * A fixed point whose journey is under way: it has legs, its own time has
+ * gone, and the last leg hasn't arrived. "Still ahead today" keeps such a
+ * row (splitPoints) and labels it "In progress" with the arrival, so a past
+ * departure doesn't read as something still owed. Legs only: a single-ride
+ * ticket's row has already folded under "N earlier" at its departure.
+ */
+export function underway(p: FixedPoint, nowMin: number): { arrives: number } | null {
+  if (p.at >= nowMin || unadded(p.stop)) return null;
+  const legs = legsOf(p.stop);
+  if (!legs) return null;
+  const start = legs[0].depMin, end = legs[legs.length - 1].arrMin;
+  return nowMin >= start && nowMin < end ? { arrives: end } : null;
+}
+
 /** Is it time for tomorrow's card? From 8pm, or once the day's last planned
  *  timed stop has started. */
 export function tomorrowDue(stops: Stop[], nowMin: number): boolean {

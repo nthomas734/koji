@@ -4,9 +4,9 @@
 // `HH:mm<TAB>label` (24-hour). The "koji alarms" Shortcut reads it and makes a
 // Clock alarm per line; a 9pm personal automation fetches it with the default
 // day=tomorrow (ALARMS.md has the steps). Lines come from lib/deadlines
-// (alarmLines): the wake alarm, 15 minutes before the shown out time, and 15
-// minutes before each hard fixed point's leave time. An empty body when the
-// trip isn't on that day, or the day has none.
+// (alarmLines): the wake alarm only. An empty body when the trip isn't on
+// that day, or the day has no out time, or its out time is a working time
+// (out_tentative).
 //
 // "Tomorrow" is judged per day in its own zone, as the page's todayIndex is:
 // the day whose date is the day after today on its own clock (the earliest if
