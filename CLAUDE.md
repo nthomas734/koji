@@ -972,6 +972,37 @@ and site-name parsing and the grouping are in `lib/prepItems.ts`.
   (`koji:prep-open`); a booking with no stop goes to `/admin/bookings#b-<id>`.
 - **The owner's corner** carries a "→" when it is a link (`CORNER_ROOM_LINKED`).
 
+### Private warnings (2026-12-13)
+
+Mockup `koji-time-aware-2026-12-13.html`, frame 4. Places where the plan
+contradicts itself, at the top of the Before you go sheet. Logic is
+`lib/planWarnings.ts` (pure); `GET /api/plan-warnings?slug=` (owner cookie,
+401 otherwise) reads the trip with the service key and runs it per request;
+`components/PlanWarnings.tsx` fetches it from `PrepList` only on the whole
+trip's own page (`/trips/<slug>`, never a part page, `/plan` or `/japan`).
+Never cached, never in page props. With none, nothing renders and the pill
+reads as before; with some, the pill gains "N to fix · ".
+
+- **leave** (red dot): a day's `out_by` is later than its first departure: the
+  earliest hard `koji_fixed` time on a Travel/Flight stop, else a Travel/Flight
+  stop's exact `time_label`, else a hard fixed row whose label names a ride.
+  Not departures: Travel stops titled check-out/bags/pick up/return/walk (Feb
+  17's 10:30 check-out sits before a 12:10 out time on purpose), and
+  "about …" times. Links to `#day-<index>`.
+- **booked** (brass): the stop's body or its fixed notes say "booked" (not "not
+  booked", "to be booked", "booked up"…) while none of its `opens` bookings is
+  booked; or they say "not booked yet" while all of them are. Text that says
+  both is skipped. Links to the booking on the board.
+- **unfixed** (brass): a booked booking (not a hotel) on a Travel/Flight or
+  shuttle/transfer stop with no `koji_fixed` row. Links to `#stop-<id>`.
+- **reminder** (brass): an unbooked `opens` row whose date is after a
+  `deadline` row's for the same stop, or, with no stop, the deadline named for
+  it ("HOTEL WOOD: free cancellation ends" and "HOTEL WOOD").
+
+Ride names always say their type, from the row's own words ("the 8:10 Nohi bus
+to Shirakawa-go"); the booking's title is preferred for unfixed rides. Japan
+2027 and China 2027 produced no warnings on 2026-12-13.
+
 ### Desk cards (2026-12-10)
 
 Mockup `koji-prep-desk-deadlines-2026-12-10.html`, section 2 (2a-2c). The

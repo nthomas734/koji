@@ -11,11 +11,16 @@
 // A row with a note closes the sheet and opens that note's stub on its card;
 // a booking on a stop goes to the stop's card; a booking with no stop (a
 // train not linked to one) goes to its row on the board.
+//
+// On the whole trip's page, the owner's private warnings (PlanWarnings) sit at
+// the top of the sheet, and the pill counts them ("1 to fix · …"). With none,
+// neither shows anything.
 
 import { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSheetDismiss, GRAB_BUTTON_STYLE } from '@/components/useSheetDismiss';
 import { openPrepStub } from '@/components/PrepStub';
+import { PlanWarnings, usePlanWarnings } from '@/components/PlanWarnings';
 import { bookingHref } from '@/components/Reserved';
 import { prepDone, type Prep } from '@/lib/stopPrep';
 import {
@@ -46,6 +51,9 @@ export function PrepList({ notes, todo, days, dateStart, dateEnd }: {
   const [open, setOpen] = useState(false);
   // Where to go once the sheet has closed (a ref: a reduced-motion close is immediate).
   const go = useRef<PrepItem | null>(null);
+  // Or, from a warning, an in-page anchor ("day-3", "stop-612").
+  const jump = useRef<string | null>(null);
+  const warnings = usePlanWarnings();
 
   const items = useMemo(() => {
     // Each stop's date, from its day (date_start + index).
@@ -89,6 +97,13 @@ export function PrepList({ notes, todo, days, dateStart, dateEnd }: {
       setOpen(false);
       const target = go.current;
       go.current = null;
+      const anchor = jump.current;
+      jump.current = null;
+      if (anchor) {
+        // Instant: html's smooth scroll stalls partway down a long trip.
+        window.setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior }), 30);
+        return;
+      }
       if (!target) return;
       window.setTimeout(() => {
         if (target.note && target.stopId != null) openPrepStub(target.stopId);
@@ -97,7 +112,11 @@ export function PrepList({ notes, todo, days, dateStart, dateEnd }: {
     },
   });
 
-  if (!items.length) return null;
+  if (!items.length && !warnings.length) return null;
+  const count = [
+    warnings.length ? `${warnings.length} to fix` : null,
+    items.length ? `${nowCount} now · ${later} later` : null,
+  ].filter(Boolean).join(' · ');
 
   return (
     <>
@@ -112,7 +131,7 @@ export function PrepList({ notes, todo, days, dateStart, dateEnd }: {
         <span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', flex: '0 0 auto', background: nowCount ? NOW_DOT : 'var(--ink-4)' }} />
         Before you go
         <span style={{ marginLeft: 'auto', fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 400, color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>
-          {nowCount} now · {later} later ›
+          {count} ›
         </span>
       </button>
 
@@ -126,6 +145,7 @@ export function PrepList({ notes, todo, days, dateStart, dateEnd }: {
               </button>
               <h2 style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 22, lineHeight: 1.25, color: 'var(--ink)', margin: '0 2px' }}>Before you go</h2>
             </div>
+            <PlanWarnings warnings={warnings} onJump={id => { jump.current = id; sheet.dismiss(); }} />
             {groups.map(g => <Group key={g.key} group={g} onPick={it => { go.current = it; sheet.dismiss(); }} />)}
           </div>
         </div>,
