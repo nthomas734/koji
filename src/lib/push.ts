@@ -69,7 +69,7 @@ export async function subscribe(slug: string, tripTitle: string): Promise<void> 
   // Confirm on the spot, no server round trip
   reg.showNotification('koji alerts are on', {
     body: `${tripTitle}: a heads-up 30 min before each stop, 15 min before you need to leave, and the day's plan at 7am.`,
-    icon: '/icon-192.png', tag: 'koji-test',
+    icon: '/icon-192.png?v=kura2', tag: 'koji-test',
   }).catch(() => {});
 }
 

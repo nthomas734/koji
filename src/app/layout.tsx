@@ -14,11 +14,11 @@ export const metadata: Metadata = {
   description: 'trip itineraries',
   // Shared by link only: keep every page out of search results.
   robots: { index: false, follow: false },
-  manifest: '/manifest.json?v=3',
+  manifest: '/manifest.json?v=4',
   icons: {
     icon: [
-      { url: '/icon.svg', type: 'image/svg+xml' },
-      { url: '/favicon-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/icon.svg?v=kura2', type: 'image/svg+xml' },
+      { url: '/favicon-32.png?v=kura2', sizes: '32x32', type: 'image/png' },
     ],
     apple: [{ url: ICON_180, sizes: '180x180', type: 'image/png' }],
   },
