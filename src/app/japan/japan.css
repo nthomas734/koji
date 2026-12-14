@@ -245,6 +245,16 @@
 .jp-root .stays.tight .st small { letter-spacing: 0.01em; }
 .jp-root .favlead .d { font-size: 14.5px; color: var(--ink-2); }
 .jp-root .favlead .more { font-weight: 800; font-size: 14px; color: var(--green-ink); margin-top: 2px; }
+/* The card is a div: its "See all" link stretches over the whole card (::after),
+   so a tap anywhere opens the top of favorites, and each city tile is its own
+   link above that layer, to its city's section (no nested links). The focus
+   ring goes round the card, as when the card was one link. */
+.jp-root .favlead { position: relative; }
+.jp-root .favlead .more { text-decoration: none; }
+.jp-root .favlead .more::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.jp-root .favlead .more:focus-visible { outline: none; }
+.jp-root .favlead:has(.more:focus-visible) { outline: 2px solid var(--indigo-h); outline-offset: 2px; }
+.jp-root .favlead .cphotos .ct { position: relative; z-index: 1; text-decoration: none; color: inherit; }
 .jp-root .onemap { display: block; position: relative; overflow: hidden; text-decoration: none; background: var(--surface); border: 1.5px solid var(--green); border-radius: var(--r); cursor: default; }
 .jp-root .onemap .art { display: block; height: 108px; position: relative; overflow: hidden; background-color: var(--map-block);
   background-image:

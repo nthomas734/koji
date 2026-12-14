@@ -178,7 +178,7 @@ export default async function JapanPage({ searchParams }: { searchParams?: Promi
           <div className="col">
             <section className="s-places">
               <h2 className="mark" id="places" style={{ '--sc': 'var(--s-places)' } as React.CSSProperties}>{SECTIONS[1].title}</h2>
-              <Link className="favlead" href="/japan/favorites">
+              <div className="favlead">
                 <b>{FAVORITES_CARD.title}</b>
                 <span className="d">{tieLast(fill(FAVORITES_CARD.line, { cities }))}</span>
                 {picks.length > 0 && <span className="fx">
@@ -197,20 +197,20 @@ export default async function JapanPage({ searchParams }: { searchParams?: Promi
                     const n = cityCountOf(c);
                     const ph = CITY_PHOTOS[c.id];
                     return (
-                      <span className={hasLongWord(c.name, 9) ? 'ct long' : 'ct'} key={c.id}>
+                      <Link className={hasLongWord(c.name, 9) ? 'ct long' : 'ct'} key={c.id} href={`/japan/favorites#${c.id}`} aria-label={`${c.name}, ${count(n, 'place')}`}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         {ph ? <img {...photoProps(ph)} /> : <span className="blank" aria-hidden="true" />}
                         <b>{c.name}</b><small>{count(n, 'place')}</small>
-                      </span>
+                      </Link>
                     );
                   })}
-                  {anywhereCount() > 0 && <span className="ct">
+                  {anywhereCount() > 0 && <Link className="ct" href={`/japan/favorites#${ANYWHERE.id}`} aria-label={`${ANYWHERE.tile}, ${count(anywhereCount(), 'place')}`}>
                     <span className="blank sun" aria-hidden="true" />
                     <b>{ANYWHERE.tile}</b><small>{count(anywhereCount(), 'place')}</small>
-                  </span>}
+                  </Link>}
                 </span>
-                <span className="more">{fill(FAVORITES_CARD.more, vals)}</span>
-              </Link>
+                <Link className="more" href="/japan/favorites">{fill(FAVORITES_CARD.more, vals)}</Link>
+              </div>
               <div className="allp">
                 <Link className="art" href="/japan/places?back=guide" aria-hidden="true" tabIndex={-1}>
                   <i style={{ left: '12%', top: '30%', '--c': '#7A4A2A' } as React.CSSProperties}>☕</i>
