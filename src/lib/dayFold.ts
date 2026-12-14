@@ -7,8 +7,8 @@
 //     times (the first departure, flights, the evening booking).
 //   - The quiet morning: once the day's first departure has gone, the out-the-
 //     door card folds to one line, and fixed times already behind fold under
-//     "2 earlier". Each fixed time folds once its own time has passed, even
-//     mid-journey (the Now card and the ticket carry the journey under way).
+//     "2 earlier". A fixed time on a journey still under way (its legs, first
+//     departure to last arrival) still counts as ahead.
 //
 // Pure: no React, "now" is an argument. Screen-only: pushes, alarms and the
 // alarms feed keep reading lib/deadlines.ts as they did.
@@ -47,13 +47,27 @@ export function firstDeparture(day: Day, points: FixedPoint[]): number | null {
   return points.find(p => p.hard && isRide(p))?.at ?? outTimes(day)?.shown ?? null;
 }
 
-/** Fixed points split into still ahead and already behind, by each point's
- *  own time. A point at the current minute is still ahead (8:00pm dinner at
- *  8:00pm). A departed row on a journey still under way counts as behind: the
- *  Now card and the ticket already carry the active journey. */
+/** Journeys with legs, first departure to last arrival, by stop id. */
+function journeySpans(stops: Stop[]): Map<number, { start: number; end: number }> {
+  const out = new Map<number, { start: number; end: number }>();
+  for (const s of stops) {
+    if (unadded(s)) continue;
+    const legs = legsOf(s);
+    if (legs) out.set(s.id, { start: legs[0].depMin, end: legs[legs.length - 1].arrMin });
+  }
+  return out;
+}
+
+/** Fixed points split into still ahead and already behind. A point at the
+ *  current minute is still ahead (8:00pm dinner at 8:00pm), and so is every
+ *  point on a journey that hasn't arrived yet. */
 export function splitPoints(stops: Stop[], nowMin: number): { ahead: FixedPoint[]; past: FixedPoint[] } {
+  const spans = journeySpans(stops);
   const ahead: FixedPoint[] = [], past: FixedPoint[] = [];
-  for (const p of fixedOfDay(stops)) (p.at >= nowMin ? ahead : past).push(p);
+  for (const p of fixedOfDay(stops)) {
+    const span = spans.get(p.stop.id);
+    (p.at >= nowMin || (span && nowMin < span.end) ? ahead : past).push(p);
+  }
   return { ahead, past };
 }
 

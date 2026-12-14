@@ -1666,21 +1666,14 @@ and rides in `getTripBySlug`'s nested select.
   *Quiet morning*: after the first hard ride (else the shown out time), out
   the door folds to "Morning  Out at 7:00 · alarm 6:00"; fixed rows behind
   fold under "N earlier: 7:32 train, …" and the heading reads "Still ahead
-  today". Every fixed row counts by its own time, the same in the quiet
-  morning and in tomorrow's "tonight still ahead": once it has passed it
-  folds into "earlier", even mid-journey (2026-12-13; the Now card and the
-  ticket already carry the journey under way, so Feb 13 at 17:58 has the
-  5:35pm ferry home under "earlier" and 8:00pm Sushi Zen still ahead). A row
-  at the current minute is still ahead. A tap on any fold is kept in
+  today". A row on a journey with legs counts as ahead until its last arrival;
+  a row at the current minute is still ahead. A tap on any fold is kept in
   sessionStorage (`koji:fold:<which>:<day id>`) and never undone by the clock.
   While such a journey is under way (its row's time has gone, the last leg
   hasn't arrived; `underway` in `lib/dayFold.ts`), the row's time turns ink
   grey and a line over its label reads "In progress · arrives 9:42". Legs
   only: a single-ride ticket's row folds under "N earlier" at departure, as
-  before. **Open (2026-12-13):** this landed in #136 alongside #135's
-  per-row fold above, which moves such a row under "N earlier" (faded), and
-  `FixedRow` skips the label on faded rows, so today the "In progress" line
-  never shows. One of the two rules has to give.
+  before.
 
 - **Working times** (2026-12-13, `sql/2026-12-13-koji-deadlines-tentative.sql`).
   `koji_days.out_tentative` and `koji_fixed.tentative` (default false) mark a
