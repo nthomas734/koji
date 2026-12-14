@@ -41,6 +41,7 @@ import { TravelStub, isStub } from '@/components/TravelStub';
 import { DayDeadlines, DeadlineCard, DeadlinesProvider, FixedFoot, useDeadlines } from '@/components/Deadlines';
 import { deadlineNow, isRed } from '@/lib/deadlines';
 import { legNow, type LegNow } from '@/lib/legs';
+import { type Tomorrow, tomorrowOf } from '@/lib/dayFold';
 import { SayChip, hasPhrase } from '@/components/SayIt';
 import { DeskButtons, DeskCardsProvider } from '@/components/DeskCard';
 import type { DeskCard } from '@/lib/stopPrep';
@@ -1189,7 +1190,12 @@ function DayBlock({
   dawn = false,
   checkIn = null,
   nearMe = null,
+  tomorrow = null,
+  onSeeTomorrow,
 }: {
+  /** Today only, when there is a next day on this page: its card (lib/dayFold). */
+  tomorrow?: Tomorrow | null;
+  onSeeTomorrow?: () => void;
   /** Today on a Japan day only: the saved-places map on Near me (nearMeHref). */
   nearMe?: string | null;
   /** The day before ended on a night train: its first stop gets a sunrise. */
@@ -1529,7 +1535,7 @@ function DayBlock({
           <NowCard stop={nowStop} minutes={legCard ? legCard.minutes : now!.minutesToNext!} nowMin={nowMin} deadline={dl} leg={legCard}
             dirHref={stopDirections(nowStop, apple)} ticket={isJourney(nowStop)} />
         ) : isRed(dl) && <DeadlineCard state={dl!} />}
-        <DayDeadlines day={day} stops={list} />
+        <DayDeadlines day={day} stops={list} nowMin={nowMin} tomorrow={tomorrow} onSeeTomorrow={onSeeTomorrow} />
         {swaps.length > 0 && <div style={{ marginBottom: 6 }}>{maybeRun(swaps)}</div>}
         {afterStop?.(null)}
         {list.map((stop, k) => {
@@ -2208,6 +2214,21 @@ export function TripView({ trip, logistics: allLogistics, days, stays = [], part
     return -1;
   };
 
+  // Tomorrow at a glance (lib/dayFold): the next day on this page, as this
+  // viewer sees it. A part for one traveller has already dropped the other's
+  // stops (lib/parts); the whole trip leaves out the stops of travellers who
+  // have a part of their own, as wholeTripStays does with their beds.
+  const viewer = part ? trip.parts?.find(p => p.key === part.key)?.who ?? null : null;
+  const tomorrowFor = (i: number): Tomorrow | null => {
+    const next = days[i + 1];
+    if (!next) return null;
+    const theirs = new Set((trip.parts ?? []).map(p => p.who).filter(Boolean));
+    const mine = viewer ? (w: string) => w === viewer : (w: string) => !theirs.has(w);
+    const stops = (next.stops ?? []).map(st => (st.is_optional && isAdded(st) ? { ...st, added: true } : st));
+    const st = stayFor(i + 1);
+    return tomorrowOf(next, i + 1, stops, mine, st ? stayTone(st, null) : themeInk(theme, true));
+  };
+
   const dayContext = (i: number) => {
     const date = trip.date_start ? dateForDay(trip.date_start, i) : null;
     return { date, city: days[i]?.location_label ?? trip.location ?? null };
@@ -2883,6 +2904,8 @@ export function TripView({ trip, logistics: allLogistics, days, stays = [], part
                 // (dressFor, as the stay heading's map link), and only today.
                 nearMe={i === todayIdx && dayDress(i) === 'ja' ? nearMeHref(mapBackTo) : null}
                 nowMin={i === todayIdx ? nowMin : null}
+                tomorrow={i === todayIdx ? tomorrowFor(i) : null}
+                onSeeTomorrow={i === todayIdx ? () => pickDay(i + 1) : undefined}
                 showToday={tripActive && i !== todayIdx}
                 onToday={goToday}
                 stampFor={stamping ? (stop => (

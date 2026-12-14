@@ -6,18 +6,22 @@
 // is lib/deadlines.ts; this file only draws it:
 //   - OutDoor: "Out the door" and the alarm under a day's header (out_by)
 //   - FixedToday: the day's fixed points in one short list
+//   - TomorrowCard and the quiet rows: today's page following the clock
+//     (lib/dayFold.ts, 2026-12-13)
 //   - FixedFoot / MissBox / TicketBand / StubDot: the marks on the stops
 //   - DeadlineCard: the Now card turned cinnabar
 // Nothing shows on a trip that is over, or on a finished trip's versions
 // (DeadlinesProvider `on`).
 
-import { createContext, useContext } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { Day, Stop } from '@/lib/supabase';
 import { renderMd } from '@/lib/markdown';
 import { CINNABAR, CINNABAR_INK } from '@/lib/dress';
 import {
-  type DeadlineNow, alarmLines, clockParts, fixedOfDay, outTimes, shortClock, shortcutHref, stopMarks,
+  type DeadlineNow, type FixedPoint, alarmLines, clockParts, fixedOfDay, fullClock, outTimes, shortClock, shortcutHref, stopMarks,
 } from '@/lib/deadlines';
+import { type Tomorrow, firstDeparture, shortPoint, splitPoints, tomorrowDue } from '@/lib/dayFold';
+import { tieLabel } from '@/lib/textFit';
 
 const LIGHT = '#FFF4EC';
 const LIGHT_2 = '#FFE2D4';
@@ -78,45 +82,266 @@ function OutDoor({ day, stops }: { day: Day; stops: Stop[] }) {
   );
 }
 
-/** The day's fixed points: filled dot = hard, ring = soft. Tap goes to the stop. */
-function FixedToday({ stops }: { stops: Stop[] }) {
-  const points = fixedOfDay(stops);
-  if (!points.length) return null;
+/** One fixed row: filled dot = hard, ring = soft. Tap goes to the stop. */
+function FixedRow({ p, line, faded }: { p: FixedPoint; line: boolean; faded?: boolean }) {
   return (
-    <div style={{ marginTop: 10, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: '12px 14px 10px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <b style={{ fontSize: 15, fontWeight: 600 }}>Fixed today</b>
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--ink-3)' }}>{points.length} {points.length === 1 ? 'point' : 'points'}</span>
-      </div>
-      {points.map((p, i) => (
-        <a key={p.f.id} href={`#stop-${p.stop.id}`} className="tap" style={{
-          display: 'grid', gridTemplateColumns: '62px 14px minmax(0, 1fr)', gap: 8, alignItems: 'start',
-          padding: '6px 0', position: 'relative', color: 'inherit', textDecoration: 'none',
-        }}>
-          <span className="num" style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 13, color: CINNABAR_INK, textAlign: 'right', paddingTop: 1, whiteSpace: 'nowrap' }}>{p.f.at}</span>
-          <i aria-label={p.hard ? 'fixed' : 'should'} style={{
-            width: 10, height: 10, borderRadius: '50%', margin: '5px 2px 0', position: 'relative', zIndex: 1, boxSizing: 'border-box',
-            background: p.hard ? CINNABAR : 'var(--surface)', border: p.hard ? 'none' : `2px solid ${CINNABAR}`,
-          }} />
-          {i < points.length - 1 && <span aria-hidden style={{ position: 'absolute', left: 76, top: 16, bottom: -8, borderLeft: `2px solid color-mix(in srgb, ${CINNABAR} 30%, transparent)` }} />}
-          <span style={{ fontSize: 14, lineHeight: 1.35, minWidth: 0 }}>
-            {p.f.label}
-            {p.f.note && <small style={{ display: 'block', fontSize: 12, color: 'var(--ink-3)' }}>{p.f.note}</small>}
-          </span>
-        </a>
-      ))}
-      <div style={{ fontFamily: 'var(--font-serif)', fontStyle: 'italic', fontWeight: 300, fontSize: 14, color: 'var(--ink-3)', marginTop: 6 }}>
-        Everything between these can move.
-      </div>
+    <a href={`#stop-${p.stop.id}`} className="tap" style={{
+      display: 'grid', gridTemplateColumns: '62px 14px minmax(0, 1fr)', gap: 8, alignItems: 'start',
+      padding: '6px 0', position: 'relative', color: 'inherit', textDecoration: 'none', opacity: faded ? 0.5 : undefined,
+    }}>
+      <span className="num" style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 13, color: CINNABAR_INK, textAlign: 'right', paddingTop: 1, whiteSpace: 'nowrap' }}>{p.f.at}</span>
+      <i aria-label={p.hard ? 'fixed' : 'should'} style={{
+        width: 10, height: 10, borderRadius: '50%', margin: '5px 2px 0', position: 'relative', zIndex: 1, boxSizing: 'border-box',
+        background: p.hard ? CINNABAR : 'var(--surface)', border: p.hard ? 'none' : `2px solid ${CINNABAR}`,
+      }} />
+      {line && <span aria-hidden style={{ position: 'absolute', left: 76, top: 16, bottom: -8, borderLeft: `2px solid color-mix(in srgb, ${CINNABAR} 30%, transparent)` }} />}
+      <span style={{ fontSize: 14, lineHeight: 1.35, minWidth: 0 }}>
+        {tieLabel(p.f.label)}
+        {p.f.note && <small style={{ display: 'block', fontSize: 12, color: 'var(--ink-3)' }}>{tieLabel(p.f.note)}</small>}
+      </span>
+    </a>
+  );
+}
+
+const fixedBox: React.CSSProperties = { marginTop: 10, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: '12px 14px 10px' };
+
+function FixedHead({ title, count }: { title: string; count: number }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
+      <b style={{ fontSize: 15, fontWeight: 600 }}>{title}</b>
+      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>{count} {count === 1 ? 'point' : 'points'}</span>
     </div>
   );
 }
 
-/** Under a day's header: the out-the-door block and the fixed list. */
-export function DayDeadlines({ day, stops }: { day: Day; stops: Stop[] }) {
+const canMove = (
+  <div style={{ fontFamily: 'var(--font-serif)', fontStyle: 'italic', fontWeight: 300, fontSize: 14, color: 'var(--ink-3)', marginTop: 6 }}>
+    Everything between these can move.
+  </div>
+);
+
+/** The chevron on the quiet rows; turns with aria-expanded (.quiet-chev in globals.css). */
+const Chev = () => (
+  <svg className="quiet-chev" width="12" height="8" viewBox="0 0 12 8" aria-hidden style={{ flex: 'none' }}>
+    <path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+  </svg>
+);
+
+/**
+ * A fold the reader can override: null while it follows the clock, then
+ * whatever they last chose, kept for the session so it never reopens (or
+ * closes) by itself after a tap.
+ */
+function useManualFold(key: string): [boolean | null, (v: boolean) => void] {
+  const k = `koji:fold:${key}`;
+  const [v, setV] = useState<boolean | null>(null);
+  useEffect(() => {
+    try { const s = sessionStorage.getItem(k); setV(s == null ? null : s === '1'); } catch { /* private mode */ }
+  }, [k]);
+  const set = useCallback((nv: boolean) => {
+    setV(nv);
+    try { sessionStorage.setItem(k, nv ? '1' : '0'); } catch { /* private mode */ }
+  }, [k]);
+  return [v, set];
+}
+
+/**
+ * The day's fixed points. Off today, or before anything has passed, the list
+ * as it always was. Once some are behind, those fold under one row at the
+ * foot ("2 earlier: 7:32 train, 9:22 ferry", expands in place) and the
+ * heading says "Still ahead today". `only` = 'ahead' draws just the ones
+ * still ahead (the evening, above tomorrow's card); 'past' just the finished
+ * ones (inside "Today · all done").
+ */
+function FixedToday({ points, past = [], only, dayId }: { points: FixedPoint[]; past?: FixedPoint[]; only?: 'ahead' | 'past'; dayId: number }) {
+  const [open, setOpen] = useManualFold(`earlier:${dayId}`);
+  if (only === 'ahead') {
+    if (!points.length) return null;
+    return (
+      <div style={fixedBox}>
+        <FixedHead title="Still ahead today" count={points.length} />
+        {points.map((p, i) => <FixedRow key={p.f.id} p={p} line={i < points.length - 1} />)}
+      </div>
+    );
+  }
+  if (only === 'past') {
+    if (!past.length) return null;
+    return (
+      <div style={fixedBox}>
+        <FixedHead title="Earlier today" count={past.length} />
+        {past.map((p, i) => <FixedRow key={p.f.id} p={p} line={i < past.length - 1} faded />)}
+      </div>
+    );
+  }
+  const all = [...past, ...points].sort((a, b) => a.at - b.at || a.f.sort_order - b.f.sort_order);
+  if (!all.length) return null;
+  if (!past.length) {
+    // Nothing behind yet: the list as it always was.
+    return (
+      <div style={fixedBox}>
+        <FixedHead title="Fixed today" count={all.length} />
+        {all.map((p, i) => <FixedRow key={p.f.id} p={p} line={i < all.length - 1} />)}
+        {canMove}
+      </div>
+    );
+  }
+  const expanded = open === true;
+  const names = past.slice(0, 3).map(shortPoint).join(', ') + (past.length > 3 ? ', …' : '');
+  // With everything behind, the heading stays "Fixed today" over the fold.
+  const still = points.length > 0 && !expanded;
+  return (
+    <div style={fixedBox}>
+      <FixedHead title={still ? 'Still ahead today' : 'Fixed today'} count={still ? points.length : all.length} />
+      {points.map((p, i) => <FixedRow key={p.f.id} p={p} line={i < points.length - 1} />)}
+      {points.length > 0 && canMove}
+      {expanded && (
+        <div id={`earlier-${dayId}`} style={{ borderTop: '1px solid var(--border)', marginTop: 8, paddingTop: 2 }}>
+          {past.map((p, i) => <FixedRow key={p.f.id} p={p} line={i < past.length - 1} faded />)}
+        </div>
+      )}
+      <button type="button" className="quiet-earlier" aria-expanded={expanded} aria-controls={`earlier-${dayId}`} onClick={() => setOpen(!expanded)}>
+        <span style={{ minWidth: 0, textWrap: 'pretty' }}>{tieLabel(`${past.length} earlier: ${names}`)}</span>
+        <Chev />
+      </button>
+    </div>
+  );
+}
+
+/** A one-line row that folds what's under it: "Morning  Out at 7:00 · alarm 6:00". */
+function QuietRow({ expanded, onToggle, controls, children }: { expanded: boolean; onToggle: () => void; controls: string; children: React.ReactNode }) {
+  return (
+    <button type="button" className="quiet-row" aria-expanded={expanded} aria-controls={controls} onClick={onToggle}>
+      {children}
+      <Chev />
+    </button>
+  );
+}
+
+const big2 = (min: number) => { const [t, ap] = clockParts(min); return <span className="num">{t}<small style={{ fontSize: 16 }}>{ap}</small></span>; };
+
+/** "Sat, Feb 13 - Nathan's birthday…" → headline + subtitle (as parseDayLabel in TripView). */
+function splitLabel(label: string): { headline: string; subtitle: string | null } {
+  const [h, ...rest] = label.split(/\s+[-–—]\s+/);
+  return { headline: h.trim(), subtitle: rest.join(' · ').trim() || null };
+}
+
+/** Tomorrow at a glance: in the next day's colour, at the top of today's section. */
+function TomorrowCard({ t, onSee }: { t: Tomorrow; onSee: () => void }) {
+  const { headline, subtitle } = splitLabel(t.day.label);
+  const c = t.accent;
+  const dash = `color-mix(in srgb, ${c} 35%, var(--border-mid))`;
+  const bigNum: React.CSSProperties = { fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 32, lineHeight: 1.05, marginTop: 2, letterSpacing: '-0.01em' };
+  return (
+    <section aria-label="Tomorrow" style={{
+      marginTop: 10, position: 'relative', overflow: 'hidden', borderRadius: 16, padding: '12px 14px 0 19px',
+      background: `color-mix(in srgb, ${c} 10%, var(--surface))`, border: `1px solid color-mix(in srgb, ${c} 30%, var(--border))`,
+    }}>
+      <span aria-hidden style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 5, background: c }} />
+      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, letterSpacing: '0.14em', textTransform: 'uppercase', color: c }}>Tomorrow</div>
+      <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 20, lineHeight: 1.15, margin: '3px 0 2px', color: 'var(--ink)' }}>{headline}</h3>
+      {subtitle && (
+        <div style={{ fontFamily: 'var(--font-serif)', fontStyle: 'italic', fontWeight: 300, fontSize: 14.5, lineHeight: 1.35, color: 'var(--ink-2)', textWrap: 'balance' }}>{tieLabel(subtitle)}</div>
+      )}
+      {t.out && (
+        <div className="tmr-pair" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', margin: '12px 0 4px', borderTop: `1px dashed ${dash}`, borderBottom: `1px dashed ${dash}` }}>
+          <div style={{ padding: '9px 0' }}>
+            <div style={{ ...lab, color: 'var(--ink-3)' }}>Alarm</div>
+            <div style={bigNum}>{big2(t.out.alarm)}</div>
+          </div>
+          <div className="tmr-pair-r" style={{ padding: '9px 0 9px 14px', borderLeft: `1.5px dashed ${dash}` }}>
+            <div style={{ ...lab, color: 'var(--ink-3)' }}>Out the door</div>
+            <div style={bigNum}>{big2(t.out.shown)}</div>
+          </div>
+        </div>
+      )}
+      {t.out?.note && <p style={{ fontSize: 13.5, lineHeight: 1.4, color: 'var(--ink-2)', margin: '8px 0 6px', textWrap: 'pretty' }}>{tieLabel(t.out.note, 24)}</p>}
+      {t.keys.length > 0 && (
+        <ul style={{ listStyle: 'none', margin: t.out ? 0 : '10px 0 0', padding: 0 }}>
+          {t.keys.map(k => (
+            <li key={`${k.stopId}-${k.at}`} style={{ display: 'grid', gridTemplateColumns: '62px minmax(0, 1fr)', gap: '0 10px', padding: '5px 0', fontSize: 14, lineHeight: 1.35 }}>
+              <b className="num" style={{ fontFamily: 'var(--font-mono)', fontWeight: 600, fontSize: 13, whiteSpace: 'nowrap', paddingTop: 1 }}>{fullClock(k.at)}</b>
+              <span style={{ minWidth: 0, textWrap: 'pretty' }}>{tieLabel(k.text)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <a href={`#day-${t.index}`} className="tap" onClick={e => { e.preventDefault(); onSee(); }} style={{
+        display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: 44, marginTop: 4,
+        borderTop: `1px solid color-mix(in srgb, ${c} 22%, transparent)`,
+        fontSize: 14, fontWeight: 600, color: `color-mix(in srgb, ${c} 75%, var(--ink))`, textDecoration: 'none',
+      }}>
+        See tomorrow <span aria-hidden>→</span>
+      </a>
+    </section>
+  );
+}
+
+/**
+ * Under a day's header: the out-the-door block and the fixed list. Today,
+ * they follow the clock (lib/dayFold.ts):
+ *   - after the first departure, out the door folds to "Morning  Out at 7:00 ·
+ *     alarm 6:00", and fixed times behind fold under "N earlier";
+ *   - once tomorrow is due, anything still ahead tonight stays on top, then
+ *     tomorrow's card, then "Today, Fri, Feb 12 · all done" holding the rest.
+ * A tap on either fold is kept for the session (useManualFold).
+ */
+export function DayDeadlines({ day, stops, nowMin = null, tomorrow = null, onSeeTomorrow }: {
+  day: Day; stops: Stop[]; nowMin?: number | null; tomorrow?: Tomorrow | null; onSeeTomorrow?: () => void;
+}) {
   const { on } = useDeadlines();
+  const [morningOpen, setMorningOpen] = useManualFold(`morning:${day.id}`);
+  const [todayOpen, setTodayOpen] = useManualFold(`today:${day.id}`);
   if (!on) return null;
-  return <><OutDoor day={day} stops={stops} /><FixedToday stops={stops} /></>;
+  if (nowMin == null) return <><OutDoor day={day} stops={stops} /><FixedToday points={fixedOfDay(stops)} dayId={day.id} /></>;
+
+  const out = outTimes(day);
+  const { ahead, past } = splitPoints(stops, nowMin);
+  const dep = firstDeparture(day, fixedOfDay(stops));
+  const morningGone = !!out && dep != null && nowMin > dep;
+
+  if (tomorrow && tomorrowDue(stops, nowMin)) {
+    const open = todayOpen === true;
+    const { headline } = splitLabel(day.label);
+    const state = ahead.length ? (past.length ? `${past.length} done` : 'earlier') : 'all done';
+    return (
+      <>
+        <FixedToday points={ahead} only="ahead" dayId={day.id} />
+        <TomorrowCard t={tomorrow} onSee={onSeeTomorrow ?? (() => {})} />
+        {(!!out || past.length > 0) && (
+          <div style={{ marginTop: 10 }}>
+            <QuietRow expanded={open} onToggle={() => setTodayOpen(!open)} controls={`today-${day.id}`}>
+              <span style={{ minWidth: 0 }}>Today, <b className="quiet-b">{headline}</b></span>
+              <span style={{ flex: 1 }} />
+              <span style={{ whiteSpace: 'nowrap' }}>{state}</span>
+            </QuietRow>
+            {open && (
+              <div id={`today-${day.id}`}>
+                <OutDoor day={day} stops={stops} />
+                <FixedToday points={ahead} past={past} only="past" dayId={day.id} />
+              </div>
+            )}
+          </div>
+        )}
+      </>
+    );
+  }
+
+  const morningShown = morningOpen ?? !morningGone;
+  return (
+    <>
+      {out && (morningGone || morningOpen != null) ? (
+        <div style={{ marginTop: 10 }}>
+          <QuietRow expanded={morningShown} onToggle={() => setMorningOpen(!morningShown)} controls={`morning-${day.id}`}>
+            <span style={{ ...lab, color: 'var(--ink-3)', flex: 'none' }}>Morning</span>
+            <span style={{ minWidth: 0 }}>Out at <b className="quiet-b">{shortClock(out.shown)}</b> · alarm <b className="quiet-b">{shortClock(out.alarm)}</b></span>
+            <span style={{ flex: 1 }} />
+          </QuietRow>
+          {morningShown && <div id={`morning-${day.id}`}><OutDoor day={day} stops={stops} /></div>}
+        </div>
+      ) : <OutDoor day={day} stops={stops} />}
+      <FixedToday points={ahead} past={past} dayId={day.id} />
+    </>
+  );
 }
 
 /** "If you miss it", from miss_md. Hollow (no wash) for a soft point. */

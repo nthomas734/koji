@@ -910,3 +910,28 @@ input, textarea, select {
 .legs-leg.next { background: color-mix(in srgb, var(--j-accent) 26%, transparent); border-radius: 10px; margin: 2px -8px; padding: 7px 8px; }
 .legs-leg.next .legs-r { color: var(--ink); font-weight: 600; }
 .legs-chg { margin: 0 0 0 45px; padding: 1px 0 3px 22px; border-left: 1.5px dotted color-mix(in srgb, var(--j-accent) 55%, transparent); font-size: 12.5px; line-height: 1.4; color: var(--j-accent); }
+
+/* Today following the clock (Deadlines.tsx + lib/dayFold.ts, 2026-12-13,
+   mockup koji-time-aware-2026-12-13.html .quiet / .earlier / .tmr). */
+.quiet-row {
+  width: 100%; display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap;
+  min-height: 44px; padding: 6px 14px; margin: 0;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  font: 500 13.5px/1.35 var(--font-sans); color: var(--ink-3); cursor: pointer; text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.quiet-row .quiet-b { font: 600 13px var(--font-mono); color: var(--ink-2); white-space: nowrap; }
+.quiet-earlier {
+  width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  min-height: 44px; margin-top: 8px; padding: 4px 0 0; border: 0; border-top: 1px solid var(--border);
+  background: none; font: 500 13px/1.35 var(--font-sans); color: var(--ink-3); cursor: pointer; text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.quiet-row:focus-visible, .quiet-earlier:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.quiet-row[aria-expanded="true"] .quiet-chev, .quiet-earlier[aria-expanded="true"] .quiet-chev { transform: rotate(180deg); }
+@media (prefers-reduced-motion: no-preference) { .quiet-chev { transition: transform 0.2s; } }
+/* Under 260px (200% zoom) tomorrow's alarm and out-the-door stack. */
+@media (max-width: 259px) {
+  .tmr-pair { grid-template-columns: 1fr !important; }
+  .tmr-pair-r { border-left: 0 !important; padding-left: 0 !important; border-top: 1.5px dashed var(--border-mid); }
+}
