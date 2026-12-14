@@ -27,7 +27,7 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MlMap, GeoJSONSource, Marker, StyleSpecification, ExpressionSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { KIND_EMOJI, count, num, wash, type PlaceRow, type PlacesData } from '@/lib/japan';
+import { KIND_EMOJI, count, num, tie, wash, type PlaceRow, type PlacesData } from '@/lib/japan';
 import type { PlacesPick } from '@/content/japan';
 import { lockPage, unlockPage } from '@/components/useSheetDismiss';
 
@@ -90,6 +90,16 @@ const LABEL_FIX: Record<string, string> = {
   'Higashi Chaya District': 'Higashi Chaya',
   'Nipponbashi Denden Town': 'Den Den Town',
 };
+// A place name keeps its last two words together (tie(), lib/japan; an
+// inline block in japan.css) so a row never ends on one word ("… Design /
+// Café"). tie() counts characters, but kana and kanji set about twice as
+// wide as Latin letters: they count double here, so a long Japanese word
+// isn't pulled down a line on its own ("Cafe クーラーバースポーツカフェ").
+const WIDE = /[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/g;
+function tieName(name: string) {
+  const pair = name.trim().split(/\s+/).slice(-2).join(' ');
+  return pair.replace(WIDE, 'xx').length > 18 ? name : tie(name);
+}
 function spotLabel(name: string, city: string) {
   if (LABEL_FIX[name]) return LABEL_FIX[name];
   let l = name.replace(/ (Station|Sta\.)$/, '');
@@ -397,7 +407,7 @@ const PlaceItem = memo(function PlaceItem({ x, sel, mode, city, color, bg, onOpe
     <li data-i={x.i} className={sel ? 'sel' : undefined}>
       <button type="button" className="row" aria-haspopup="dialog" onClick={() => onOpen(x.i)}>
         <span className="bd" style={{ '--c': color, background: bg } as React.CSSProperties} aria-hidden="true">{emo(r)}</span>
-        <span className="nm">{r[8] ? <span className="st" aria-label="One of our favorites">★ </span> : null}{r[0]}</span>
+        <span className="nm">{r[8] ? <span className="st" aria-label="One of our favorites">★ </span> : null}{tieName(r[0])}</span>
         {pill && <span className="walk">{pill}</span>}
         <span className="kd">{r[5]}{mode === 'walk' && r[7] !== city && r[7] !== 'Elsewhere' ? ` · ${r[7]}` : ''}</span>
         {r[6] && <span className="nt">{r[6]}</span>}
@@ -1151,7 +1161,7 @@ export function PlacesApp({ picks: pickDefs, copy, src = '/japan/places.json' }:
           <div className="top">
             {badge(emo(cardRow), cardRow[4])}
             <div className="tx">
-              <h3>{cardRow[8] ? <span className="st" aria-label="One of our favorites">★ </span> : null}{cardRow[0]}</h3>
+              <h3>{cardRow[8] ? <span className="st" aria-label="One of our favorites">★ </span> : null}{tieName(cardRow[0])}</h3>
               <div className="meta">{cardRow[5]} · {where}</div>
             </div>
             <button type="button" className="x" aria-label="Close" onClick={() => setCard(-1)}>×</button>

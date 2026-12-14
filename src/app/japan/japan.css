@@ -423,8 +423,10 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 .jp-root .from2 select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; -webkit-appearance: none; appearance: none; }
 .jp-root .from2 .citysel:focus-within { outline: 2px solid var(--indigo-h); outline-offset: 2px; }
 .jp-root .spots { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
-/* A long name takes two lines (then an ellipsis) rather than one cut line. */
-.jp-root .spots button { min-width: 0; font: inherit; font-weight: 600; font-size: 14px; line-height: 1.25; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px; text-align: left; overflow-wrap: break-word; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; cursor: pointer; }
+/* A long name wraps onto as many lines as it needs, never clipped ("Kurashiki
+   Bikan Historical Quarter" takes three at 320px); the grid row grows and
+   both buttons in it stretch to the same height. */
+.jp-root .spots button { min-width: 0; font: inherit; font-weight: 600; font-size: 14px; line-height: 1.25; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px; text-align: left; overflow-wrap: break-word; text-wrap: balance; cursor: pointer; }
 .jp-root .spots button.on { background: var(--ink); border-color: var(--ink); color: var(--white); }
 .jp-root .spots button.more { color: var(--green-ink); font-weight: 700; background: transparent; border-style: dashed; border-color: var(--border-mid); }
 .jp-root .lh { margin: 16px 0 2px; font-family: var(--serif); font-weight: 500; font-size: 19px; line-height: 1.25; color: var(--ink); text-wrap: balance; }
@@ -436,6 +438,11 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 .jp-root .plist .row:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .jp-root .plist .nm { font-weight: 700; font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
 .jp-root .plist .nm .st { color: var(--fav); }
+/* A place name's last two words (tie()) move to the next line together, but
+   as an inline block, not nowrap: beside a pill at 320px the name column is
+   about 135px, and a pair wider than that wraps inside its box instead of
+   running past the row's edge. */
+.jp-root .plist .nm .tie, .jp-root .pcard h3 .tie { display: inline-block; white-space: normal; }
 .jp-root .plist .kd { grid-column: 2; font-size: 12.5px; color: var(--ink-3); }
 .jp-root .plist .nt { grid-column: 2 / -1; font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
 .jp-root .plist .walk { grid-column: 3; grid-row: 1; font-size: 12px; font-weight: 700; color: var(--green-ink); background: var(--green-wash); border-radius: 12px; padding: 3px 8px; white-space: nowrap; }
