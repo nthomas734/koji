@@ -764,9 +764,13 @@ Mom's 70th's "London / Lancaster Gate" and "London / Great Scotland Yard",
 Rome's "The Hoxton", Japan 2026's Tokyo and Osaka hotels. None when the
 same-place stays share a hotel (China's two Hong Kong Hyatt stays). With a
 qualifier in the strip, tiles are flex columns with the nights line at the
-foot (one baseline per row); the line is sized like the name (`.stay-q`,
-`--qw`), about 9-10px at 320px, so it is never cut. Strips with no
-qualifier keep the plain grid.
+foot (one baseline per row, tiles taller where needed). The line is a fixed
+12px (`.stay-q`), wrapping at spaces with `text-wrap: balance`; a name of
+three words or more keeps its last two in an inline-block (`.stay-q-pair`)
+that moves whole when it fits and wraps inside when it doesn't ("Great /
+Scotland Yard" at 393, "Great / Scotland / Yard" at 320). A word wider than
+the tile breaks only as a last resort (`overflow-wrap: anywhere`: Japan
+2026's "Takadanobaba" at 320). Strips with no qualifier keep the plain grid.
 
 **Nothing above the itinerary may pop in** (2026-11-15). The weather pill and
 the alerts note are only known after the page runs, and used to push the

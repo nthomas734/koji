@@ -9,7 +9,7 @@
 // A trip with no stays renders none of the first two, exactly as before.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import type { Stay, Stop } from '@/lib/supabase';
 import { appleSearchUrl, mapsSearchUrl } from '@/lib/maps';
 import type { Dress } from '@/lib/maps';
@@ -71,14 +71,15 @@ export function stayQualifier(stay: Stay, stays: Stay[]): string | null {
   return q;
 }
 
-/** "Great Scotland\u00a0Yard": with three words or more, the last two are
- *  joined (when short, 14 characters at most) so a wrap never leaves one
- *  alone ("Great / Scotland Yard"). Two words ("Lancaster Gate") may wrap
- *  between them in a narrow tile. */
-function tieLast(q: string): string {
+/** "Great / Scotland Yard": with three words or more, the last two go in an
+ *  inline-block, so they move to the next line together when they fit the
+ *  tile and wrap between them when they don't (globals.css .stay-q-pair).
+ *  Two words ("Lancaster Gate") wrap freely. */
+function tieLast(q: string): ReactNode {
   const t = q.trim();
-  const pair = t.match(/\S+\s+\S+$/)?.[0];
-  return t.split(/\s+/).length > 2 && pair && pair.length <= 14 ? t.replace(/\s+(?=\S+$)/, '\u00a0') : t;
+  const m = /^(.*\S)\s+(\S+\s+\S+)$/.exec(t);
+  if (!m) return t;
+  return <>{m[1]} <span className="stay-q-pair">{m[2]}</span></>;
 }
 
 /** "London · Lancaster Gate" when another stay is also in London, else "London". */
@@ -102,13 +103,9 @@ export function StaysStrip({ stays, theme, onPick }: {
   // With a qualifier line some tiles run taller, so each tile is a column
   // with its nights line at the foot: one baseline across the row. A strip
   // with no repeated place keeps the plain grid it always had.
-  const quals = stays.map(s => stayQualifier(s, stays)).filter((q): q is string => !!q);
-  const qualified = quals.length > 0;
-  // The qualifier's widest unbreakable run (a word, or its tied last two
-  // words) sets its size, as --w does the name's, so nothing is cut at 320px.
-  const qw = longestWordEm(...quals.map(q => tieLast(q).replace(/\u00a0/g, 'i')));
+  const qualified = stays.some(s => stayQualifier(s, stays));
   return (
-    <nav aria-label="Where you sleep" className="stay-strip" style={{ ['--cols' as string]: cols, ['--cols-narrow' as string]: Math.min(cols, 2), ['--w' as string]: w, ...(qualified ? { ['--qw' as string]: qw } : null) }}>
+    <nav aria-label="Where you sleep" className="stay-strip" style={{ ['--cols' as string]: cols, ['--cols-narrow' as string]: Math.min(cols, 2), ['--w' as string]: w }}>
       {stays.map(s => (
         <button
           key={s.id}
@@ -134,7 +131,7 @@ export function StaysStrip({ stays, theme, onPick }: {
           {/* Two stays in one town: which one, under its name (the tile is too
               narrow for "London · Lancaster Gate" on one line). */}
           {stayQualifier(s, stays) && (
-            <span className="stay-q" style={{ fontFamily: 'var(--font-serif)', fontStyle: 'italic', lineHeight: 1.2, textWrap: 'balance' }}>
+            <span className="stay-q" style={{ fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}>
               {tieLast(stayQualifier(s, stays)!)}
             </span>
           )}
