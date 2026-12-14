@@ -59,13 +59,15 @@ export interface OutTimes {
   alarm: number;
   hard: boolean;
   note: string | null;
+  /** A working time (out_tentative): shown with "working time", no push, no alarm. */
+  tentative: boolean;
 }
 
 export function outTimes(day: Day): OutTimes | null {
   const real = parseClock(day.out_by ?? null);
   if (real == null) return null;
   const shown = real - CUSHION;
-  return { real, shown, alarm: wrap(shown - (day.ready_min ?? 60)), hard: !!day.out_hard, note: day.out_note?.trim() || null };
+  return { real, shown, alarm: wrap(shown - (day.ready_min ?? 60)), hard: !!day.out_hard, note: day.out_note?.trim() || null, tentative: !!day.out_tentative };
 }
 
 export interface FixedPoint {
@@ -197,7 +199,8 @@ export interface AlarmLine { min: number; label: string }
  */
 export function alarmLines(day: Day, _stops: Stop[]): AlarmLine[] {
   const out = outTimes(day);
-  return out ? [{ min: out.alarm, label: `Wake up · out the door ${shortClock(out.shown)}` }] : [];
+  // A working time (out_tentative) makes no alarm: nothing unconfirmed rings.
+  return out && !out.tentative ? [{ min: out.alarm, label: `Wake up · out the door ${shortClock(out.shown)}` }] : [];
 }
 
 /** Plain ASCII, so nothing is lost on the way into Shortcuts: `HH:mm label`.
@@ -244,11 +247,15 @@ export interface DeadlineAlert { key: string; at: { date: string; min: number; t
  *   - 15 minutes before the shown out time
  *   - for each fixed point with a leave time, hard or soft: 15 minutes before
  *     it and at it.
+ * Working times send nothing: no out-the-door pushes for a day with
+ * out_tentative, none for a fixed row with tentative (2026-12-13). The stop
+ * still drops its regex "Leave by" alert (lib/tripAlerts), so nothing
+ * unconfirmed pings a phone.
  */
 export function deadlineAlerts(day: Day, stops: Stop[], date: string, prevDate: string, prev: Day | null, tz: string, prevTz: string): DeadlineAlert[] {
   const out = outTimes(day);
   const alerts: DeadlineAlert[] = [];
-  if (out) {
+  if (out && !out.tentative) {
     const flewIn = !!prev && /\bfly(ing)? out\b/i.test(prev.label) && prevTz !== tz;
     if (!flewIn) {
       alerts.push({
@@ -266,7 +273,7 @@ export function deadlineAlerts(day: Day, stops: Stop[], date: string, prevDate: 
     });
   }
   for (const p of fixedOfDay(stops)) {
-    if (p.leave == null) continue;
+    if (p.leave == null || p.f.tentative) continue;
     const c = leaveCopy(p);
     alerts.push({ key: `fixed-${p.f.id}-15`, at: { date, min: p.leave - LEAD, tz }, title: c.soonTitle, body: c.soonBody, stopId: p.stop.id });
     alerts.push({ key: `fixed-${p.f.id}-0`, at: { date, min: p.leave, tz }, title: c.nowTitle, body: c.nowBody, stopId: p.stop.id });

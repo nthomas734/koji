@@ -16,7 +16,8 @@ export default async function BookingsPage() {
   const [{ data: trips }, { data: rows }, { data: outDays }] = await Promise.all([
     db.from('koji_trips').select('id, slug, title, subtitle, date_start, date_end, header_theme, tz').order('date_start', { nullsFirst: false }),
     db.from('koji_bookings').select('*').order('opens_on', { nullsFirst: false }).order('sort_order'),
-    db.from('koji_days').select('trip_id').not('out_by', 'is', null),
+    // Working times (out_tentative) make no alarms, so they don't count.
+    db.from('koji_days').select('trip_id').not('out_by', 'is', null).eq('out_tentative', false),
   ]);
 
   const h = await headers();

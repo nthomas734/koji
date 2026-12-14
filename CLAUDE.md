@@ -1655,3 +1655,22 @@ and rides in `getTripBySlug`'s nested select.
   today". A row on a journey with legs counts as ahead until its last arrival;
   a row at the current minute is still ahead. A tap on any fold is kept in
   sessionStorage (`koji:fold:<which>:<day id>`) and never undone by the clock.
+  While such a journey is under way (its row's time has gone, the last leg
+  hasn't arrived; `underway` in `lib/dayFold.ts`), the row's time turns ink
+  grey and a line over its label reads "In progress · arrives 9:42". Legs
+  only: a single-ride ticket's row folds under "N earlier" at departure, as
+  before.
+
+- **Working times** (2026-12-13, `sql/2026-12-13-koji-deadlines-tentative.sql`).
+  `koji_days.out_tentative` and `koji_fixed.tentative` (default false) mark a
+  time for a train or flight not ticketed yet (all of China 2027 today). It
+  shows and drives the page exactly as a booked one (Now card, tomorrow card,
+  quiet morning, "Fixed today"), with the words "working time" in small grey
+  sans: beside the out-the-door time, after the label in a "Fixed today" row,
+  under the out time on the tomorrow card, and in the ticket's "Don't miss"
+  band only when the leave line is 20 characters or fewer (`LEAVE_ROOM`;
+  longer ones wrap at 393px). It sends nothing: no `out-eve-*` / `out-*` push
+  for a tentative day, no `fixed-*` push for a tentative row, no alarm line,
+  no owner "set it" link, and /admin/bookings offers no alarms link for a trip
+  whose out times are all tentative. A stop with a tentative leave time still
+  drops its regex "Leave by" alert. Set them false once the ticket is bought.
