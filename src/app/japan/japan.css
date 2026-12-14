@@ -436,6 +436,11 @@ html:has(.jp-root .everything), .jp-root .everything { overscroll-behavior-x: no
 .jp-root .plist .row:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .jp-root .plist .nm { font-weight: 700; font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
 .jp-root .plist .nm .st { color: var(--fav); }
+/* A place name's last two words (tie()) move to the next line together, but
+   as an inline block, not nowrap: beside a pill at 320px the name column is
+   about 135px, and a pair wider than that wraps inside its box instead of
+   running past the row's edge. */
+.jp-root .plist .nm .tie, .jp-root .pcard h3 .tie { display: inline-block; white-space: normal; }
 .jp-root .plist .kd { grid-column: 2; font-size: 12.5px; color: var(--ink-3); }
 .jp-root .plist .nt { grid-column: 2 / -1; font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
 .jp-root .plist .walk { grid-column: 3; grid-row: 1; font-size: 12px; font-weight: 700; color: var(--green-ink); background: var(--green-wash); border-radius: 12px; padding: 3px 8px; white-space: nowrap; }
