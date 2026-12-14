@@ -177,6 +177,8 @@ export function planTripAlerts(trip: Trip, days: Day[], basePath = `/trips/${tri
     const fixedAlerts = deadlineAlerts(day, stops, date, dateFor(trip.date_start!, i - 1), prev, tz, prev?.tz || trip.tz || tz)
       .map(a => ({ key: a.key, at: zonedMs(a.at.date, a.at.min, a.at.tz), title: clip(a.title, 60), body: clip(a.body, 178), url: a.stopId ? `${basePath}#stop-${a.stopId}` : url }));
     out.push(...fixedAlerts);
+    // Tentative rows count here too: a working leave time sends no push of its
+    // own, and the body's "Leave by" sentence stays quiet as well.
     const fixedLeave = new Set(stops.filter(s => s.fixed?.some(f => parseClock(f.leave_by) != null)).map(s => s.id));
     const nearDeadline = (ms: number) => fixedAlerts.some(a => Math.abs(a.at - ms) <= 20 * 60_000);
 

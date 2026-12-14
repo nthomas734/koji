@@ -14,6 +14,7 @@
 // alarms feed keep reading lib/deadlines.ts as they did.
 import type { Day, Stop } from './supabase';
 import { type FixedPoint, type OutTimes, chipLabel, fixedOfDay, outTimes, shortClock } from './deadlines';
+import { legsOf } from './legs';
 import { parseClock } from './tripAlerts';
 
 /** Tomorrow takes the top of the page from this time (minutes after midnight). */
@@ -54,6 +55,21 @@ export function splitPoints(stops: Stop[], nowMin: number): { ahead: FixedPoint[
   const ahead: FixedPoint[] = [], past: FixedPoint[] = [];
   for (const p of fixedOfDay(stops)) (p.at >= nowMin ? ahead : past).push(p);
   return { ahead, past };
+}
+
+/**
+ * A fixed point whose journey is under way: it has legs, its own time has
+ * gone, and the last leg hasn't arrived. "Still ahead today" keeps such a
+ * row (splitPoints) and labels it "In progress" with the arrival, so a past
+ * departure doesn't read as something still owed. Legs only: a single-ride
+ * ticket's row has already folded under "N earlier" at its departure.
+ */
+export function underway(p: FixedPoint, nowMin: number): { arrives: number } | null {
+  if (p.at >= nowMin || unadded(p.stop)) return null;
+  const legs = legsOf(p.stop);
+  if (!legs) return null;
+  const start = legs[0].depMin, end = legs[legs.length - 1].arrMin;
+  return nowMin >= start && nowMin < end ? { arrives: end } : null;
 }
 
 /** Is it time for tomorrow's card? From 8pm, or once the day's last planned

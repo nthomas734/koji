@@ -110,6 +110,10 @@ export interface Day {
   out_note?:      string | null;
   out_hard?:      boolean | null;
   ready_min?:     number | null;
+  /** The out time is a working time, nothing ticketed yet
+   *  (sql/2026-12-13-koji-deadlines-tentative.sql): it still shows and drives
+   *  the page, with a quiet "working time", but sends no push and no alarm. */
+  out_tentative?: boolean | null;
   stops?:         Stop[];
 }
 
@@ -231,6 +235,8 @@ export interface Fixed {
   /** "If you miss it" box. */
   miss_md:    string | null;
   sort_order: number;
+  /** A working time, not booked yet: shown with "working time", no pushes. */
+  tentative?: boolean | null;
 }
 
 export type HopMode = 'train' | 'metro' | 'bus' | 'taxi' | 'car' | 'walk' | 'boat';
