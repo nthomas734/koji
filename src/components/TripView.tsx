@@ -40,6 +40,7 @@ import { JourneyTicket, SunriseMark, arrivesNextMorning, isJourney } from '@/com
 import { TravelStub, isStub } from '@/components/TravelStub';
 import { DayDeadlines, DeadlineCard, DeadlinesProvider, FixedFoot, useDeadlines } from '@/components/Deadlines';
 import { deadlineNow, isRed } from '@/lib/deadlines';
+import { legNow, type LegNow } from '@/lib/legs';
 import { SayChip, hasPhrase } from '@/components/SayIt';
 import { DeskButtons, DeskCardsProvider } from '@/components/DeskCard';
 import type { DeskCard } from '@/lib/stopPrep';
@@ -939,8 +940,10 @@ function stopDirections(stop: Stop, apple: boolean): string | null {
     : `https://www.google.com/maps/dir/?api=1&destination=${dirQuery}&travelmode=transit`;
 }
 
-function StopRow({ stop, stamp, footer, accent, tz, dress = null, dawn = false, checkIn = null }: {
+function StopRow({ stop, stamp, footer, accent, tz, dress = null, dawn = false, checkIn = null, leg = null }: {
   stop: Stop; stamp?: React.ReactNode; footer?: React.ReactNode; accent?: string; tz?: string | null;
+  /** Today, inside this journey's legs: the dropdown names the next leg. */
+  leg?: LegNow | null;
   /** This stop is its stay's check-in: the night-band card (CheckIn.tsx). */
   checkIn?: CheckIn | null;
   /** The first stop after a night train: a small sunrise before its time. */
@@ -950,7 +953,7 @@ function StopRow({ stop, stamp, footer, accent, tz, dress = null, dawn = false, 
 }) {
   // Trains you have to be on and flights get the ticket, in the day's colour.
   if (accent && !(stop.is_optional && !stop.added) && isJourney(stop)) {
-    return <JourneyTicket stop={stop} accent={accent} tz={tz} dress={dress} stamp={stamp} footer={footer} />;
+    return <JourneyTicket stop={stop} accent={accent} tz={tz} dress={dress} stamp={stamp} footer={footer} legNow={leg} />;
   }
   // Short hops that opt in (hop_mode) are a stub, the ticket's torn-off end;
   // one with a phrase stays a card so the Say it chip keeps its place.
@@ -1252,7 +1255,12 @@ function DayBlock({
   // Deadlines (lib/deadlines.ts): today only, never on a trip that is over.
   const deadlinesOn = useDeadlines().on;
   const dl = deadlinesOn && nowMin != null ? deadlineNow(day, list, nowMin) : null;
-  const nowStop = dl?.kind === 'next-fixed' ? dl.p.stop : now?.nextStop;
+  // Inside a journey with legs (lib/legs.ts), the next leg is what's next,
+  // not the next stop; a red deadline card still wins. After the last
+  // arrival it's null and the itinerary takes over again.
+  const ln = nowMin != null ? legNow(list, nowMin) : null;
+  const legCard = ln && !isRed(dl) ? ln : null;
+  const nowStop = legCard ? legCard.stop : dl?.kind === 'next-fixed' ? dl.p.stop : now?.nextStop;
   const apple = useAppleMaps();
   const accent = isToday ? 'var(--brass)' : stay ? stayTone(stay, null) : themeInk(themeColor, true);
   // Folded while its header is pinned, or on its way out under the next day's
@@ -1517,8 +1525,8 @@ function DayBlock({
         </div>
       </div>
       <div style={{ padding: '0 12px' }}>
-        {nowStop && now?.minutesToNext != null && nowMin != null ? (
-          <NowCard stop={nowStop} minutes={now.minutesToNext} nowMin={nowMin} deadline={dl}
+        {nowStop && nowMin != null && (legCard || now?.minutesToNext != null) ? (
+          <NowCard stop={nowStop} minutes={legCard ? legCard.minutes : now!.minutesToNext!} nowMin={nowMin} deadline={dl} leg={legCard}
             dirHref={stopDirections(nowStop, apple)} ticket={isJourney(nowStop)} />
         ) : isRed(dl) && <DeadlineCard state={dl!} />}
         <DayDeadlines day={day} stops={list} />
@@ -1535,10 +1543,11 @@ function DayBlock({
           // Today: timed stops behind the one under way fold to a line (tap to
           // open); untimed ones there just go quiet. A rule marks now.
           const past = !!now && k < now.current;
-          const row = <StopRow stop={stop} accent={accent} tz={day.tz} dress={stopDress} dawn={stop.id === dawnId} stamp={stampFor?.(stop)} footer={footerFor?.(stop)} checkIn={stop.id === checkInId ? checkIn : null} />;
+          const row = <StopRow stop={stop} accent={accent} tz={day.tz} dress={stopDress} dawn={stop.id === dawnId} stamp={stampFor?.(stop)} footer={footerFor?.(stop)} checkIn={stop.id === checkInId ? checkIn : null} leg={ln?.stop.id === stop.id ? ln : null} />;
           return (
             <Fragment key={stop.id}>
-              {now && nowMin != null && k === now.next && <NowRule nowMin={nowMin} accent={accent} />}
+              {/* Inside a journey's legs, now is on its ticket, not after it. */}
+              {now && nowMin != null && (ln ? ln.stop.id === stop.id : k === now.next) && <NowRule nowMin={nowMin} accent={accent} />}
               {past && clockMin(stop.time_label) != null
                 ? <FoldedStop stop={stop}>{row}</FoldedStop>
                 : <div style={past ? { opacity: 0.5 } : undefined}>{row}</div>}

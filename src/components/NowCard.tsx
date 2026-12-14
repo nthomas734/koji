@@ -8,6 +8,7 @@ import { useSavedCopy, fmtSaved } from '@/lib/saveTrip';
 import { WhoChip } from './WhoChip';
 import { type DeadlineNow, fullClock, shortClock } from '@/lib/deadlines';
 import { DeadlineCard } from './Deadlines';
+import { legClock, type LegNow } from '@/lib/legs';
 
 // Top of today: the next timed stop, how long until it, and what to do about it
 // (the stop's lock-screen alert text when it has one). Ink on the parchment page
@@ -21,21 +22,32 @@ import { DeadlineCard } from './Deadlines';
 // cinnabar instead (DeadlineCard). Before the out time its leave line reads
 // "Out the door 7:00am"; with a fixed leave time within two hours it shows
 // that point ("Next fixed · in 1 h 20", "Leave Honmura by 4:30").
-export function NowCard({ stop, minutes, nowMin, dirHref, ticket, deadline = null }: {
+//
+// Legs (2026-12-13, lib/legs.ts): inside a journey with legs, the card names
+// the next leg instead of the next stop ("8:09 to Chayamachi", "Platform 8"),
+// or the walk to it ("Walk to Uno Port for the 9:22 ferry"); riding the last
+// leg it gives the arrival. A red deadline card still wins.
+export function NowCard({ stop, minutes, nowMin, dirHref, ticket, deadline = null, leg = null }: {
   stop: Stop; minutes: number; nowMin: number; dirHref: string | null; ticket: boolean;
   deadline?: DeadlineNow | null;
+  leg?: LegNow | null;
 }) {
   const { online, savedAt } = useSavedCopy();
   if (deadline && deadline.kind !== 'out-before' && deadline.kind !== 'next-fixed') return <DeadlineCard state={deadline} />;
-  const fixed = deadline?.kind === 'next-fixed' ? deadline.p : null;
-  const note = !fixed && stop.alert_md ? renderMd(stop.alert_md) : '';
+  const l = leg ? leg.legs[leg.index] : null;
+  const fixed = !leg && deadline?.kind === 'next-fixed' ? deadline.p : null;
+  const note = !fixed && !leg && stop.alert_md ? renderMd(stop.alert_md) : '';
   const leave = fixed ? fixed.leave : leaveBy(stop);
   const showLeave = leave != null && leave >= nowMin;
-  const leaveText = deadline?.kind === 'out-before' ? `Out the door ${fullClock(deadline.shown)}`
+  const platform = l?.platform?.toString().trim();
+  const leaveText = leg && l ? (leg.riding ? '' : leg.transfer ?? (platform ? `Platform ${platform}` : ''))
+    : deadline?.kind === 'out-before' ? `Out the door ${fullClock(deadline.shown)}`
     : fixed ? `Leave${fixed.f.leave_from ? ` ${fixed.f.leave_from}` : ''} by ${shortClock(fixed.leave!)}`
     : showLeave ? `Leave by ${fmtClock(leave!)}` : '';
-  const head = fixed ? 'Next fixed' : 'Next';
-  const countdown = deadline?.kind === 'next-fixed' ? deadline.minutes : minutes;
+  const head = leg?.riding ? 'Arrives' : fixed ? 'Next fixed' : 'Next';
+  const countdown = leg ? leg.minutes : deadline?.kind === 'next-fixed' ? deadline.minutes : minutes;
+  const time = leg && l ? legClock(leg.riding ? l.arrMin : l.depMin) : fixed ? fixed.f.at : stop.time_label;
+  const title = leg && l ? (leg.riding ? l.label : `to ${l.to || l.label}`) : fixed ? fixed.f.label : stop.title;
   const pill = (primary: boolean): React.CSSProperties => ({
     display: 'inline-block', fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '0.06em',
     padding: '6px 12px', borderRadius: 999, textDecoration: 'none', lineHeight: 1.2,
@@ -53,8 +65,8 @@ export function NowCard({ stop, minutes, nowMin, dirHref, ticket, deadline = nul
         <WhoChip who={stop.who} color="rgba(245,240,232,.62)" />
       </div>
       <a href={`#stop-${stop.id}`} className="tap" style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 6, color: 'inherit', textDecoration: 'none' }}>
-        <span className="num" style={{ fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 600 }}>{fixed ? fixed.f.at : stop.time_label}</span>
-        <span style={{ fontSize: 17, fontWeight: 600, lineHeight: 1.3 }}>{fixed ? fixed.f.label : stop.title}</span>
+        <span className="num" style={{ fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 600 }}>{time}</span>
+        <span style={{ fontSize: 17, fontWeight: 600, lineHeight: 1.3 }}>{title}</span>
       </a>
       {leaveText && (
         <div className="num" style={{ marginTop: 3, fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 600, letterSpacing: '0.04em', color: '#F0997B' }}>
