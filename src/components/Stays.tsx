@@ -46,6 +46,25 @@ function shortDate(iso: string): string {
   return new Date(iso + 'T00:00').toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' }).toLowerCase();
 }
 
+/** A stay's `area` ("Lancaster Gate", "Ebisu") when it is needed to tell it
+ *  apart: its place repeats in the strip, every stay of that place has an
+ *  area, and those areas aren't all the same. Otherwise null (Osaka, Rome and
+ *  Hong Kong have none set on purpose). */
+export function stayQualifier(stay: Stay, stays: Stay[]): string | null {
+  const same = stays.filter(o => o.place === stay.place);
+  if (same.length < 2) return null;
+  const areas = same.map(o => o.area?.trim() ?? '');
+  if (areas.some(a => !a)) return null;
+  if (new Set(areas.map(a => a.toLowerCase())).size < 2) return null;
+  return stay.area!.trim();
+}
+
+/** "London · Lancaster Gate" when another stay is also in London, else "London". */
+export function stayLabel(stay: Stay, stays: Stay[]): string {
+  const q = stayQualifier(stay, stays);
+  return q ? `${stay.place} · ${q}` : stay.place;
+}
+
 // ── STRIP ───────────────────────────────────────────────────────────────────
 export function StaysStrip({ stays, theme, onPick }: {
   stays: Stay[];
@@ -58,6 +77,10 @@ export function StaysStrip({ stays, theme, onPick }: {
   // .stay-name). Narrower than 300px the strip drops to two columns, and to
   // one under 260px (200% zoom).
   const w = longestWordEm(...stays.map(s => s.place));
+  // With a qualifier line some tiles run taller, so each tile is a column
+  // with its nights line at the foot: one baseline across the row. A strip
+  // with no repeated place keeps the plain grid it always had.
+  const qualified = stays.some(s => stayQualifier(s, stays));
   return (
     <nav aria-label="Where you sleep" className="stay-strip" style={{ ['--cols' as string]: cols, ['--cols-narrow' as string]: Math.min(cols, 2), ['--w' as string]: w }}>
       {stays.map(s => (
@@ -66,10 +89,10 @@ export function StaysStrip({ stays, theme, onPick }: {
           type="button"
           className="pressable"
           onClick={() => onPick(s)}
-          aria-label={`${s.place}, ${s.nights} night${s.nights === 1 ? '' : 's'}`}
+          aria-label={`${stayLabel(s, stays)}, ${s.nights} night${s.nights === 1 ? '' : 's'}`}
           style={{
             minWidth: 0,
-            display: 'grid',
+            ...(qualified ? { display: 'flex', flexDirection: 'column' } : { display: 'grid' }),
             gap: 1,
             textAlign: 'left',
             padding: '7px 9px 7px',
@@ -82,8 +105,16 @@ export function StaysStrip({ stays, theme, onPick }: {
           <span className="stay-name" style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, lineHeight: 1.15 }}>
             {s.place}
           </span>
+          {/* Two stays in one town: which one, under its name (the tile is too
+              narrow for "London · Lancaster Gate" on one line). */}
+          {stayQualifier(s, stays) && (
+            // 12px, smaller only when one word would not fit the tile (--aw).
+            <span className="stay-q" style={{ fontFamily: 'var(--font-serif)', fontStyle: 'italic', ['--aw' as string]: longestWordEm(stayQualifier(s, stays)!) }}>
+              {stayQualifier(s, stays)}
+            </span>
+          )}
           {/* Faded to 75% this falls under 4.5:1 on a light band (marigold). */}
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.06em', opacity: heroIsLight(theme.bg) ? 1 : 0.75 }}>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.06em', opacity: heroIsLight(theme.bg) ? 1 : 0.75, ...(qualified ? { marginTop: 'auto' } : null) }}>
             {s.nights} night{s.nights === 1 ? '' : 's'}
           </span>
         </button>

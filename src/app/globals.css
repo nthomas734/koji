@@ -165,7 +165,24 @@ body {
   overscroll-behavior-x: contain;
 }
 .day-rail::-webkit-scrollbar { display: none; }
-.day-rail > button { scroll-snap-align: center; }
+/* Each day is a 44px-tall tap target around a 34px pill (.day-pill). The rail's
+   negative margin takes the extra 10px back, so it sits where it always did. */
+.day-rail { margin: -5px 0; }
+.day-rail > button {
+  scroll-snap-align: center;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 5px 0;
+  border: 0;
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.day-rail > button:focus-visible { outline: none; }
+.day-rail > button:focus-visible > .day-pill { outline: 2px solid var(--brass); outline-offset: 2px; }
 
 /* Tap feedback: -webkit-tap-highlight-color is off, so links get a press state
    (buttons that navigate use .pressable below) */
@@ -801,6 +818,14 @@ input, textarea, select {
   font-size: min(14px, calc(((100vw - 60px - (var(--cols) - 1) * 4px) / var(--cols) - 18px) / var(--w)));
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   text-wrap: balance;
+}
+/* A second line for a town the trip sleeps in twice (stayQualifier, from
+   koji_stays.area): 12px italic, wrapping at spaces. Only when its longest
+   word (--aw, in em) would not fit the tile does it shrink, never under
+   10.5px; past that a word may break. Tile width as in .stay-name. */
+.stay-q {
+  font-size: clamp(10.5px, calc(((100vw - 60px - (var(--cols) - 1) * 4px) / var(--cols) - 18px) / var(--aw)), 12px);
+  line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere;
 }
 @media (max-width: 299px) { .stay-strip { --cols: var(--cols-narrow) !important; } }
 @media (max-width: 259px) { .stay-strip { --cols: 1 !important; } }
