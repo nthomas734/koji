@@ -166,7 +166,16 @@ export function deadlineNow(day: Day, stops: Stop[], nowMin: number): DeadlineNo
     }
     // "Go now" until the first fixed point after the cut-off, else for 30 min.
     const end = points.find(p => p.at > out.real)?.at ?? out.real + 30;
-    if (nowMin >= out.real && nowMin < Math.min(end, out.real + 60)) {
+    // It also ends once the day's first ride has started (2026-12-13): the
+    // page can't know you left, and "45 minutes behind" an hour into the car
+    // to the station is wrong. A ride that starts inside the cushion (the
+    // 10:00 car on a 10:15 out_by) means there is no "Go now" at all.
+    const ride = stops
+      .filter(s => !unadded(s) && /^(travel|flight)$/i.test(s.tag ?? ''))
+      .map(s => parseClock(s.time_label))
+      .filter((t): t is number => t != null && t >= out.shown)
+      .sort((a, b) => a - b)[0] ?? Infinity;
+    if (nowMin >= out.real && nowMin < Math.min(end, out.real + 60, ride)) {
       return { kind: 'out-go', shown: out.shown, real: out.real, behind: nowMin - out.real };
     }
   }
