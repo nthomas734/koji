@@ -23,7 +23,9 @@ What it changes on the way through (the same rules the approved mockup used):
 - Fifteen itinerary places from the two past trips, and Hasedera, are added
   unstarred (ITINERARY).
 - Thirty-eight places from the 2027 itinerary that he saved after the export
-  are added unstarred with Google's own name, pin and link (SAVED).
+  are added unstarred with Google's own name, pin and link (SAVED), and
+  nineteen more from the 2027 itinerary as rebuilt on 2026-12-13
+  (ITINERARY_2027), the same way.
 - Saved pins that the export puts in the wrong place are moved (FIX, by
   name or by Google place id where two saved places share a name).
 - Kinds his list names get wrong are corrected from a current source
@@ -373,6 +375,37 @@ SAVED = [
     ('Yanaka Ginza', 35.7277, 139.76572, 'https://www.google.com/maps/place/Yanaka+Ginza/data=!4m2!3m1!1s0x60188dd19c058c3d:0xef3d1026c2974760', 8, 'Neighborhood', 'Tokyo'),
 ]
 
+# Places from the 2027 itinerary as rebuilt on 2026-12-13, from koji trip 16;
+# Google's own names and pins, looked up 2026-12-13; not favorites, not
+# starred. Same treatment as SAVED. Takayama and Kanazawa are the export's own
+# cities; Hida-Furukawa and Shirakawa-go have two places each, so they stay
+# Elsewhere. The Dazaifu Starbucks is Fukuoka, like the export's other Dazaifu
+# places. Google calls blanket cafe "自家焙煎珈琲 blanket cafe" and the
+# promenade "Higashiyama Teramachi/Higashiyama Promenade" (its links keep
+# those); the shorter names fit the start-from buttons.
+ITINERARY_2027 = [
+    # name, lat, lng, google maps url, group, kind, city
+    ('Starbucks Coffee - Dazaifu Tenmangu Shrine Omotesando', 33.51972, 130.53337, 'https://www.google.com/maps/place/Starbucks+Coffee+-+Dazaifu+Tenmangu+Shrine+Omotesando/data=!4m2!3m1!1s0x35419b989b610001:0x7659019bcd949d0f', 1, 'Coffee', 'Fukuoka'),
+    ('Piano Hall Avenue', 34.59646, 133.77399, 'https://www.google.com/maps/place/Piano+Hall+Avenue/data=!4m2!3m1!1s0x35515638e1b2b79d:0x32b1223dd6d17cc1', 3, 'Bar', 'Kurashiki'),
+    ('Art House Project: Minamidera', 34.45886, 133.99698, 'https://www.google.com/maps/place/Art+House+Project%3A+Minamidera/data=!4m2!3m1!1s0x3553f1c371844941:0x7dc7d4a1b83e7a28', 5, 'Museum', 'Naoshima'),
+    ('Hakone Museum of Art', 35.24819, 139.04269, 'https://www.google.com/maps/place/Hakone+Museum+of+Art/data=!4m2!3m1!1s0x6019a1ffa55705cd:0x77ff84196246bbc0', 5, 'Museum', 'Hakone'),
+    ('Sanmachi Suji', 36.14132, 137.25962, 'https://www.google.com/maps/place/Sanmachi+Suji/data=!4m2!3m1!1s0x6002badbb4b53173:0x7fcc7788f914b88e', 8, 'Neighborhood', 'Takayama'),
+    ('Miyagawa Morning Markets', 36.1447, 137.25795, 'https://www.google.com/maps/place/Miyagawa+Morning+Markets/data=!4m2!3m1!1s0x6002bad6cfb0ec13:0x4c262f0cacf9e0d6', 7, 'Market', 'Takayama'),
+    ('Takayama Jinya', 36.13963, 137.2576, 'https://www.google.com/maps/place/Takayama+Jinya/data=!4m2!3m1!1s0x6002bad95e446f8f:0x98f5f71172f591e1', 5, 'Museum', 'Takayama'),
+    ('Higashiyama Promenade', 36.14496, 137.26329, 'https://www.google.com/maps/place/Higashiyama+Teramachi%2FHigashiyama+Promenade/data=!4m2!3m1!1s0x6002bbaee2fed4f7:0xfc43dd74a2776dfa', 8, 'Neighborhood', 'Takayama'),
+    ('Hida no Sato Folk Village Museum', 36.13249, 137.23509, 'https://www.google.com/maps/place/Hida+no+Sato+Folk+Village+Museum/data=!4m2!3m1!1s0x6002bb39afd86499:0xd6a4b260c226fc44', 5, 'Museum', 'Takayama'),
+    ('Yoshijima Traditional House', 36.14662, 137.25828, 'https://www.google.com/maps/place/Yoshijima+Traditional+House/data=!4m2!3m1!1s0x6002bad14ced1ba7:0xf20cb602d3b3ad6', 5, 'Museum', 'Takayama'),
+    ('Kusakabe Traditional House', 36.14642, 137.25843, 'https://www.google.com/maps/place/Kusakabe+Traditional+House/data=!4m2!3m1!1s0x6002bad14a3db4b3:0x7d154ee5da86a53b', 5, 'Museum', 'Takayama'),
+    ('Setogawa and Shirakabe Dozou Street', 36.23532, 137.18679, 'https://www.google.com/maps/place/Setogawa+and+Shirakabe+Dozou+Street/data=!4m2!3m1!1s0x6002a0e59903a287:0xa73c9f5a0f95c18a', 8, 'Neighborhood', 'Elsewhere'),
+    ('Hida Furukawa Festival Exhibition Hall', 36.23697, 137.18585, 'https://www.google.com/maps/place/Hida+Furukawa+Festival+Exhibition+Hall/data=!4m2!3m1!1s0x6002a0efc38c2713:0xb610a93da2bbc063', 5, 'Museum', 'Elsewhere'),
+    ('Wada House', 36.25991, 136.90763, 'https://www.google.com/maps/place/Wada+House/data=!4m2!3m1!1s0x5ff871beb3ff1b75:0x23fa20ade73085f7', 5, 'Museum', 'Elsewhere'),
+    ('Shiroyama Tenshukaku Observation Deck', 36.263, 136.90856, 'https://www.google.com/maps/place/Shiroyama+Tenshukaku+Observation+Deck/data=!4m2!3m1!1s0x5ff871bff2de11e3:0xeaaf517e6d6cbcc9', 6, 'Photo spot', 'Elsewhere'),
+    ('Nonstop Coffee Stand & Roastery', 36.57408, 136.66774, 'https://www.google.com/maps/place/Nonstop+Coffee+Stand+%26+Roastery/data=!4m2!3m1!1s0x5ff833163e67ccfd:0x654701c1de285520', 1, 'Coffee', 'Kanazawa'),
+    ('blanket cafe', 36.56643, 136.65458, 'https://www.google.com/maps/place/%E8%87%AA%E5%AE%B6%E7%84%99%E7%85%8E%E7%8F%88%E7%90%B2+blanket+cafe/data=!4m2!3m1!1s0x5ff8337946c193b3:0x2950bbc2b8d5f685', 1, 'Coffee', 'Kanazawa'),
+    ('Curio Espresso and Vintage Design Café', 36.57334, 136.65542, 'https://www.google.com/maps/place/Curio+Espresso+and+Vintage+Design+Caf%C3%A9/data=!4m2!3m1!1s0x5ff8336e3fb4d789:0xb7961921c8dc217d', 1, 'Coffee', 'Kanazawa'),
+    ('angolo caffe', 36.57818, 136.65551, 'https://www.google.com/maps/place/angolo+caffe/data=!4m2!3m1!1s0x5ff833225aa64af9:0x3b1a7361ec313cae', 1, 'Coffee', 'Kanazawa'),
+]
+
 def main():
     d = json.load(open(SRC))
     dropped_hotels, dropped_notes, out = [], [], []
@@ -426,7 +459,7 @@ def main():
         out.append([name, la, lo, search(q), g, kind, '', city, 0])
     have = {fold(r[0]) for r in out}
     ids = {m.group(1) for r in out for m in [re.search(r'!1s(0x[0-9a-f]+:0x[0-9a-f]+)', r[3])] if m}
-    for name, la, lo, url, g, kind, city in SAVED:
+    for name, la, lo, url, g, kind, city in SAVED + ITINERARY_2027:
         if fold(name) in have or re.search(r'!1s(0x[0-9a-f]+:0x[0-9a-f]+)', url).group(1) in ids:
             continue
         if city == 'Elsewhere':
