@@ -523,6 +523,10 @@ export function JourneyTicket({ stop, accent, tz, dress = null, stamp, footer, l
   // Deadlines: a fixed point on this stop puts a cinnabar band across the top
   // and an "If you miss it" box after the body (Deadlines.tsx).
   const deadlines = useDeadlines().on && !!stop.fixed?.length;
+  // No "Don't miss" band on a flight (2026-12-13): nobody needs telling. The
+  // band is for rides that are vague or have no backup. Its fixed row still
+  // counts everywhere else (Fixed today, tomorrow's card, the Now card).
+  const dontMiss = deadlines && !isFlight(stop);
   const miss = deadlines && !!stop.fixed?.some(f => f.miss_md?.trim());
   // Two or more legs: the dropdown at the top of the body (LegsFold). The top
   // of the ticket stays the main ride, exactly as without legs.
@@ -649,8 +653,8 @@ export function JourneyTicket({ stop, accent, tz, dress = null, stamp, footer, l
       scrollMarginTop: 'calc(env(safe-area-inset-top, 0px) + 64px)',
       ['--j-accent' as string]: accent,
     }}>
-      {deadlines && <TicketBand stop={stop} />}
-      <div ref={night ? skyRef : undefined} style={night ? { padding: '13px 16px 10px', position: 'relative', background: nightTop(...band), borderRadius: deadlines ? 0 : '16px 16px 0 0' } : { padding: '13px 16px 10px' }}>
+      {dontMiss && <TicketBand stop={stop} />}
+      <div ref={night ? skyRef : undefined} style={night ? { padding: '13px 16px 10px', position: 'relative', background: nightTop(...band), borderRadius: dontMiss ? 0 : '16px 16px 0 0' } : { padding: '13px 16px 10px' }}>
         {night && STARS.map(([l, edge, px, o], i) => (
           <span key={i} aria-hidden="true" style={{ position: 'absolute', left: `${l}%`, [edge]: px, width: 2, height: 2, borderRadius: '50%', background: NIGHT.parch, opacity: o }} />
         ))}
