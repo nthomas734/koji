@@ -46,16 +46,39 @@ function shortDate(iso: string): string {
   return new Date(iso + 'T00:00').toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' }).toLowerCase();
 }
 
-/** What tells a stay apart from another in the same place (two London stays):
- *  the area its hotel is "near" ("Airbnb near Lancaster Gate" → "Lancaster
- *  Gate"), else the hotel's name without "Hotel". Null when no other stay
- *  shares its place, or it has no hotel. */
-export function stayQualifier(stay: Stay, stays: Stay[]): string | null {
-  if (!stays.some(o => o !== stay && o.id !== stay.id && o.place === stay.place)) return null;
+/** The area a stay's hotel is "near" ("Airbnb near Lancaster Gate" →
+ *  "Lancaster Gate"), else the hotel's name without "Hotel". */
+function hotelArea(stay: Stay): string | null {
   const hotel = stay.hotel?.trim();
   if (!hotel) return null;
   const near = hotel.match(/\bnear\s+(.+)$/i)?.[1];
-  return (near ?? hotel.replace(/^hotel\s+|\s+hotel$/i, '')).trim() || null;
+  // "The Hoxton, Rome" and "Park Hyatt Tokyo" sit under the town's name
+  // already: drop it, and "Hotel", from the end.
+  const place = stay.place.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const name = (near ?? hotel).replace(new RegExp(`[,\\s]+${place}$`, 'i'), '').replace(/^hotel\s+|\s+hotel$/i, '').trim();
+  return name || null;
+}
+
+/** What tells a stay apart from another in the same place (Mom's 70th's two
+ *  London stays): its hotelArea. Null when no other stay shares its place, or
+ *  when one that does has the same hotel (China's two Hong Kong stays at one
+ *  Hyatt), so it would tell nothing apart. */
+export function stayQualifier(stay: Stay, stays: Stay[]): string | null {
+  const same = stays.filter(o => o !== stay && o.id !== stay.id && o.place === stay.place);
+  if (!same.length) return null;
+  const q = hotelArea(stay);
+  if (!q || same.some(o => hotelArea(o)?.toLowerCase() === q.toLowerCase())) return null;
+  return q;
+}
+
+/** "Great Scotland\u00a0Yard": with three words or more, the last two are
+ *  joined (when short, 14 characters at most) so a wrap never leaves one
+ *  alone ("Great / Scotland Yard"). Two words ("Lancaster Gate") may wrap
+ *  between them in a narrow tile. */
+function tieLast(q: string): string {
+  const t = q.trim();
+  const pair = t.match(/\S+\s+\S+$/)?.[0];
+  return t.split(/\s+/).length > 2 && pair && pair.length <= 14 ? t.replace(/\s+(?=\S+$)/, '\u00a0') : t;
 }
 
 /** "London · Lancaster Gate" when another stay is also in London, else "London". */
@@ -76,8 +99,16 @@ export function StaysStrip({ stays, theme, onPick }: {
   // .stay-name). Narrower than 300px the strip drops to two columns, and to
   // one under 260px (200% zoom).
   const w = longestWordEm(...stays.map(s => s.place));
+  // With a qualifier line some tiles run taller, so each tile is a column
+  // with its nights line at the foot: one baseline across the row. A strip
+  // with no repeated place keeps the plain grid it always had.
+  const quals = stays.map(s => stayQualifier(s, stays)).filter((q): q is string => !!q);
+  const qualified = quals.length > 0;
+  // The qualifier's widest unbreakable run (a word, or its tied last two
+  // words) sets its size, as --w does the name's, so nothing is cut at 320px.
+  const qw = longestWordEm(...quals.map(q => tieLast(q).replace(/\u00a0/g, 'i')));
   return (
-    <nav aria-label="Where you sleep" className="stay-strip" style={{ ['--cols' as string]: cols, ['--cols-narrow' as string]: Math.min(cols, 2), ['--w' as string]: w }}>
+    <nav aria-label="Where you sleep" className="stay-strip" style={{ ['--cols' as string]: cols, ['--cols-narrow' as string]: Math.min(cols, 2), ['--w' as string]: w, ...(qualified ? { ['--qw' as string]: qw } : null) }}>
       {stays.map(s => (
         <button
           key={s.id}
@@ -87,7 +118,7 @@ export function StaysStrip({ stays, theme, onPick }: {
           aria-label={`${stayLabel(s, stays)}, ${s.nights} night${s.nights === 1 ? '' : 's'}`}
           style={{
             minWidth: 0,
-            display: 'grid',
+            ...(qualified ? { display: 'flex', flexDirection: 'column' } : { display: 'grid' }),
             gap: 1,
             textAlign: 'left',
             padding: '7px 9px 7px',
@@ -103,12 +134,12 @@ export function StaysStrip({ stays, theme, onPick }: {
           {/* Two stays in one town: which one, under its name (the tile is too
               narrow for "London · Lancaster Gate" on one line). */}
           {stayQualifier(s, stays) && (
-            <span style={{ fontFamily: 'var(--font-serif)', fontStyle: 'italic', fontSize: 12.5, lineHeight: 1.2, textWrap: 'balance', overflowWrap: 'anywhere' }}>
-              {stayQualifier(s, stays)}
+            <span className="stay-q" style={{ fontFamily: 'var(--font-serif)', fontStyle: 'italic', lineHeight: 1.2, textWrap: 'balance' }}>
+              {tieLast(stayQualifier(s, stays)!)}
             </span>
           )}
           {/* Faded to 75% this falls under 4.5:1 on a light band (marigold). */}
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.06em', opacity: heroIsLight(theme.bg) ? 1 : 0.75 }}>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.06em', opacity: heroIsLight(theme.bg) ? 1 : 0.75, ...(qualified ? { marginTop: 'auto' } : null) }}>
             {s.nights} night{s.nights === 1 ? '' : 's'}
           </span>
         </button>

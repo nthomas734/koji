@@ -757,10 +757,16 @@ jumping lives from the top of the page.
 Each `DayRail` day is a 44px-tall button around the 34px pill it always drew
 (`.day-pill`; `.day-rail`'s -5px margin takes the extra back, so nothing
 moves), named "Day 7, Sat Feb 13, today" (a planner rail, which hides dates,
-"Day 7"). In the hero's stays strip, two stays in one place get a second line
-from their own hotel (`stayQualifier`: the area after "near", else the hotel's
-name without "Hotel"), e.g. Mom's 70th's "London / Lancaster Gate" and
-"London / Great Scotland Yard".
+"Day 7"). In the hero's stays strip, two stays in one place get a small
+italic second line from their own hotel (`stayQualifier`: the area after
+"near", else the hotel's name without "Hotel" or a trailing town name), e.g.
+Mom's 70th's "London / Lancaster Gate" and "London / Great Scotland Yard",
+Rome's "The Hoxton", Japan 2026's Tokyo and Osaka hotels. None when the
+same-place stays share a hotel (China's two Hong Kong Hyatt stays). With a
+qualifier in the strip, tiles are flex columns with the nights line at the
+foot (one baseline per row); the line is sized like the name (`.stay-q`,
+`--qw`), about 9-10px at 320px, so it is never cut. Strips with no
+qualifier keep the plain grid.
 
 **Nothing above the itinerary may pop in** (2026-11-15). The weather pill and
 the alerts note are only known after the page runs, and used to push the
