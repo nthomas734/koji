@@ -197,8 +197,8 @@ self.addEventListener('push', (event) => {
   try { d = event.data ? event.data.json() : {}; } catch { d = { body: event.data ? event.data.text() : '' }; }
   event.waitUntil(self.registration.showNotification(d.title || 'koji', {
     body: d.body || '',
-    icon: '/icon-192.png',
-    badge: '/icon-192.png',
+    icon: '/icon-192.png?v=kura2',
+    badge: '/icon-192.png?v=kura2',
     tag: d.tag,
     data: { url: d.url || '/' },
   }));
