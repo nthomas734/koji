@@ -191,6 +191,27 @@ export interface Stop {
   photos?:        StopPhoto[];
   /** Deadlines: this stop's fixed points (koji_fixed, public read), by sort_order. */
   fixed?:         Fixed[];
+  /** Multi-leg journeys (lib/legs.ts): the rides inside one ticket, in order,
+   *  and the dropdown's label ("3 trains, then the ferry"). Fewer than two
+   *  legs, or null: the ticket renders as before. */
+  legs?:          Leg[] | null;
+  legs_label?:    string | null;
+}
+
+/** One ride inside a journey ticket (koji_stops.legs). Times are 24-hour
+ *  "HH:MM" in the day's own zone. Exactly one leg is `main`. */
+export interface Leg {
+  mode:   'train' | 'ferry' | 'bus' | 'walk';
+  dep:    string;
+  arr:    string;
+  from:   string;
+  to:     string;
+  label:  string;
+  sub?:   string | null;
+  platform?: string | null;
+  main?:  boolean;
+  /** How to get from this leg to the next ("Walk to Uno Port"). */
+  transfer_note?: string | null;
 }
 
 /** A time on a stop that can't move (koji_fixed; see lib/deadlines.ts). */

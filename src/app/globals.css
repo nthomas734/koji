@@ -876,3 +876,37 @@ input, textarea, select {
 /* Deadlines: a stop card's chip line reaches the card's foot only when it is
    the last thing in the card (Deadlines.tsx FixedFoot). */
 .fixed-foot:not(:last-child) .fixed-foot-line { margin-bottom: 0; }
+
+/* The legs dropdown in a journey ticket (LegsFold.tsx, 2026-12-13). The
+   ticket sets --j-accent; colours follow the mockup's .fold / .leg / .chg. */
+.legs-fold {
+  width: 100%; display: flex; gap: 10px; justify-content: space-between; align-items: center;
+  min-height: 44px; margin: 2px 0 4px; padding: 6px 12px;
+  border: 1.5px solid color-mix(in srgb, var(--j-accent) 30%, transparent); border-radius: 10px;
+  background: color-mix(in srgb, var(--j-accent) 8%, var(--surface));
+  font: 600 14px/1.3 var(--font-sans); color: color-mix(in srgb, var(--j-accent) 72%, var(--ink));
+  cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent;
+}
+.legs-fold:focus-visible { outline: 2px solid var(--j-accent); outline-offset: 2px; }
+.legs-fold.now { background: color-mix(in srgb, var(--j-accent) 16%, var(--surface)); border-color: color-mix(in srgb, var(--j-accent) 50%, transparent); }
+.legs-pips { display: flex; align-items: center; gap: 3px; flex: none; color: var(--j-accent); }
+.legs-lbl { flex: 1; min-width: 0; text-wrap: balance; }
+.legs-lbl small { display: block; font-weight: 500; font-size: 12.5px; color: var(--ink-3); }
+.legs-fold.now .legs-lbl small { color: color-mix(in srgb, var(--j-accent) 70%, var(--ink)); }
+.legs-chev { flex: none; }
+.legs-fold[aria-expanded="true"] .legs-chev { transform: rotate(180deg); }
+@media (prefers-reduced-motion: no-preference) { .legs-chev { transition: transform 0.2s; } }
+.legs-list { margin: 4px 0 6px; }
+.legs-list[hidden] { display: none; }
+.legs-leg { display: grid; grid-template-columns: 40px 26px minmax(0, 1fr) auto; align-items: baseline; gap: 0 6px; padding: 5px 0; }
+.legs-leg > svg { align-self: center; color: var(--j-accent); }
+.legs-d { font: 600 14px var(--font-sans); color: var(--ink); }
+.legs-w { color: var(--ink); font-weight: 500; font-size: 14px; line-height: 1.35; text-wrap: pretty; }
+.legs-w small { display: block; font-size: 12.5px; color: var(--ink-3); font-weight: 400; }
+.legs-r { font: 400 12.5px var(--font-sans); color: var(--ink-3); white-space: nowrap; }
+.legs-leg.main { background: color-mix(in srgb, var(--j-accent) 13%, transparent); border-radius: 10px; margin: 2px -8px; padding: 7px 8px; }
+.legs-leg.main .legs-w { font-weight: 700; }
+.legs-leg.done, .legs-chg.done { opacity: 0.45; }
+.legs-leg.next { background: color-mix(in srgb, var(--j-accent) 26%, transparent); border-radius: 10px; margin: 2px -8px; padding: 7px 8px; }
+.legs-leg.next .legs-r { color: var(--ink); font-weight: 600; }
+.legs-chg { margin: 0 0 0 45px; padding: 1px 0 3px 22px; border-left: 1.5px dotted color-mix(in srgb, var(--j-accent) 55%, transparent); font-size: 12.5px; line-height: 1.4; color: var(--j-accent); }

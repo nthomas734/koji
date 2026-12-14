@@ -12,6 +12,8 @@ import { SayChip, hasPhrase } from './SayIt';
 import { DeskButtons, useDeskCards } from './DeskCard';
 import { LiveryLine, SpeedStreaks, TrainNote, hasLivery, liveryParts } from './TrainLivery';
 import { MissBox, TicketBand, useDeadlines } from './Deadlines';
+import { legsOf, type LegNow } from '@/lib/legs';
+import { LegsFold } from './LegsFold';
 
 // ── JOURNEY TICKET ──────────────────────────────────────────────────────────
 // A travel stop you have to be on time for: one with a clock time and either a
@@ -464,8 +466,10 @@ function Wake() {
   );
 }
 
-export function JourneyTicket({ stop, accent, tz, dress = null, stamp, footer }: {
+export function JourneyTicket({ stop, accent, tz, dress = null, stamp, footer, legNow = null }: {
   stop: Stop;
+  /** Today, while the clock is inside this journey's legs (lib/legs.ts). */
+  legNow?: LegNow | null;
   /** Japan / China: the font and lang for the local station names, and the phrase chip.
    *  Any dress (Italy too): the glossary tips on the train's name and the body. */
   dress?: Dress;
@@ -520,6 +524,9 @@ export function JourneyTicket({ stop, accent, tz, dress = null, stamp, footer }:
   // and an "If you miss it" box after the body (Deadlines.tsx).
   const deadlines = useDeadlines().on && !!stop.fixed?.length;
   const miss = deadlines && !!stop.fixed?.some(f => f.miss_md?.trim());
+  // Two or more legs: the dropdown at the top of the body (LegsFold). The top
+  // of the ticket stays the main ride, exactly as without legs.
+  const legs = legsOf(stop);
   const labelParts = routeLabel.split(/\s*·\s*/);
   const durationParts = (
     <>
@@ -732,7 +739,7 @@ export function JourneyTicket({ stop, accent, tz, dress = null, stamp, footer }:
         <h3 data-nl={night ? '' : undefined} style={night ? { fontSize: 15, fontWeight: 600, lineHeight: 1.35, marginTop: 12, color: NIGHT.parch, maxWidth: '46%', position: 'relative', textWrap: 'balance' } : { fontSize: 15, fontWeight: 600, lineHeight: 1.35, marginTop: 12, color: deep, textWrap: 'balance' }}>{stop.title}</h3>
       </div>
 
-      {(bodyHtml || stop.aircraft || seat || phrase || footer || night || miss || desk) && (
+      {(legs || bodyHtml || stop.aircraft || seat || phrase || footer || night || miss || desk) && (
         <>
           {/* the tear line, with a notch cut from each side */}
           <div style={{ position: 'relative', margin: '0 14px', borderTop: ferry ? undefined : night ? `1.5px dashed color-mix(in srgb, ${NIGHT.plum} 40%, transparent)` : `1.5px dashed color-mix(in srgb, ${accent} 35%, transparent)` }}>
@@ -745,6 +752,7 @@ export function JourneyTicket({ stop, accent, tz, dress = null, stamp, footer }:
             // A faint dusk on the left, fading into the wash, under the dark top.
             ? { padding: '10px 16px 13px', borderRadius: '0 0 16px 16px', background: `linear-gradient(90deg, color-mix(in srgb, ${NIGHT.plum} 30%, ${tint}) 0%, ${tint} 66%)` }
             : { padding: '10px 16px 13px' }}>
+            {legs && <LegsFold legs={legs} label={stop.legs_label} now={legNow?.stop.id === stop.id ? legNow : null} />}
             {bodyHtml && (
               <div className="body-content" style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--ink-2)' }}
                 dangerouslySetInnerHTML={{ __html: bodyHtml }} />
