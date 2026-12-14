@@ -82,7 +82,7 @@ export const ITINERARIES: ItineraryCard[] = [
   { slug: 'japan-2025', size: 'big', name: 'Two weeks: the Golden Route', line: 'Tokyo, Hakone, Kyoto and Osaka: the classic first trip. The best one to start from.' },
   { slug: 'japan-2026', part: 'family-week', size: 'big', name: 'Ten days: Tokyo and Osaka bases', line: 'Planned for four of us, two seeing Japan for the first time. Two bases, with day trips from each, including Nara and Hiroshima.' },
   { slug: 'japan-2026', size: 'quiet', name: 'Five weeks: the full trip', line: 'The whole trip the ten days came from: those ten days, plus the weeks I traveled on my own, with long stays in Tokyo and Osaka, then Sapporo and Fukuoka.', desktopCols: 4 },
-  { slug: 'japan-2027', size: 'quiet', name: 'Two weeks: smaller towns', line: 'Two weeks in winter, with smaller towns: Hakone, Kurashiki, Onomichi and Kanazawa, plus Tokyo and Fukuoka.' },
+  { slug: 'japan-2027', size: 'quiet', name: 'Two weeks: smaller towns', line: 'Two weeks in winter, with smaller towns: Kurashiki and Naoshima, Hakone, Takayama, Shirakawa-go and Kanazawa, plus Fukuoka.' },
 ];
 export const TRIPS_COPY = {
   cta: 'See the day-by-day plan ›',
