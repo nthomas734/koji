@@ -819,12 +819,14 @@ input, textarea, select {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   text-wrap: balance;
 }
-/* A second line for two stays in one town (stayQualifier): a fixed 12px,
-   wrapping at spaces. The last two words of a longer name sit in an inline-
-   block that moves whole when it fits and wraps inside when it doesn't; a
-   word wider than the tile breaks only as a last resort. */
-.stay-q { font-size: 12px; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
-.stay-q-pair { display: inline-block; max-width: 100%; }
+/* A second line for a town the trip sleeps in twice (stayQualifier, from
+   koji_stays.area): 12px italic, wrapping at spaces. Only when its longest
+   word (--aw, in em) would not fit the tile does it shrink, never under
+   10.5px; past that a word may break. Tile width as in .stay-name. */
+.stay-q {
+  font-size: clamp(10.5px, calc(((100vw - 60px - (var(--cols) - 1) * 4px) / var(--cols) - 18px) / var(--aw)), 12px);
+  line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere;
+}
 @media (max-width: 299px) { .stay-strip { --cols: var(--cols-narrow) !important; } }
 @media (max-width: 259px) { .stay-strip { --cols: 1 !important; } }
 

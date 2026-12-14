@@ -757,20 +757,17 @@ jumping lives from the top of the page.
 Each `DayRail` day is a 44px-tall button around the 34px pill it always drew
 (`.day-pill`; `.day-rail`'s -5px margin takes the extra back, so nothing
 moves), named "Day 7, Sat Feb 13, today" (a planner rail, which hides dates,
-"Day 7"). In the hero's stays strip, two stays in one place get a small
-italic second line from their own hotel (`stayQualifier`: the area after
-"near", else the hotel's name without "Hotel" or a trailing town name), e.g.
-Mom's 70th's "London / Lancaster Gate" and "London / Great Scotland Yard",
-Rome's "The Hoxton", Japan 2026's Tokyo and Osaka hotels. None when the
-same-place stays share a hotel (China's two Hong Kong Hyatt stays). With a
-qualifier in the strip, tiles are flex columns with the nights line at the
-foot (one baseline per row, tiles taller where needed). The line is a fixed
-12px (`.stay-q`), wrapping at spaces with `text-wrap: balance`; a name of
-three words or more keeps its last two in an inline-block (`.stay-q-pair`)
-that moves whole when it fits and wraps inside when it doesn't ("Great /
-Scotland Yard" at 393, "Great / Scotland / Yard" at 320). A word wider than
-the tile breaks only as a last resort (`overflow-wrap: anywhere`: Japan
-2026's "Takadanobaba" at 320). Strips with no qualifier keep the plain grid.
+"Day 7"). In the hero's stays strip, a place the trip sleeps in twice gets a
+small italic second line from `koji_stays.area` (`stayQualifier`,
+`sql/2026-12-13-koji-stay-area.sql`), only when every stay of that place has
+an area and they aren't all the same: Mom's 70th's London "Lancaster Gate" /
+"Whitehall", Japan 2026's Tokyo "Takadanobaba" / "Ebisu" / "Shinjuku". Osaka,
+Rome and Hong Kong have no area on purpose and render as before. It is not
+derived from the hotel name (tried 2026-12-13: five-line tiles). 12px,
+wrapping at spaces; it shrinks only when its longest word would not fit the
+tile (`.stay-q`, `--aw`), never under 10.5px, then breaks the word. With a
+second line in the strip, tiles are flex columns with the nights line at the
+foot (one baseline per row). Strips with none keep the plain grid.
 
 **Nothing above the itinerary may pop in** (2026-11-15). The weather pill and
 the alerts note are only known after the page runs, and used to push the

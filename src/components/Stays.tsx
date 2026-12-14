@@ -9,7 +9,7 @@
 // A trip with no stays renders none of the first two, exactly as before.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Stay, Stop } from '@/lib/supabase';
 import { appleSearchUrl, mapsSearchUrl } from '@/lib/maps';
 import type { Dress } from '@/lib/maps';
@@ -46,40 +46,17 @@ function shortDate(iso: string): string {
   return new Date(iso + 'T00:00').toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' }).toLowerCase();
 }
 
-/** The area a stay's hotel is "near" ("Airbnb near Lancaster Gate" →
- *  "Lancaster Gate"), else the hotel's name without "Hotel". */
-function hotelArea(stay: Stay): string | null {
-  const hotel = stay.hotel?.trim();
-  if (!hotel) return null;
-  const near = hotel.match(/\bnear\s+(.+)$/i)?.[1];
-  // "The Hoxton, Rome" and "Park Hyatt Tokyo" sit under the town's name
-  // already: drop it, and "Hotel", from the end.
-  const place = stay.place.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const name = (near ?? hotel).replace(new RegExp(`[,\\s]+${place}$`, 'i'), '').replace(/^hotel\s+|\s+hotel$/i, '').trim();
-  return name || null;
-}
-
-/** What tells a stay apart from another in the same place (Mom's 70th's two
- *  London stays): its hotelArea. Null when no other stay shares its place, or
- *  when one that does has the same hotel (China's two Hong Kong stays at one
- *  Hyatt), so it would tell nothing apart. */
+/** A stay's `area` ("Lancaster Gate", "Ebisu") when it is needed to tell it
+ *  apart: its place repeats in the strip, every stay of that place has an
+ *  area, and those areas aren't all the same. Otherwise null (Osaka, Rome and
+ *  Hong Kong have none set on purpose). */
 export function stayQualifier(stay: Stay, stays: Stay[]): string | null {
-  const same = stays.filter(o => o !== stay && o.id !== stay.id && o.place === stay.place);
-  if (!same.length) return null;
-  const q = hotelArea(stay);
-  if (!q || same.some(o => hotelArea(o)?.toLowerCase() === q.toLowerCase())) return null;
-  return q;
-}
-
-/** "Great / Scotland Yard": with three words or more, the last two go in an
- *  inline-block, so they move to the next line together when they fit the
- *  tile and wrap between them when they don't (globals.css .stay-q-pair).
- *  Two words ("Lancaster Gate") wrap freely. */
-function tieLast(q: string): ReactNode {
-  const t = q.trim();
-  const m = /^(.*\S)\s+(\S+\s+\S+)$/.exec(t);
-  if (!m) return t;
-  return <>{m[1]} <span className="stay-q-pair">{m[2]}</span></>;
+  const same = stays.filter(o => o.place === stay.place);
+  if (same.length < 2) return null;
+  const areas = same.map(o => o.area?.trim() ?? '');
+  if (areas.some(a => !a)) return null;
+  if (new Set(areas.map(a => a.toLowerCase())).size < 2) return null;
+  return stay.area!.trim();
 }
 
 /** "London · Lancaster Gate" when another stay is also in London, else "London". */
@@ -131,8 +108,9 @@ export function StaysStrip({ stays, theme, onPick }: {
           {/* Two stays in one town: which one, under its name (the tile is too
               narrow for "London · Lancaster Gate" on one line). */}
           {stayQualifier(s, stays) && (
-            <span className="stay-q" style={{ fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}>
-              {tieLast(stayQualifier(s, stays)!)}
+            // 12px, smaller only when one word would not fit the tile (--aw).
+            <span className="stay-q" style={{ fontFamily: 'var(--font-serif)', fontStyle: 'italic', ['--aw' as string]: longestWordEm(stayQualifier(s, stays)!) }}>
+              {stayQualifier(s, stays)}
             </span>
           )}
           {/* Faded to 75% this falls under 4.5:1 on a light band (marigold). */}

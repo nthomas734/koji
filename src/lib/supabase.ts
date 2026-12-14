@@ -271,6 +271,10 @@ export interface Stay {
    *  page, the days they spend there take its weather (lib/parts). */
   lat?:        number | null;
   lng?:        number | null;
+  /** A short neighbourhood ("Lancaster Gate", "Ebisu"): the second line on a
+   *  stays-strip tile when the trip sleeps in the same place twice (Stays.tsx
+   *  stayQualifier). Null = none. */
+  area?:       string | null;
 }
 
 // ── DINNER VOTES ────────────────────────────────────────────────────────────
