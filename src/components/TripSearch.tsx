@@ -45,15 +45,29 @@ function buildIndex(days: Day[], logistics: Logistics[]): Entry[] {
   return out;
 }
 
+/** The text around the first match, about 140 characters. A cut never falls
+ *  inside a word: the start moves on to the next word and the end back to the
+ *  last whole one, with "…" wherever text was left out. */
 function snippet(text: string, terms: string[]): string {
   if (!text) return '';
   const n = norm(text);
-  let at = -1;
-  for (const t of terms) { const i = n.indexOf(t); if (i >= 0 && (at < 0 || i < at)) at = i; }
-  if (at < 0) return text.length > 120 ? `${text.slice(0, 119)}…` : text;
-  const start = Math.max(0, at - 50);
-  const end = Math.min(text.length, at + 90);
-  return `${start > 0 ? '…' : ''}${text.slice(start, end)}${end < text.length ? '…' : ''}`;
+  let at = -1, hit = 0;
+  for (const t of terms) { const i = n.indexOf(t); if (i >= 0 && (at < 0 || i < at)) { at = i; hit = t.length; } }
+  if (at < 0) { at = 0; hit = 0; }
+  let start = at <= 50 ? 0 : at - 50;
+  let end = Math.min(text.length, hit ? at + 90 : 119);
+  // Start: past the partial word, never past the match itself.
+  if (start > 0 && !/\s/.test(text[start - 1])) {
+    const sp = text.slice(start, at).search(/\s/);
+    start = sp >= 0 ? start + sp + 1 : at;
+  }
+  // End: back to the end of the last whole word, never into the match.
+  if (end < text.length && !/\s/.test(text[end])) {
+    const sp = text.slice(at + hit, end).search(/\s\S*$/);
+    if (sp >= 0) end = at + hit + sp;
+  }
+  const body = text.slice(start, end).trim();
+  return `${start > 0 ? '…' : ''}${body}${end < text.length ? '…' : ''}`;
 }
 
 function Highlight({ text, terms }: { text: string; terms: string[] }) {

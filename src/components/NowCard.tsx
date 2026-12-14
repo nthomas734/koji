@@ -9,13 +9,14 @@ import { WhoChip } from './WhoChip';
 import { type DeadlineNow, fullClock, shortClock } from '@/lib/deadlines';
 import { DeadlineCard } from './Deadlines';
 import { legClock, type LegNow } from '@/lib/legs';
+import { openLegs } from './LegsFold';
 
 // Top of today: the next timed stop, how long until it, and what to do about it
 // (the stop's lock-screen alert text when it has one). Ink on the parchment page
 // (chosen 2026-11-21 over the brass tint, which read brown): the one dark thing
 // below the header, so the eye lands on it, and it reads in bright sun.
 // Buttons: Directions (the stop's own Maps link) and Ticket (scrolls to the
-// journey ticket). The title taps through to the stop card.
+// journey ticket, and opens its legs dropdown when it has one: that tap only). The title taps through to the stop card.
 //
 // Deadlines (2026-12-10, lib/deadlines.ts): inside the last 15 minutes before
 // a fixed leave time or the morning's out time, and past them, the card is
@@ -80,7 +81,7 @@ export function NowCard({ stop, minutes, nowMin, dirHref, ticket, deadline = nul
       {(dirHref || ticket) && (
         <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
           {dirHref && <a href={dirHref} target="_blank" rel="noopener noreferrer" className="tap" style={pill(true)}>Directions ↗</a>}
-          {ticket && <a href={`#stop-${stop.id}`} className="tap" style={pill(!dirHref)}>Ticket</a>}
+          {ticket && <a href={`#stop-${stop.id}`} className="tap" style={pill(!dirHref)} onClick={() => openLegs(stop.id)}>Ticket</a>}
         </div>
       )}
       {!online && (

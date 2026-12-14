@@ -511,6 +511,13 @@ function dateForDay(dateStart: string, index: number): string {
   return fmtLocalDate(new Date(y, m - 1, day + index));
 }
 
+/** "Sat Feb 13": a day rail pill's date for its accessible name. */
+function railDateName(dateStart: string, index: number): string {
+  const [y, m, day] = dateStart.split('-').map(Number);
+  const d = new Date(y, m - 1, day + index);
+  return `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getDate()}`;
+}
+
 // IATA carrier code → airline name for display. Data keeps the codes
 // (parseLogisticsValue matches on them); unknown codes fall
 // back to the raw code + number.
@@ -1876,7 +1883,6 @@ function DayRail({ days, dateStart, active, todayIdx, onPick, variant, theme, to
         const style: React.CSSProperties = {
           position: 'relative',
           overflow: 'hidden',
-          flexShrink: 0,
           minHeight: 34,
           padding: '0 11px',
           borderRadius: 999,
@@ -1893,15 +1899,19 @@ function DayRail({ days, dateStart, active, todayIdx, onPick, variant, theme, to
           color: on ? (lightHero ? theme.fg : dark ? theme.bg : 'var(--bg)') : today ? 'var(--brass)' : lightHero ? theme.fg : dark ? `${theme.fg}cc` : 'var(--ink-3)',
           ...(on && lightHero ? { boxShadow: `0 1px 3px ${theme.fg}40`, fontWeight: 500 } : null),
         };
+        // A planner's finished-trip rail hides dates, so its name does too.
+        const date = label ? '' : `, ${railDateName(dateStart, i)}`;
         return (
+          // The button is the 44px tap target; the pill drawn inside it stays
+          // 34px (.day-rail in globals.css takes the extra 10px back).
           <button
             key={day.id}
             role="tab"
             aria-selected={on}
-            aria-label={`Day ${i + 1}${today ? ', today' : ''}`}
+            aria-label={`Day ${i + 1}${date}${today ? ', today' : ''}`}
             onClick={() => onPick(i)}
-            style={style}
           >
+            <span className="day-pill" style={style}>
             {today && <span style={{ width: 5, height: 5, borderRadius: '50%', background: on ? 'var(--brass)' : 'var(--brass)' }} />}
             {label ? label(i) : chipLabel(dateStart, i)}
             {dress && (
@@ -1913,6 +1923,7 @@ function DayRail({ days, dateStart, active, todayIdx, onPick, variant, theme, to
             {tone && (
               <span aria-hidden style={{ position: 'absolute', left: 10, right: 10, bottom: 0, height: 3, borderRadius: '3px 3px 0 0', background: tone }} />
             )}
+            </span>
           </button>
         );
       })}

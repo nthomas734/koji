@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { Leg } from '@/lib/supabase';
 import { changeLine, fmtSpan, legClock, legsSummary, legNowText, type LegNow, type TimedLeg } from '@/lib/legs';
 import { tieLabel } from '@/lib/textFit';
@@ -12,7 +12,16 @@ import { JourneyGlyph } from './JourneyTicket';
 // ("3 trains, then the ferry") and opens one row per leg with the change
 // between each. Closed by default. While the clock is inside the journey its
 // subline names the next leg, finished legs fade and the next one is tinted;
-// it never opens or reopens itself. Styles: `.legs-*` in globals.css.
+// it never opens or reopens itself. The one exception is a tap on the Now
+// card's Ticket button (openLegs), which opens this journey's dropdown once;
+// closing it afterwards sticks. Styles: `.legs-*` in globals.css.
+
+const OPEN_EVENT = 'koji:legs-open';
+
+/** Open the legs dropdown on stop `id`'s ticket (the Now card's Ticket tap). */
+export function openLegs(id: number) {
+  window.dispatchEvent(new CustomEvent<number>(OPEN_EVENT, { detail: id }));
+}
 
 /** A person walking, drawn in the ticket glyphs' 44x18 box. */
 function WalkGlyph({ size }: { size: number }) {
@@ -47,7 +56,8 @@ function LegGlyph({ mode, size }: { mode: Leg['mode']; size: number }) {
   return <JourneyGlyph mode={mode === 'ferry' ? 'ferry' : mode === 'bus' ? 'car' : 'train'} size={size} />;
 }
 
-export function LegsFold({ legs, label, now }: {
+export function LegsFold({ stopId, legs, label, now }: {
+  stopId: number;
   legs: TimedLeg[];
   label: string | null | undefined;
   /** Set while the clock is inside this journey. */
@@ -55,6 +65,11 @@ export function LegsFold({ legs, label, now }: {
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
+  useEffect(() => {
+    const onOpen = (e: Event) => { if ((e as CustomEvent<number>).detail === stopId) setOpen(true); };
+    window.addEventListener(OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_EVENT, onOpen);
+  }, [stopId]);
   const live = now ? legNowText(now) : null;
   const lead = live ? live.lead : label?.trim() || `${legs.length} legs`;
   const sub = live ? live.sub : legsSummary(legs);

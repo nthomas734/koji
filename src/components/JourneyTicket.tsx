@@ -752,7 +752,7 @@ export function JourneyTicket({ stop, accent, tz, dress = null, stamp, footer, l
             // A faint dusk on the left, fading into the wash, under the dark top.
             ? { padding: '10px 16px 13px', borderRadius: '0 0 16px 16px', background: `linear-gradient(90deg, color-mix(in srgb, ${NIGHT.plum} 30%, ${tint}) 0%, ${tint} 66%)` }
             : { padding: '10px 16px 13px' }}>
-            {legs && <LegsFold legs={legs} label={stop.legs_label} now={legNow?.stop.id === stop.id ? legNow : null} />}
+            {legs && <LegsFold stopId={stop.id} legs={legs} label={stop.legs_label} now={legNow?.stop.id === stop.id ? legNow : null} />}
             {bodyHtml && (
               <div className="body-content" style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--ink-2)' }}
                 dangerouslySetInnerHTML={{ __html: bodyHtml }} />

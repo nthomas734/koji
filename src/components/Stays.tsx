@@ -46,6 +46,24 @@ function shortDate(iso: string): string {
   return new Date(iso + 'T00:00').toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' }).toLowerCase();
 }
 
+/** What tells a stay apart from another in the same place (two London stays):
+ *  the area its hotel is "near" ("Airbnb near Lancaster Gate" → "Lancaster
+ *  Gate"), else the hotel's name without "Hotel". Null when no other stay
+ *  shares its place, or it has no hotel. */
+export function stayQualifier(stay: Stay, stays: Stay[]): string | null {
+  if (!stays.some(o => o !== stay && o.id !== stay.id && o.place === stay.place)) return null;
+  const hotel = stay.hotel?.trim();
+  if (!hotel) return null;
+  const near = hotel.match(/\bnear\s+(.+)$/i)?.[1];
+  return (near ?? hotel.replace(/^hotel\s+|\s+hotel$/i, '')).trim() || null;
+}
+
+/** "London · Lancaster Gate" when another stay is also in London, else "London". */
+export function stayLabel(stay: Stay, stays: Stay[]): string {
+  const q = stayQualifier(stay, stays);
+  return q ? `${stay.place} · ${q}` : stay.place;
+}
+
 // ── STRIP ───────────────────────────────────────────────────────────────────
 export function StaysStrip({ stays, theme, onPick }: {
   stays: Stay[];
@@ -66,7 +84,7 @@ export function StaysStrip({ stays, theme, onPick }: {
           type="button"
           className="pressable"
           onClick={() => onPick(s)}
-          aria-label={`${s.place}, ${s.nights} night${s.nights === 1 ? '' : 's'}`}
+          aria-label={`${stayLabel(s, stays)}, ${s.nights} night${s.nights === 1 ? '' : 's'}`}
           style={{
             minWidth: 0,
             display: 'grid',
@@ -82,6 +100,13 @@ export function StaysStrip({ stays, theme, onPick }: {
           <span className="stay-name" style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, lineHeight: 1.15 }}>
             {s.place}
           </span>
+          {/* Two stays in one town: which one, under its name (the tile is too
+              narrow for "London · Lancaster Gate" on one line). */}
+          {stayQualifier(s, stays) && (
+            <span style={{ fontFamily: 'var(--font-serif)', fontStyle: 'italic', fontSize: 12.5, lineHeight: 1.2, textWrap: 'balance', overflowWrap: 'anywhere' }}>
+              {stayQualifier(s, stays)}
+            </span>
+          )}
           {/* Faded to 75% this falls under 4.5:1 on a light band (marigold). */}
           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.06em', opacity: heroIsLight(theme.bg) ? 1 : 0.75 }}>
             {s.nights} night{s.nights === 1 ? '' : 's'}
