@@ -1496,7 +1496,9 @@ hotels.
   (`~/Documents/Code/maps-export/japan-places.json` by default). Re-run it
   when the saved lists change; the script's header lists every rule (hotels
   out, article notes dropped, favorites starred, sixteen favorites and sixteen
-  unstarred places added by hand, misplaced saved pins moved via FIX, wrong
+  unstarred places added by hand, 2027 itinerary places added unstarred with
+  Google's own name and pin via SAVED and ITINERARY_2027 (the 2026-12-13
+  rebuild), misplaced saved pins moved via FIX, wrong
   kinds via KIND_FIX, note typos via NOTE_FIX, address-named places renamed via
   NAME_FIX, towns with three or more places
   made cities via TOWNS, hand-added places he has since saved merged by folded
