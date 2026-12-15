@@ -1,3 +1,5 @@
+import { availableCards } from '@/lib/stationCard';
+import type { DeskCard } from '@/lib/stopPrep';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { isOwner } from '@/lib/owner';
@@ -91,7 +93,9 @@ export async function GET(req: Request) {
     }));
   // Desk cards ride along (one owner request, one 401 to clear them). A failed
   // read sends no `desk` key, so the phone keeps the cards it has cached.
-  return NextResponse.json(e5 ? { prep, bookings, todo } : { prep, bookings, todo, desk: deskRows ?? [] });
+  const today = now.toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
+  const desk = availableCards((deskRows ?? []) as DeskCard[], byId, today);
+  return NextResponse.json(e5 ? { prep, bookings, todo } : { prep, bookings, todo, desk });
 }
 
 export async function PATCH(req: Request) {

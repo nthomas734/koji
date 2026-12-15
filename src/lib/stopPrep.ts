@@ -45,7 +45,7 @@ export interface Prep {
 
 /** One row of a desk card: the Japanese key, the value (`\n` breaks a line)
  *  and the English line under it for Nathan. */
-export interface DeskRow { k: string; v: string; gloss?: string | null }
+export interface DeskRow { k: string; v: string; gloss?: string | null; leg?: string; booking_id?: number; travel_date?: string }
 
 /** A card to show a hotel front desk (koji_desk_cards). Private: it carries
  *  the guest's name, so it only ever comes from /api/prep. */
@@ -220,13 +220,19 @@ export function useStopPrep(tripId: number) {
       });
       if (!res.ok) { undo(); return false; }
       store([...next.values()]);
+      const cards = [...desk.values()].flat().flatMap(card => {
+        const rows = card.rows.filter(row => row.booking_id !== id);
+        return rows.length === card.rows.length ? [card] : rows.length ? [{ ...card, rows }] : [];
+      });
+      setDesk(deskMap(cards));
+      try { localStorage.setItem(deskKey(tripId), JSON.stringify(cards)); } catch { /* private mode */ }
       try { localStorage.setItem(bookingsKey(tripId), JSON.stringify(nextBookings)); } catch { /* private mode */ }
       return true;
     } catch {
       undo();
       return false;
     }
-  }, [byStop, stopBookings, marked, store, tripId]);
+  }, [byStop, stopBookings, marked, store, tripId, desk]);
 
   /** The server's corner flags, with the stops of bookings marked booked here
    *  turned to Reserved once nothing on them is left to book. */
