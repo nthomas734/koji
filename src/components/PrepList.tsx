@@ -19,6 +19,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSheetDismiss, GRAB_BUTTON_STYLE } from '@/components/useSheetDismiss';
+import { StationButtons } from './DeskCard';
 import { openPrepStub } from '@/components/PrepStub';
 import { PlanWarnings, usePlanWarnings } from '@/components/PlanWarnings';
 import { bookingHref } from '@/components/Reserved';
@@ -145,6 +146,7 @@ export function PrepList({ notes, todo, days, dateStart, dateEnd }: {
               </button>
               <h2 style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 22, lineHeight: 1.25, color: 'var(--ink)', margin: '0 2px' }}>Before you go</h2>
             </div>
+            <StationButtons />
             <PlanWarnings warnings={warnings} onJump={id => { jump.current = id; sheet.dismiss(); }} />
             {groups.map(g => <Group key={g.key} group={g} onPick={it => { go.current = it; sheet.dismiss(); }} />)}
           </div>

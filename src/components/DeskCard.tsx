@@ -5,7 +5,8 @@ import { createPortal } from 'react-dom';
 import type { DeskCard, DeskRow } from '@/lib/stopPrep';
 import { cjkFont } from '@/lib/dress';
 import { cjkWordSpans, cjkWords, longestWordChars } from '@/lib/textFit';
-import { Placard, PlacardRule } from './Placard';
+import { isStationCard, isRailRow } from '@/lib/stationCard';
+import { Placard, PlacardButton, PlacardRule } from './Placard';
 
 // ── DESK CARDS ──────────────────────────────────────────────────────────────
 // What to show a hotel front desk: sending the suitcases on, "our bags were
@@ -53,7 +54,8 @@ export function DeskButtons({ stopId, variant, color }: {
   color?: string;
 }) {
   const cards = useDeskCards(stopId);
-  const [open, setOpen] = useState<DeskCard | null>(null);
+  const [openId, setOpen] = useState<number | null>(null);
+  const open = cards.find(c => c.id === openId);
   if (!cards.length) return null;
   const style = (i: number): React.CSSProperties => {
     const base: React.CSSProperties = { cursor: 'pointer', WebkitTapHighlightColor: 'transparent', display: 'inline-flex', alignItems: 'center', textAlign: 'left' };
@@ -79,7 +81,7 @@ export function DeskButtons({ stopId, variant, color }: {
     };
   };
   const buttons = cards.map((c, i) => (
-    <button key={c.id} type="button" data-desk={c.id} onClick={() => setOpen(c)} style={style(i)}>
+    <button key={c.id} type="button" data-desk={c.id} onClick={() => setOpen(c.id)} style={style(i)}>
       <Seal c={c.seal} size={variant === 'stop' ? 14 : variant === 'pill' ? 12 : 11} />
       {c.button_label}
     </button>
@@ -112,6 +114,7 @@ function Words({ text }: { text: string }) {
 
 /** The card, full screen on the shared placard (2b, 2c). */
 export function DeskPlacard({ card, onClose }: { card: DeskCard; onClose: () => void }) {
+  if (isStationCard(card)) return <StationCard card={card} onClose={onClose} />;
   const big = card.big_local?.trim() || null;
   const ask = card.ask_local.trim();
   // The postcode on a line of its own, as the desk writes it on the slip.
@@ -197,5 +200,77 @@ function Row({ row }: { row: DeskRow }) {
         {row.gloss && <div style={gloss}>{row.gloss}</div>}
       </div>
     </div>
+  );
+}
+
+// The same private card is reachable before departure and beside the taxi chip.
+export function StationButtons() {
+  const cards = [...useContext(DeskContext).values()].flat().filter(isStationCard);
+  const [id, setId] = useState<number | null>(null);
+  const current = cards.find(c => c.id === id);
+  if (!cards.length) return null;
+  return (
+    <>
+      {cards.map(c => <button type="button" key={c.id} aria-haspopup="dialog" onClick={() => setId(c.id)}
+        style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 14px', marginTop: 12,
+          background: 'var(--ink)', color: 'var(--bg)', border: 0, borderRadius: 12, cursor: 'pointer', fontSize: 14 }}>
+        <Seal c={c.seal} size={16} />{c.button_label}
+      </button>)}
+      {current && createPortal(<StationCard card={current} onClose={() => setId(null)} />, document.body)}
+    </>
+  );
+}
+
+function StationCard({ card, onClose }: { card: DeskCard; onClose: () => void }) {
+  const key = 'koji:station:hidden:' + card.id;
+  const [hidden, setHidden] = useState<string[]>(() => {
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(value) ? value : [];
+    } catch { return []; }
+  });
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState(true);
+  const rows = card.rows.filter(isRailRow);
+  const visible = rows.filter(r => !hidden.includes(r.leg));
+  function toggle(leg: string) {
+    const next = hidden.includes(leg) ? hidden.filter(l => l !== leg) : [...hidden, leg];
+    setHidden(next);
+    try { localStorage.setItem(key, JSON.stringify(next)); setSaved(true); }
+    catch { setSaved(false); }
+  }
+  return (
+    <Placard key={String(editing)} label={editing ? 'Choose trains' : card.place}
+      seal={card.seal} sealLang={LANG} sealFont={FONT} onClose={onClose} align="start">
+      <div style={{ maxWidth: 580, width: '100%', margin: '0 auto' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 18 }}>
+          <PlacardButton onClick={() => setEditing(!editing)} primary={editing}>
+            {editing ? (visible.length ? 'Show station staff' : 'Done') : 'Choose trains'}
+          </PlacardButton>
+          <PlacardButton onClick={onClose}>Close</PlacardButton>
+        </div>
+        {editing ? <p>Keep the rides you still need checked. This only changes this card on this device.</p>
+          : visible.length ? <>
+            <div lang="ja" style={{ fontFamily: FONT, fontSize: 18, lineHeight: 1.55, ...strict }}>{card.ask_local}</div>
+            <div style={gloss}>{card.ask_gloss}</div>
+          </> : <p>All rides are hidden. Choose trains to bring one back.</p>}
+        {!saved && <p role="status">Selections will reset when you close this card.</p>}
+        {(editing ? rows : visible).map(r => {
+          const details = <>
+            <div style={{ ...gloss, opacity: 0.8, fontSize: 13 }} lang="ja">{r.k}</div>
+            <div lang="ja" style={{ fontFamily: FONT, fontWeight: 600, fontSize: 20, lineHeight: 1.45, whiteSpace: 'pre-line', ...strict }}>{r.v}</div>
+            <div style={{ ...gloss, fontSize: 12, opacity: 0.7 }}>{r.gloss}</div>
+          </>;
+          return <div key={r.leg} style={{ marginTop: 14 }}>
+            <PlacardRule />
+            {editing ? <label onClick={e => e.stopPropagation()} style={{ display: 'flex', gap: 12, alignItems: 'center', paddingTop: 10 }}>
+              <input type="checkbox" checked={!hidden.includes(r.leg)} onChange={() => toggle(r.leg)}
+                style={{ width: 22, height: 22, flexShrink: 0 }} />
+              <div style={{ minWidth: 0, opacity: hidden.includes(r.leg) ? 0.55 : 1 }}>{details}</div>
+            </label> : <div style={{ paddingTop: 8 }}>{details}</div>}
+          </div>;
+        })}
+      </div>
+    </Placard>
   );
 }
