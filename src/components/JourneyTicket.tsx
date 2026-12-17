@@ -127,9 +127,10 @@ function isUntimedJourney(stop: Stop): boolean {
 function parseArrival(label: string | null | undefined): { at: Clock; note: string; approx: boolean } | null {
   const at = parseClock(label ?? null);
   if (!at || !label) return null;
-  const approx = /^\s*~/.test(label);
-  const note = label
-    .replace(/^\s*~?\s*\d{1,2}(?::\d{2})?\s*(am|pm)\s*/i, '')
+  const prefix = /^\s*(?:~|about\s+)/i;
+  const approx = prefix.test(label);
+  const note = label.replace(prefix, '')
+    .replace(/^\s*\d{1,2}(?::\d{2})?\s*(am|pm)\s*/i, '')
     .replace(/^[·•,\-–—\s]+/, '')
     .trim();
   return { at, note, approx };

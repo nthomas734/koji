@@ -122,7 +122,11 @@ html {
   background: var(--bg);
   color-scheme: light;
   scroll-behavior: smooth;
+  overscroll-behavior-x: none;
 }
+/* Keep sideways swipes local to rails and galleries. Clip leaves sticky
+   headers attached to the viewport and allows normal vertical scrolling. */
+html, body { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
@@ -153,6 +157,15 @@ body {
   .glass { background: rgba(252, 249, 244, 0.96); }
   .glass-dark { background: rgba(42, 42, 42, 0.94); }
 }
+
+/* Keep the clock together, but let long arrival notes fit beside the route. */
+.ticket-times .num > small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 14ch;
+  line-height: 1.25;
+}
+.ticket-times > :last-child .num > small { margin-left: auto; }
 
 /* Horizontal day rail: scrolls, snaps, hides its scrollbar */
 .day-rail {
@@ -852,6 +865,8 @@ input, textarea, select {
 /* Hero tabs on a small phone (320px): "ITINERARY" keeps clear of its pill's
    edges. */
 @media (max-width: 359px) {
+  .ticket-times { column-gap: 5px !important; }
+  .ticket-times .num { font-size: 25px !important; }
   .hero-tab { padding: 0 8px !important; letter-spacing: 0.1em !important; font-size: 11px !important; }
 }
 
