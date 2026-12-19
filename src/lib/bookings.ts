@@ -24,6 +24,8 @@ export interface Booking {
   opens_approx: boolean;
   lead:         string | null;
   maps_query:   string | null;
+  /** Google Maps place id: the Maps link opens that exact pin, not a search. */
+  maps_place_id?: string | null;
   booking_url:  string | null;
   status:       BookingStatus;
   window_type:  WindowType;     // 'deadline' = act by this date (cancel-by, go/no-go)
@@ -34,13 +36,16 @@ export interface Booking {
 /** Columns the admin API accepts on insert/update. Anything else is dropped. */
 export const BOOKING_FIELDS = [
   'trip_id', 'title', 'kind', 'what', 'for_date', 'opens_on', 'opens_time', 'opens_tz',
-  'opens_approx', 'window_type', 'lead', 'maps_query', 'booking_url', 'status', 'notes', 'sort_order',
+  'opens_approx', 'window_type', 'lead', 'maps_query', 'maps_place_id', 'booking_url', 'status', 'notes', 'sort_order',
 ] as const;
 
 /** `tz` is the trip's: China trips link Apple Maps (see lib/maps.ts). */
-export function mapsUrl(query: string, tz?: string | null): string {
+export function mapsUrl(query: string, tz?: string | null, placeId?: string | null): string {
   if (usesAppleMaps(tz)) return appleSearchUrl(query);
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query).replace(/%20/g, '+')}`;
+  // With a place id Google opens that one pin; a bare name search can list
+  // every branch (Tatsumi Sushi gave four, 2026-12-18).
+  const pin = placeId?.trim() ? `&query_place_id=${encodeURIComponent(placeId.trim())}` : '';
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query).replace(/%20/g, '+')}${pin}`;
 }
 
 /** Offset of `tz` from UTC at instant `ms`, in ms (Tokyo → +9h). */
