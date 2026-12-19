@@ -156,7 +156,7 @@ function Links({ b, tz, onEdit }: { b: Booking; tz?: string | null; onEdit: () =
   try { host = b.booking_url ? new URL(b.booking_url).hostname.replace(/^www\./, '') : ''; } catch { host = 'Book'; }
   return (
     <div className="bk-links">
-      {b.maps_query && <a className="maps" href={mapsUrl(b.maps_query, tz)} target="_blank" rel="noopener noreferrer">Maps</a>}
+      {b.maps_query && <a className="maps" href={mapsUrl(b.maps_query, tz, b.maps_place_id)} target="_blank" rel="noopener noreferrer">Maps</a>}
       {b.booking_url && <a href={b.booking_url} target="_blank" rel="noopener noreferrer" title={host}>Book ↗</a>}
       <button onClick={onEdit}>Edit</button>
     </div>
